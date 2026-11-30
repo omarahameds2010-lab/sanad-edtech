@@ -6,12 +6,14 @@ import { LanguageSwitcher, useLang } from "./i18n";
 import Logo from "./Logo";
 import { useAuth } from "@/app/lib/auth";
 import { landingForRole } from "@/app/lib/api";
+import LogoutDialog from "@/app/components/LogoutDialog";
 
 export default function SiteHeader() {
   const { t } = useLang();
   const { token, role } = useAuth();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -20,6 +22,7 @@ export default function SiteHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  const signedIn = Boolean(token);
   const links = [
     { href: "/demo", label: t.header.demo },
     { href: "/courses", label: t.header.courses },
@@ -27,7 +30,7 @@ export default function SiteHeader() {
     { href: "/#how", label: t.header.how },
     { href: "/#sanad", label: t.header.sanad },
     { href: "/#faq", label: t.header.faq },
-  ];
+  ].filter((l) => !(signedIn && l.href === "/demo"));
 
   return (
     <header
@@ -88,15 +91,28 @@ export default function SiteHeader() {
           ))}
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <LanguageSwitcher />
-            {token ? (
-              <Link
-                href={landingForRole(role)}
-                onClick={() => setOpen(false)}
-                className="lp-btn lp-btn-primary"
-                style={{ padding: "8px 20px", fontSize: 14 }}
-              >
-                {t.header.dashboard}
-              </Link>
+            {signedIn ? (
+              <>
+                <Link
+                  href={landingForRole(role)}
+                  onClick={() => setOpen(false)}
+                  className="lp-btn lp-btn-primary"
+                  style={{ padding: "8px 20px", fontSize: 14 }}
+                >
+                  {t.header.dashboard}
+                </Link>
+                <button
+                  type="button"
+                  className="lp-btn lp-btn-ghost"
+                  style={{ padding: "8px 20px", fontSize: 14, color: "#991b1b" }}
+                  onClick={() => {
+                    setOpen(false);
+                    setLogoutOpen(true);
+                  }}
+                >
+                  {t.header.logout}
+                </button>
+              </>
             ) : (
               <>
                 <Link
@@ -120,6 +136,7 @@ export default function SiteHeader() {
           </div>
         </nav>
       </div>
+      <LogoutDialog open={logoutOpen} onClose={() => setLogoutOpen(false)} />
     </header>
   );
 }

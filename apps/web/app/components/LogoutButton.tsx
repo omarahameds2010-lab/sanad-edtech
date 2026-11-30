@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useLang } from "@/app/components/landing/i18n";
+import { studentDict } from "@/app/student/i18n";
 import LogoutDialog from "./LogoutDialog";
 
 export default function LogoutButton({
@@ -8,6 +10,8 @@ export default function LogoutButton({
 }: {
   className?: string;
 }) {
+  const { lang } = useLang();
+  const label = studentDict[lang].nav.logout;
   const [open, setOpen] = useState(false);
 
   return (
@@ -28,7 +32,7 @@ export default function LogoutButton({
           <path d="m16 17 5-5-5-5" />
           <path d="M21 12H9" />
         </svg>
-        تسجيل الخروج
+        {label}
       </button>
       <LogoutDialog open={open} onClose={() => setOpen(false)} />
     </>

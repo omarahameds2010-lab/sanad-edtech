@@ -11,6 +11,7 @@ export interface Dict {
     signup: string;
     demo: string;
     dashboard: string;
+    logout: string;
     menuOpen: string;
     menuClose: string;
   };
@@ -301,6 +302,7 @@ export const dict: Record<Lang, Dict> = {
       signup: "إنشاء حساب",
       demo: "جرّب الديمو",
       dashboard: "لوحتي",
+      logout: "تسجيل الخروج",
       menuOpen: "فتح القائمة",
       menuClose: "إغلاق القائمة",
     },
@@ -889,7 +891,8 @@ export const dict: Record<Lang, Dict> = {
       login: "Log in",
       signup: "Sign up",
       demo: "Live demo",
-      dashboard: "My space",
+      dashboard: "My Space",
+      logout: "Log out",
       menuOpen: "Open menu",
       menuClose: "Close menu",
     },

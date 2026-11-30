@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/app/lib/auth";
+import { useLang } from "@/app/components/landing/i18n";
+import { studentDict } from "./i18n";
 import {
   api,
-  ApiError,
   type AssignmentListItem,
   type AssignmentSubmissionSummary,
   type EnrollmentItem,
@@ -56,6 +57,8 @@ interface DashData {
 
 export default function StudentDashboard() {
   const { token, userName, ready } = useAuth();
+  const { lang } = useLang();
+  const copy = studentDict[lang];
   const [data, setData] = useState<DashData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [focus, setFocus] = useState(false);
@@ -125,9 +128,9 @@ export default function StudentDashboard() {
           attemptsByExam,
           submissionsByAssignment,
         });
-      } catch (e) {
+      } catch {
         if (!cancelled) {
-          setError(e instanceof ApiError ? e.message : "تعذر تحميل اللوحة");
+          setError("load");
         }
       }
     })();
@@ -195,21 +198,24 @@ export default function StudentDashboard() {
         .filter((at): at is string => Boolean(at))
         .map((at) => ({ at })),
     );
-    const badges = computeBadges({
-      attempts: exams.flatMap((ex) =>
-        (attemptsByExam[ex.id] ?? []).map((a) => ({
-          submittedAt: a.submittedAt,
-          passed: a.passed,
-        })),
-      ),
-      submissions: assignments.flatMap((as) =>
-        (submissionsByAssignment[as.id] ?? []).map((s) => ({
-          submittedAt: s.submittedAt,
-        })),
-      ),
-      grants,
-      streak,
-    });
+    const badges = computeBadges(
+      {
+        attempts: exams.flatMap((ex) =>
+          (attemptsByExam[ex.id] ?? []).map((a) => ({
+            submittedAt: a.submittedAt,
+            passed: a.passed,
+          })),
+        ),
+        submissions: assignments.flatMap((as) =>
+          (submissionsByAssignment[as.id] ?? []).map((s) => ({
+            submittedAt: s.submittedAt,
+          })),
+        ),
+        grants,
+        streak,
+      },
+      lang,
+    );
 
     const resume = findResumeTarget(courses);
 
@@ -221,13 +227,16 @@ export default function StudentDashboard() {
         courseIdByLessonId[i.id] = c.courseId;
       }
 
-    const agenda = buildAgenda({
-      exams,
-      assignments,
-      attemptsByExam,
-      submissionsByAssignment,
-      courseTitleByLessonId,
-    });
+    const agenda = buildAgenda(
+      {
+        exams,
+        assignments,
+        attemptsByExam,
+        submissionsByAssignment,
+        courseTitleByLessonId,
+      },
+      lang,
+    );
 
     const feedback = latestFeedback(assignments, submissionsByAssignment);
     let feedbackTeacher: string | null = null;
@@ -266,7 +275,7 @@ export default function StudentDashboard() {
       feedbackCourse,
       courseRows,
     };
-  }, [data]);
+  }, [data, lang]);
 
   if (!ready) {
     return (
@@ -280,7 +289,8 @@ export default function StudentDashboard() {
     return (
       <div className="card">
         <p>
-          سجّل الدخول أولًا. <Link href="/login">تسجيل الدخول</Link>
+          {copy.dashboard.loginPrompt}{" "}
+          <Link href="/login">{copy.dashboard.loginLink}</Link>
         </p>
       </div>
     );
@@ -289,7 +299,7 @@ export default function StudentDashboard() {
   if (error) {
     return (
       <div className="card">
-        <p style={{ color: "#ef4444" }}>{error}</p>
+        <p style={{ color: "#ef4444" }}>{copy.dashboard.loadError}</p>
       </div>
     );
   }
@@ -320,20 +330,26 @@ export default function StudentDashboard() {
       <div className={`cc-bento${focus ? " cc-bento--focus" : ""}`}>
         <section className="cc-card cc-hero cc-keep">
           <div className="cc-hero-inner">
-            <span className="cc-eyebrow">مسارك منظم — وكل خطوة محسوبة</span>
+            <span className="cc-eyebrow">{copy.dashboard.eyebrow}</span>
             <h1 className="cc-hero-title">
-              أهلاً {firstNameOf(userName)}، جاهز لخطوتك التالية؟
+              {copy.dashboard.greeting(
+                firstNameOf(userName, copy.dashboard.friend),
+              )}
             </h1>
             <p className="cc-hero-sub">
               {hasCourses
-                ? `مسجل في ${enrolledCoursesLabel(data.enrollments.length)} — أكمل من حيث توقفت.`
-                : "اختر كورسك الأول وابدأ الرحلة."}
+                ? copy.dashboard.enrolled(
+                    enrolledCoursesLabel(data.enrollments.length, lang),
+                  )
+                : copy.dashboard.noCourses}
             </p>
             <Link
               href={hasCourses ? heroCtaHref : "/courses"}
               className="cc-cta cc-cta--glow"
             >
-              {hasCourses ? "أكمل التعلم" : "تصفح الكورسات"}
+              {hasCourses
+                ? copy.dashboard.continueLearning
+                : copy.dashboard.browseCourses}
             </Link>
           </div>
         </section>
@@ -341,16 +357,19 @@ export default function StudentDashboard() {
         {hasCourses ? (
           <>
             <section className="cc-card cc-orbit">
-              <h2 className="cc-card-title">تقدمك الكلي</h2>
-              <ProgressOrbit percent={derived.overall} note="مفتوح من مسارك" />
+              <h2 className="cc-card-title">{copy.dashboard.overallTitle}</h2>
+              <ProgressOrbit
+                percent={derived.overall}
+                note={copy.dashboard.orbitNote}
+              />
             </section>
 
             <section className="cc-card cc-stats">
               <StatStrip
                 stats={[
-                  { label: "كورساتي", value: data.enrollments.length },
-                  { label: "دروس مفتوحة", value: derived.openContent },
-                  { label: "تسليماتي", value: derived.submissionsCount },
+                  { label: copy.dashboard.statCourses, value: data.enrollments.length },
+                  { label: copy.dashboard.statOpen, value: derived.openContent },
+                  { label: copy.dashboard.statSubmissions, value: derived.submissionsCount },
                 ]}
               />
             </section>
@@ -361,13 +380,13 @@ export default function StudentDashboard() {
 
             <section className="cc-card cc-agenda">
               <div className="cc-agenda-head">
-                <h2 className="cc-card-title">المهام والمواعيد</h2>
+                <h2 className="cc-card-title">{copy.dashboard.agendaTitle}</h2>
                 <div className="cc-agenda-actions">
                   <Link href="/student/assignments" className="cc-ghost-btn">
-                    واجباتي
+                    {copy.dashboard.assignments}
                   </Link>
                   <Link href="/student/exams" className="cc-ghost-btn">
-                    اختباراتي
+                    {copy.dashboard.exams}
                   </Link>
                 </div>
               </div>
@@ -376,16 +395,14 @@ export default function StudentDashboard() {
 
             <section className="cc-card cc-chart">
               <div className="cc-chart-head">
-                <h2 className="cc-card-title">إشارة التعلم</h2>
-                <span className="cc-chart-sub">
-                  آخر ٧ أيام — من سجل السيرفر
-                </span>
+                <h2 className="cc-card-title">{copy.dashboard.chartTitle}</h2>
+                <span className="cc-chart-sub">{copy.dashboard.chartSub}</span>
               </div>
               <SignalChart buckets={derived.dayBuckets} />
             </section>
 
             <section className="cc-card cc-passports">
-              <h2 className="cc-card-title">جوازاتك الدراسية</h2>
+              <h2 className="cc-card-title">{copy.dashboard.passportsTitle}</h2>
               <div className="cc-passport-list">
                 {derived.courseRows.map((r) => (
                   <PassportCard
@@ -399,7 +416,7 @@ export default function StudentDashboard() {
             </section>
 
             <section className="cc-card cc-badges">
-              <h2 className="cc-card-title">رف الإنجازات</h2>
+              <h2 className="cc-card-title">{copy.dashboard.badgesTitle}</h2>
               <BadgeShelf badges={derived.badges} />
             </section>
 
@@ -414,7 +431,7 @@ export default function StudentDashboard() {
             )}
 
             <section className="cc-card cc-chain">
-              <h2 className="cc-card-title">شفافية التقدم</h2>
+              <h2 className="cc-card-title">{copy.dashboard.chainTitle}</h2>
               <ChainSimulator />
             </section>
           </>

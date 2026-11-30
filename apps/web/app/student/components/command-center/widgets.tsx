@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useLang } from "@/app/components/landing/i18n";
+import type { Lang } from "@/app/components/landing/dict";
+import { studentDict } from "@/app/student/i18n";
 import {
   unlockReasonLabel,
   type AgendaItem,
@@ -41,14 +44,25 @@ export function useCountUp(target: number, duration = 1100): number {
   return value;
 }
 
-const AR_DATE = new Intl.DateTimeFormat("ar-EG", {
-  day: "numeric",
-  month: "long",
-});
+const DATE_FORMATTERS: Record<Lang, Intl.DateTimeFormat> = {
+  ar: new Intl.DateTimeFormat("ar-EG", {
+    day: "numeric",
+    month: "long",
+  }),
+  en: new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+  }),
+};
 
-export function formatArabicDate(iso: string): string {
+export function formatDashboardDate(iso: string, lang: Lang): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : AR_DATE.format(d);
+  return Number.isNaN(d.getTime()) ? "" : DATE_FORMATTERS[lang].format(d);
+}
+
+/** Backwards-compatible Arabic-only formatter. */
+export function formatArabicDate(iso: string): string {
+  return formatDashboardDate(iso, "ar");
 }
 
 function IconPlay() {
@@ -185,6 +199,8 @@ export function ProgressOrbit({
 /* ------------------------------------------------------------------ */
 
 export function SignalChart({ buckets }: { buckets: DayBucket[] }) {
+  const { lang } = useLang();
+  const copy = studentDict[lang].widgets;
   const [active, setActive] = useState<number | null>(null);
   const counts = buckets.map((b) => b.events.length);
   const total = counts.reduce((a, b) => a + b, 0);
@@ -200,8 +216,9 @@ export function SignalChart({ buckets }: { buckets: DayBucket[] }) {
     .map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
     .join(" ");
   const area = `${line} L${W},${H} L0,${H} Z`;
-  const weekdayFmt = new Intl.DateTimeFormat("ar-EG", { weekday: "long" });
-  const dayFmt = new Intl.DateTimeFormat("ar-EG", {
+  const locale = lang === "ar" ? "ar-EG" : "en-GB";
+  const weekdayFmt = new Intl.DateTimeFormat(locale, { weekday: "long" });
+  const dayFmt = new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",
   });
@@ -283,7 +300,10 @@ export function SignalChart({ buckets }: { buckets: DayBucket[] }) {
               onMouseEnter={() => setActive(i)}
               onFocus={() => setActive(i)}
               onClick={() => setActive(i)}
-              aria-label={`${weekdayFmt.format(b.dayStart)} — ${b.events.length} نشاط`}
+              aria-label={copy.chartAria(
+                weekdayFmt.format(b.dayStart),
+                b.events.length,
+              )}
             />
           ))}
         </div>
@@ -291,13 +311,9 @@ export function SignalChart({ buckets }: { buckets: DayBucket[] }) {
           <div
             className="cc-chart-tip"
             style={{ left: `${activePos}%` }}
-            dir="rtl"
+            dir={lang === "ar" ? "rtl" : "ltr"}
           >
-            <strong>
-              {activeBucket.events.length === 1
-                ? "نشاط واحد"
-                : `${activeBucket.events.length} أنشطة`}
-            </strong>
+            <strong>{copy.chartActivity(activeBucket.events.length)}</strong>
             <span className="cc-chart-tip-day">
               {dayFmt.format(activeBucket.dayStart)}
             </span>
@@ -311,11 +327,13 @@ export function SignalChart({ buckets }: { buckets: DayBucket[] }) {
                   </li>
                 ))}
                 {activeBucket.events.length > 3 && (
-                  <li>+{activeBucket.events.length - 3} تاني</li>
+                  <li>{copy.chartMore(activeBucket.events.length - 3)}</li>
                 )}
               </ul>
             ) : (
-              <span className="cc-chart-tip-empty">مفيش نشاط</span>
+              <span className="cc-chart-tip-empty">
+                {copy.chartNoActivity}
+              </span>
             )}
           </div>
         )}
@@ -323,12 +341,12 @@ export function SignalChart({ buckets }: { buckets: DayBucket[] }) {
       <div className="cc-chart-axis" dir="ltr">
         {buckets.map((b, i) => (
           <span key={i} className="cc-chart-tick">
-            {i === todayIndex ? "النهاردة" : weekdayFmt.format(b.dayStart)}
+            {i === todayIndex ? copy.chartToday : weekdayFmt.format(b.dayStart)}
           </span>
         ))}
       </div>
       {total === 0 && (
-        <p className="cc-muted cc-chart-empty">لسه مفيش نشاط في آخر ٧ أيام.</p>
+        <p className="cc-muted cc-chart-empty">{copy.chartEmpty}</p>
       )}
     </div>
   );
@@ -339,8 +357,10 @@ export function SignalChart({ buckets }: { buckets: DayBucket[] }) {
 /* ------------------------------------------------------------------ */
 
 export function AgendaTimeline({ items }: { items: AgendaItem[] }) {
+  const { lang } = useLang();
+  const copy = studentDict[lang].widgets;
   if (items.length === 0) {
-    return <p className="cc-muted">مفيش مهام مفتوحة دلوقتي.</p>;
+    return <p className="cc-muted">{copy.agendaEmpty}</p>;
   }
   return (
     <ul className="cc-rail">
@@ -428,6 +448,8 @@ function BadgeMedal({ id }: { id: string }) {
 }
 
 export function BadgeShelf({ badges }: { badges: BadgeState[] }) {
+  const { lang } = useLang();
+  const copy = studentDict[lang].widgets;
   return (
     <div className="cc-badge-grid">
       {badges.map((b) => (
@@ -443,11 +465,11 @@ export function BadgeShelf({ badges }: { badges: BadgeState[] }) {
           <span className="cc-badge-sub">
             {b.earned
               ? b.earnedAt
-                ? `اتكسبت ${formatArabicDate(b.earnedAt)}`
-                : "مكسوبة"
+                ? copy.badgeEarnedAt(formatDashboardDate(b.earnedAt, lang))
+                : copy.badgeEarned
               : b.progress
                 ? `${b.progress.have}/${b.progress.need}`
-                : "لسه"}
+                : copy.badgeLocked}
           </span>
         </div>
       ))}
@@ -468,6 +490,8 @@ export function PassportCard({
   href: string;
   percent: number | null;
 }) {
+  const { lang } = useLang();
+  const copy = studentDict[lang].widgets;
   const shown = useCountUp(percent ?? 0);
   return (
     <Link href={href} className="cc-passport">
@@ -480,14 +504,14 @@ export function PassportCard({
         )}
       </span>
       {percent === null ? (
-        <span className="cc-muted">جاري حساب التقدم…</span>
+        <span className="cc-muted">{copy.passportCalculating}</span>
       ) : (
         <>
           <span className="cc-laser" aria-hidden="true">
             <span style={{ width: `${shown}%` }} />
           </span>
           <span className="cc-passport-cta">
-            افتح المسار <span aria-hidden="true">←</span>
+            {copy.passportOpen} <span aria-hidden="true">←</span>
           </span>
         </>
       )}
@@ -500,33 +524,33 @@ export function PassportCard({
 /* ------------------------------------------------------------------ */
 
 export function ResumeCard({ target }: { target: ResumeTarget | null }) {
+  const { lang } = useLang();
+  const copy = studentDict[lang].widgets;
   if (!target) {
     return (
       <div className="cc-resume-body">
-        <span className="cc-eyebrow">أكمل من حيث توقفت</span>
-        <h2 className="cc-resume-title">كل مساراتك متاحة — اختار درسك الجاي</h2>
-        <p className="cc-resume-meta">
-          مفتاح المسار بيتفتح تلقائيًا مع كل خطوة بتخلصها.
-        </p>
+        <span className="cc-eyebrow">{copy.resumeEyebrow}</span>
+        <h2 className="cc-resume-title">{copy.resumeNoTargetTitle}</h2>
+        <p className="cc-resume-meta">{copy.resumeNoTargetBody}</p>
         <Link href="/student/courses" className="cc-cta cc-cta--soft">
-          افتح كورساتي
+          {copy.resumeOpenCourses}
         </Link>
       </div>
     );
   }
   return (
     <div className="cc-resume-body">
-      <span className="cc-eyebrow">أكمل من حيث توقفت</span>
+      <span className="cc-eyebrow">{copy.resumeEyebrow}</span>
       <h2 className="cc-resume-title">{target.lessonTitle}</h2>
       <p className="cc-resume-meta">
-        {target.courseTitle} · {unlockReasonLabel(target.unlockType)} ·{" "}
-        {formatArabicDate(target.unlockedAt)}
+        {target.courseTitle} · {unlockReasonLabel(target.unlockType, lang)} ·{" "}
+        {formatDashboardDate(target.unlockedAt, lang)}
       </p>
       <Link
         href={`/student/lessons/${target.lessonId}`}
         className="cc-cta cc-cta--glow"
       >
-        <IconPlay /> أكمل التعلم الآن
+        <IconPlay /> {copy.resumeContinue}
       </Link>
     </div>
   );
@@ -545,6 +569,8 @@ export function FeedbackCard({
   teacherName: string | null;
   courseTitle: string | null;
 }) {
+  const { lang } = useLang();
+  const copy = studentDict[lang].widgets;
   const initial = (teacherName?.trim()?.[0] ?? "أ").toUpperCase();
   return (
     <div className="cc-feedback-body">
@@ -553,21 +579,23 @@ export function FeedbackCard({
       </span>
       <div className="cc-feedback-main">
         <span className="cc-eyebrow">
-          {teacherName ? `آخر ملاحظة من ${teacherName}` : "آخر ملاحظة من مدرسك"}
+          {teacherName
+            ? copy.feedbackFrom(teacherName)
+            : copy.feedbackFromTeacher}
         </span>
         <p className="cc-feedback-text">«{entry.feedback}»</p>
         <span className="cc-feedback-meta">
           {entry.assignmentTitle}
           {courseTitle ? ` · ${courseTitle}` : ""} ·{" "}
-          {formatArabicDate(entry.submittedAt)}
-          {entry.score !== null ? ` · الدرجة ${entry.score}` : ""}
+          {formatDashboardDate(entry.submittedAt, lang)}
+          {entry.score !== null ? ` · ${copy.feedbackScore(entry.score)}` : ""}
         </span>
       </div>
       <Link
         href={`/student/assignments/${entry.assignmentId}`}
         className="cc-ghost-btn"
       >
-        افتح الواجب
+        {copy.openAssignment}
       </Link>
     </div>
   );
@@ -577,9 +605,10 @@ export function FeedbackCard({
 /* Chain simulator (transparency explainer)                            */
 /* ------------------------------------------------------------------ */
 
-const CHAIN_NODES = ["واجب", "امتحان", "الدرس التالي"];
-
 export function ChainSimulator() {
+  const { lang } = useLang();
+  const copy = studentDict[lang].widgets;
+  const CHAIN_NODES = copy.chainNodes;
   const [stage, setStage] = useState(0);
 
   function advance(from: number) {
@@ -610,7 +639,13 @@ export function ChainSimulator() {
                 data-state={done ? "done" : activeNode ? "active" : "locked"}
                 onClick={() => advance(i)}
                 title={label}
-                aria-label={`${label} — ${done ? "مفتوح" : activeNode ? "الحالي" : "مقفل"}`}
+                aria-label={`${label} — ${
+                  done
+                    ? copy.chainOpen
+                    : activeNode
+                      ? copy.chainCurrent
+                      : copy.chainLocked
+                }`}
                 style={{
                   width: 44,
                   height: 44,
@@ -672,8 +707,7 @@ export function ChainSimulator() {
           margin: 0,
         }}
       >
-        محاكاة توضيحية — اضغط أي عقدة: تقدمك الحقيقي يعتمد كليًا على الدخول
-        والتفاعل، والسيرفر وحده يملك التوقيت. التلاعب بساعة المتصفح لا يجدي.
+        {copy.chainNote}
       </p>
     </div>
   );
@@ -684,11 +718,13 @@ export function ChainSimulator() {
 /* ------------------------------------------------------------------ */
 
 export function DashboardSkeleton() {
+  const { lang } = useLang();
+  const copy = studentDict[lang].widgets;
   return (
     <div
       className="cc-bento cc-bento--loading"
       role="status"
-      aria-label="جاري تحميل لوحتك"
+      aria-label={copy.loading}
     >
       <div className="cc-card cc-hero cc-skel" style={{ minHeight: 240 }} />
       <div className="cc-card cc-orbit cc-skel" style={{ minHeight: 240 }} />
@@ -706,17 +742,17 @@ export function DashboardSkeleton() {
 }
 
 export function EmptyCourses() {
+  const { lang } = useLang();
+  const copy = studentDict[lang].widgets;
   return (
     <div className="cc-empty-body">
       <span className="cc-empty-icon">
         <IconBookOpen />
       </span>
-      <h2>اختر كورسك الأول وابدأ الرحلة</h2>
-      <p className="cc-muted">
-        لسه مش مسجل في أي كورس — أول خطوة على بعد ضغطة واحدة.
-      </p>
+      <h2>{copy.emptyTitle}</h2>
+      <p className="cc-muted">{copy.emptyBody}</p>
       <Link href="/courses" className="cc-cta cc-cta--glow">
-        تصفح الكورسات
+        {copy.emptyCta}
       </Link>
     </div>
   );

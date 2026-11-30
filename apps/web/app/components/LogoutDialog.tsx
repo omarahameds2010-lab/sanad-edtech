@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth";
+import { useLang } from "@/app/components/landing/i18n";
+import { studentDict } from "@/app/student/i18n";
 import ConfirmDialog from "@/app/student/components/ConfirmDialog";
 
 export interface LogoutDialogProps {
@@ -19,6 +21,8 @@ export default function LogoutDialog({
   onClose,
 }: LogoutDialogProps) {
   const { logout } = useAuth();
+  const { lang } = useLang();
+  const copy = studentDict[lang].logout;
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -35,11 +39,11 @@ export default function LogoutDialog({
   return (
     <ConfirmDialog
       open={open}
-      eyebrow="تسجيل الخروج"
-      title="متأكد إنك عايز تسجّل خروجك يا صحبي؟ 😊"
-      body="الجلسة هتتقفل على الجهاز ده، وهتحتاج تسجّل دخول تاني عشان تكمل. أي حاجة لسه مكتوبة هتضيع."
-      confirmLabel="أيوه، سجّل خروجي"
-      cancelLabel="خليني أكمل"
+      eyebrow={copy.eyebrow}
+      title={copy.title}
+      body={copy.body}
+      confirmLabel={copy.confirm}
+      cancelLabel={copy.cancel}
       busy={busy}
       onConfirm={confirmLogout}
       onCancel={() => {

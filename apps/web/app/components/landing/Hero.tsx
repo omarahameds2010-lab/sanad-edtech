@@ -4,10 +4,11 @@ import Link from "next/link";
 import { Magnetic, Reveal } from "./interactive";
 import { useLang } from "./i18n";
 import { useAuth } from "@/app/lib/auth";
+import { landingForRole } from "@/app/lib/api";
 
 export default function Hero() {
   const { t } = useLang();
-  const { token } = useAuth();
+  const { token, role } = useAuth();
   return (
     <section style={{ position: "relative", overflow: "hidden" }}>
       <div
@@ -46,10 +47,10 @@ export default function Hero() {
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 32 }}>
             <Magnetic>
               <Link
-                href={token ? "/courses" : "/signup"}
+                href={token ? landingForRole(role) : "/signup"}
                 className="lp-btn lp-btn-primary"
               >
-                {t.hero.ctaCourses}
+                {token ? t.header.dashboard : t.hero.ctaCourses}
               </Link>
             </Magnetic>
             <Magnetic>
@@ -60,11 +61,13 @@ export default function Hero() {
           </div>
         </Reveal>
         <Reveal delay={300}>
-          <p style={{ marginTop: 20, fontSize: 14, color: "var(--text-muted)" }}>
-            <Link href="/demo" style={{ fontWeight: 800 }}>
-              {t.demo.heroLink}
-            </Link>
-          </p>
+          {!token && (
+            <p style={{ marginTop: 20, fontSize: 14, color: "var(--text-muted)" }}>
+              <Link href="/demo" style={{ fontWeight: 800 }}>
+                {t.demo.heroLink}
+              </Link>
+            </p>
+          )}
           <p style={{ marginTop: 10, fontSize: 14, color: "var(--text-muted)" }}>
             {t.hero.footnote}
           </p>

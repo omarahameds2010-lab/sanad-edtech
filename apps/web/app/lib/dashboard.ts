@@ -4,6 +4,8 @@
  */
 import type { AssignmentSubmissionSummary, ProgressionItem } from "./api";
 
+export type DashboardLang = "ar" | "en";
+
 export interface CourseProgress {
   total: number;
   open: number;
@@ -21,9 +23,12 @@ export function computeCourseProgress(
 }
 
 /** First display name token ("OMAR AHMED SAMIR MOHAM Mohamed" → "Omar"). */
-export function firstNameOf(fullName: string | null | undefined): string {
+export function firstNameOf(
+  fullName: string | null | undefined,
+  fallback = "صديق سند",
+): string {
   const first = (fullName ?? "").trim().split(/\s+/)[0] ?? "";
-  return first === "" ? "صديق سند" : first;
+  return first === "" ? fallback : first;
 }
 
 /* -------------------------------------------------------------------- */
@@ -49,8 +54,14 @@ export function overallPercent(percents: number[]): number {
   return Math.round(sum / percents.length);
 }
 
-/** Arabic count label for enrolled courses ("كورس واحد", "كورسين", "3 كورسات"). */
-export function enrolledCoursesLabel(count: number): string {
+/** Localized count label for enrolled courses. */
+export function enrolledCoursesLabel(
+  count: number,
+  lang: DashboardLang = "ar",
+): string {
+  if (lang === "en") {
+    return count === 1 ? "1 course" : `${count} courses`;
+  }
   if (count === 1) return "كورس واحد";
   if (count === 2) return "كورسين";
   if (count >= 3 && count <= 10) return `${count} كورسات`;
@@ -172,7 +183,49 @@ export interface BadgeInput {
   streak: number;
 }
 
-export function computeBadges(input: BadgeInput): BadgeState[] {
+const BADGE_COPY: Record<
+  DashboardLang,
+  Record<string, { title: string; desc: string }>
+> = {
+  ar: {
+    "first-submission": {
+      title: "أول تسليم",
+      desc: "سلّمت أول واجب أو اختبار",
+    },
+    "path-key": {
+      title: "مفتاح المسار",
+      desc: "أول درس اتفتح لك بعد خطوة إجبارية",
+    },
+    "exam-pass": { title: "ناجح", desc: "نجحت في اختبار" },
+    "streak-3": { title: "سلسلة ٣ أيام", desc: "نشاط متواصل ٣ أيام" },
+    "five-submissions": {
+      title: "خمس تسليمات",
+      desc: "٥ تسليمات واجبات أو اختبارات",
+    },
+  },
+  en: {
+    "first-submission": {
+      title: "First submission",
+      desc: "You submitted your first assignment or exam",
+    },
+    "path-key": {
+      title: "Path key",
+      desc: "Your first lesson unlocked after a required step",
+    },
+    "exam-pass": { title: "Passed", desc: "You passed an exam" },
+    "streak-3": { title: "3-day streak", desc: "Activity for 3 days in a row" },
+    "five-submissions": {
+      title: "Five submissions",
+      desc: "5 assignment or exam submissions",
+    },
+  },
+};
+
+export function computeBadges(
+  input: BadgeInput,
+  lang: DashboardLang = "ar",
+): BadgeState[] {
+  const copy = BADGE_COPY[lang];
   const submits = [
     ...input.attempts.map((a) => a.submittedAt),
     ...input.submissions.map((s) => s.submittedAt),
@@ -191,40 +244,40 @@ export function computeBadges(input: BadgeInput): BadgeState[] {
   return [
     {
       id: "first-submission",
-      title: "أول تسليم",
-      desc: "سلّمت أول واجب أو اختبار",
+      title: copy["first-submission"]?.title ?? "أول تسليم",
+      desc: copy["first-submission"]?.desc ?? "سلّمت أول واجب أو اختبار",
       earned: submits.length > 0,
       earnedAt: firstSubmit,
       progress: null,
     },
     {
       id: "path-key",
-      title: "مفتاح المسار",
-      desc: "أول درس اتفتح لك بعد خطوة إجبارية",
+      title: copy["path-key"]?.title ?? "مفتاح المسار",
+      desc: copy["path-key"]?.desc ?? "أول درس اتفتح لك بعد خطوة إجبارية",
       earned: grantAt !== null,
       earnedAt: grantAt,
       progress: null,
     },
     {
       id: "exam-pass",
-      title: "ناجح",
-      desc: "نجحت في اختبار",
+      title: copy["exam-pass"]?.title ?? "ناجح",
+      desc: copy["exam-pass"]?.desc ?? "نجحت في اختبار",
       earned: passedAt !== null,
       earnedAt: passedAt,
       progress: null,
     },
     {
       id: "streak-3",
-      title: "سلسلة ٣ أيام",
-      desc: "نشاط متواصل ٣ أيام",
+      title: copy["streak-3"]?.title ?? "سلسلة ٣ أيام",
+      desc: copy["streak-3"]?.desc ?? "نشاط متواصل ٣ أيام",
       earned: input.streak >= 3,
       earnedAt: null,
       progress: { have: Math.min(input.streak, 3), need: 3 },
     },
     {
       id: "five-submissions",
-      title: "خمس تسليمات",
-      desc: "٥ تسليمات واجبات أو اختبارات",
+      title: copy["five-submissions"]?.title ?? "خمس تسليمات",
+      desc: copy["five-submissions"]?.desc ?? "٥ تسليمات واجبات أو اختبارات",
       earned: submits.length >= 5,
       earnedAt: null,
       progress: { have: Math.min(submits.length, 5), need: 5 },
@@ -264,49 +317,68 @@ export function findResumeTarget(courses: CourseFeed[]): ResumeTarget | null {
   return best;
 }
 
-/** Arabic rendering of the server's unlockType enum — unknown values stay generic. */
+const UNLOCK_REASON_COPY: Record<
+  DashboardLang,
+  Record<string, string>
+> = {
+  ar: {
+    ENTER_ASSIGNMENT: "بعد دخولك الواجب السابق",
+    ENTER_EXAM: "بعد دخولك الاختبار السابق",
+    COMPLETE_ASSIGNMENT: "بعد إتمام الواجب السابق",
+    COMPLETE_EXAM: "بعد إتمام الاختبار السابق",
+    PASS_EXAM: "بعد نجاحك في الاختبار السابق",
+    SCORE_THRESHOLD: "بعد تحقيق درجة محددة",
+    TIME_ELAPSED: "بعد مرور الوقت المطلوب",
+    MANUAL: "فتحه لك مدرسك",
+    DEFAULT: "مفتوح لك في مسارك",
+  },
+  en: {
+    ENTER_ASSIGNMENT: "After entering the previous assignment",
+    ENTER_EXAM: "After entering the previous exam",
+    COMPLETE_ASSIGNMENT: "After completing the previous assignment",
+    COMPLETE_EXAM: "After completing the previous exam",
+    PASS_EXAM: "After passing the previous exam",
+    SCORE_THRESHOLD: "After reaching the required score",
+    TIME_ELAPSED: "After the required time",
+    MANUAL: "Opened by your teacher",
+    DEFAULT: "Open on your path",
+  },
+};
+
+/** Localized rendering of the server's unlockType enum — unknown values stay generic. */
 export function unlockReasonLabel(
   unlockType: string | null | undefined,
+  lang: DashboardLang = "ar",
 ): string {
-  switch (unlockType) {
-    case "ENTER_ASSIGNMENT":
-      return "بعد دخولك الواجب السابق";
-    case "ENTER_EXAM":
-      return "بعد دخولك الاختبار السابق";
-    case "COMPLETE_ASSIGNMENT":
-      return "بعد إتمام الواجب السابق";
-    case "COMPLETE_EXAM":
-      return "بعد إتمام الاختبار السابق";
-    case "PASS_EXAM":
-      return "بعد نجاحك في الاختبار السابق";
-    case "SCORE_THRESHOLD":
-      return "بعد تحقيق درجة محددة";
-    case "TIME_ELAPSED":
-      return "بعد مرور الوقت المطلوب";
-    case "MANUAL":
-      return "فتحه لك مدرسك";
-    default:
-      return "مفتوح لك في مسارك";
-  }
+  const copy = UNLOCK_REASON_COPY[lang];
+  return copy[unlockType ?? "DEFAULT"] ?? copy.DEFAULT ?? "";
 }
 
+const STATUS_COPY: Record<DashboardLang, Record<string, string>> = {
+  ar: {
+    IN_PROGRESS: "جاري الآن",
+    SUBMITTED: "بانتظار التصحيح",
+    GRADED: "مُصحّح",
+    EXPIRED: "انتهى الوقت",
+    TIMED_OUT: "انتهى الوقت",
+    CANCELLED: "ملغي",
+  },
+  en: {
+    IN_PROGRESS: "In progress",
+    SUBMITTED: "Awaiting grading",
+    GRADED: "Graded",
+    EXPIRED: "Time ended",
+    TIMED_OUT: "Time ended",
+    CANCELLED: "Cancelled",
+  },
+};
+
 /** Student-facing attempt/submission status label. Unknown values pass through. */
-export function statusLabel(status: string): string {
-  switch (status) {
-    case "IN_PROGRESS":
-      return "جاري الآن";
-    case "SUBMITTED":
-      return "بانتظار التصحيح";
-    case "GRADED":
-      return "مُصحّح";
-    case "EXPIRED":
-    case "TIMED_OUT":
-      return "انتهى الوقت";
-    case "CANCELLED":
-      return "ملغي";
-    default:
-      return status;
-  }
+export function statusLabel(
+  status: string,
+  lang: DashboardLang = "ar",
+): string {
+  return STATUS_COPY[lang][status] ?? status;
 }
 
 export type AgendaState = "active" | "pending" | "done" | "todo";
@@ -364,7 +436,10 @@ export function agendaStateOf(status: string | null): AgendaState {
 }
 
 /** Task rail built from real exam/assignment states; no fabricated deadlines. */
-export function buildAgenda(input: AgendaInput): AgendaItem[] {
+export function buildAgenda(
+  input: AgendaInput,
+  lang: DashboardLang = "ar",
+): AgendaItem[] {
   const items: AgendaItem[] = [];
   const push = (
     id: string,
@@ -379,7 +454,11 @@ export function buildAgenda(input: AgendaInput): AgendaItem[] {
       href,
       courseTitle: input.courseTitleByLessonId[lessonId] ?? null,
       state: agendaStateOf(latest?.status ?? null),
-      statusLabel: latest ? statusLabel(latest.status) : "لم يبدأ",
+      statusLabel: latest
+        ? statusLabel(latest.status, lang)
+        : lang === "en"
+          ? "Not started"
+          : "لم يبدأ",
       at: latest?.submittedAt ?? null,
     });
   };

@@ -3,17 +3,21 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/app/lib/auth";
+import { useLang } from "@/app/components/landing/i18n";
+import { studentDict } from "@/app/student/i18n";
 import LogoutDialog from "@/app/components/LogoutDialog";
 
 export default function StudentOrb() {
   const { userName } = useAuth();
+  const { lang } = useLang();
+  const copy = studentDict[lang];
   const [open, setOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [hover, setHover] = useState(false);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const boxRef = useRef<HTMLDivElement>(null);
 
-  const initial = (userName?.trim()?.[0] ?? "ط").toUpperCase();
+  const initial = (userName?.trim()?.[0] ?? copy.nav.account[0] ?? "U").toUpperCase();
 
   useEffect(() => {
     function onClick(e: MouseEvent) {
@@ -49,7 +53,7 @@ export default function StudentOrb() {
   const menuItems = [
     {
       key: "profile",
-      label: "الملف الشخصي",
+      label: copy.nav.profile,
       href: "/student/profile",
       danger: false,
     },
@@ -71,6 +75,7 @@ export default function StudentOrb() {
         }}
       />
       <button
+        type="button"
         onClick={() => setOpen((v) => !v)}
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => {
@@ -79,8 +84,10 @@ export default function StudentOrb() {
         }}
         onMouseMove={onMove}
         aria-expanded={open}
-        aria-label={userName ?? "حسابي"}
-        title={userName ?? "حسابي"}
+        aria-haspopup="menu"
+        aria-controls="student-profile-menu"
+        aria-label={userName ?? copy.nav.account}
+        title={userName ?? copy.nav.account}
         style={{
           position: "relative",
           width: 44,
@@ -143,7 +150,7 @@ export default function StudentOrb() {
         >
           <span
             aria-hidden
-            title="متصل"
+            title={copy.nav.online}
             style={{
               display: "block",
               position: "absolute",
@@ -173,12 +180,10 @@ export default function StudentOrb() {
       </button>
       {open && (
         <div
+          id="student-profile-menu"
           role="menu"
+          className="sd-orb-menu"
           style={{
-            position: "absolute",
-            top: 52,
-            insetInlineEnd: 0,
-            width: 230,
             background: "rgba(255, 255, 255, 0.82)",
             backdropFilter: "blur(20px)",
             WebkitBackdropFilter: "blur(20px)",
@@ -186,7 +191,6 @@ export default function StudentOrb() {
             borderRadius: 18,
             boxShadow: "0 24px 48px -16px rgba(11, 13, 16, 0.3)",
             padding: 8,
-            zIndex: 50,
           }}
         >
           <p
@@ -200,7 +204,7 @@ export default function StudentOrb() {
               animationDelay: "0ms",
             }}
           >
-            {userName ?? "حسابي"}
+            {userName ?? copy.nav.account}
           </p>
           {menuItems.map((item, i) => (
             <Link
@@ -224,6 +228,7 @@ export default function StudentOrb() {
             </Link>
           ))}
           <button
+            type="button"
             role="menuitem"
             onClick={handleLogout}
             className="lp-orb-item"
@@ -253,7 +258,7 @@ export default function StudentOrb() {
               e.currentTarget.style.boxShadow = "none";
             }}
           >
-            تسجيل الخروج
+            {copy.nav.logout}
           </button>
         </div>
       )}

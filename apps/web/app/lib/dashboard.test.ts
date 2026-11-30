@@ -131,6 +131,12 @@ describe("enrolledCoursesLabel", () => {
     expect(enrolledCoursesLabel(10)).toBe("10 كورسات");
     expect(enrolledCoursesLabel(11)).toBe("11 كورس");
   });
+
+  it("uses English plural forms when requested", () => {
+    expect(enrolledCoursesLabel(1, "en")).toBe("1 course");
+    expect(enrolledCoursesLabel(2, "en")).toBe("2 courses");
+    expect(enrolledCoursesLabel(11, "en")).toBe("11 courses");
+  });
 });
 
 describe("buildActivityEvents", () => {
@@ -259,6 +265,23 @@ describe("computeBadges", () => {
     });
     expect(badges.find((b) => b.id === "exam-pass")?.earned).toBe(false);
   });
+
+  it("returns English badge copy when requested", () => {
+    const badges = computeBadges(
+      {
+        attempts: [],
+        submissions: [],
+        grants: [],
+        streak: 0,
+      },
+      "en",
+    );
+    expect(badges.find((b) => b.id === "first-submission")).toMatchObject({
+      title: "First submission",
+      desc: "You submitted your first assignment or exam",
+    });
+    expect(badges.find((b) => b.id === "path-key")?.title).toBe("Path key");
+  });
 });
 
 describe("findResumeTarget", () => {
@@ -329,6 +352,13 @@ describe("unlockReasonLabel", () => {
     expect(unlockReasonLabel("UNKNOWN")).toBe("مفتوح لك في مسارك");
     expect(unlockReasonLabel(null)).toBe("مفتوح لك في مسارك");
   });
+
+  it("labels known unlock types in English", () => {
+    expect(unlockReasonLabel("ENTER_EXAM", "en")).toBe(
+      "After entering the previous exam",
+    );
+    expect(unlockReasonLabel(null, "en")).toBe("Open on your path");
+  });
 });
 
 describe("statusLabel", () => {
@@ -340,6 +370,11 @@ describe("statusLabel", () => {
 
   it("passes unknown values through untouched", () => {
     expect(statusLabel("WEIRD")).toBe("WEIRD");
+  });
+
+  it("labels known statuses in English", () => {
+    expect(statusLabel("SUBMITTED", "en")).toBe("Awaiting grading");
+    expect(statusLabel("GRADED", "en")).toBe("Graded");
   });
 });
 
@@ -384,6 +419,30 @@ describe("buildAgenda", () => {
     );
     expect(items.find((i) => i.id === "a2")?.statusLabel).toBe("لم يبدأ");
     expect(items.find((i) => i.id === "e1")?.courseTitle).toBe("كورس");
+  });
+
+  it("localizes status labels in English", () => {
+    const items = buildAgenda(
+      {
+        exams: [{ id: "e1", title: "Exam", lessonId: "l1" }],
+        assignments: [{ id: "a1", title: "Assignment", lessonId: "l2" }],
+        attemptsByExam: {
+          e1: [
+            {
+              status: "SUBMITTED",
+              submittedAt: "2026-10-17T13:30:00.000Z",
+            },
+          ],
+        },
+        submissionsByAssignment: {},
+        courseTitleByLessonId: {},
+      },
+      "en",
+    );
+    expect(items.find((i) => i.id === "e1")?.statusLabel).toBe(
+      "Awaiting grading",
+    );
+    expect(items.find((i) => i.id === "a1")?.statusLabel).toBe("Not started");
   });
 });
 

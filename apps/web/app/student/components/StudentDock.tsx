@@ -5,6 +5,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCommandPalette } from "@/app/hooks/useCommandPalette";
 import { useTheme } from "@/app/lib/theme-provider";
+import { LanguageSwitcher, useLang } from "@/app/components/landing/i18n";
+import LogoutDialog from "@/app/components/LogoutDialog";
+import { studentDict } from "@/app/student/i18n";
 import StudentOrb from "./StudentOrb";
 
 type DockIconName =
@@ -12,19 +15,19 @@ type DockIconName =
 
 const items: Array<{
   href: string;
-  label: string;
+  labelKey: "dashboard" | "courses" | "assignments" | "exams";
   exact: boolean;
   icon: DockIconName;
 }> = [
-  { href: "/student", label: "لوحتي", exact: true, icon: "grid" },
-  { href: "/student/courses", label: "كورساتي", exact: false, icon: "book" },
+  { href: "/student", labelKey: "dashboard", exact: true, icon: "grid" },
+  { href: "/student/courses", labelKey: "courses", exact: false, icon: "book" },
   {
     href: "/student/assignments",
-    label: "واجباتي",
+    labelKey: "assignments",
     exact: false,
     icon: "clipboard",
   },
-  { href: "/student/exams", label: "اختباراتي", exact: false, icon: "file" },
+  { href: "/student/exams", labelKey: "exams", exact: false, icon: "file" },
 ];
 
 function DockIcon({ name }: { name: DockIconName }) {
@@ -129,9 +132,13 @@ export default function StudentDock() {
   const pathname = usePathname();
   const { open: openPalette } = useCommandPalette();
   const { theme, toggleTheme } = useTheme();
+  const { lang } = useLang();
+  const copy = studentDict[lang];
   const [compact, setCompact] = useState(false);
   const [thumb, setThumb] = useState({ left: 0, width: 0, ready: false });
   const [focus, setFocus] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const refs = useRef<(HTMLAnchorElement | null)[]>([]);
 
   const dark = theme === "dark";
@@ -155,7 +162,18 @@ export default function StudentDock() {
   // Leaving the dashboard ends focus mode; the dimming only exists there.
   useEffect(() => {
     setFocus(false);
+    setMenuOpen(false);
   }, [pathname]);
+
+  // Mobile drawer keeps the page scroll-locked while it is open.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     function measure() {
@@ -188,7 +206,7 @@ export default function StudentDock() {
     >
       <StudentOrb />
       <nav
-        aria-label="تنقل الطالب"
+        aria-label={copy.nav.navAria}
         className={`sd-nav${compact ? " is-compact" : ""}`}
       >
         <span
@@ -202,6 +220,7 @@ export default function StudentDock() {
         />
         {items.map((it, i) => {
           const selected = i === activeIndex;
+          const label = copy.nav[it.labelKey];
           return (
             <Link
               key={it.href}
@@ -211,10 +230,10 @@ export default function StudentDock() {
               href={it.href}
               aria-current={selected ? "page" : undefined}
               className={`sd-item${selected ? " is-active" : ""}`}
-              title={it.label}
+              title={label}
             >
               <DockIcon name={it.icon} />
-              <span>{it.label}</span>
+              <span>{label}</span>
             </Link>
           );
         })}
@@ -223,8 +242,8 @@ export default function StudentDock() {
           type="button"
           className="sd-action"
           onClick={openPalette}
-          aria-label="بحث سريع (Ctrl+K)"
-          title="بحث سريع — Ctrl+K"
+          aria-label={copy.nav.searchAria}
+          title={copy.nav.searchTitle}
         >
           <DockIcon name="search" />
           <kbd>⌘K</kbd>
@@ -235,8 +254,8 @@ export default function StudentDock() {
             className={`sd-action${focus ? " is-on" : ""}`}
             onClick={toggleFocus}
             aria-pressed={focus}
-            aria-label={focus ? "إلغاء وضع التركيز" : "وضع التركيز"}
-            title="وضع التركيز"
+            aria-label={focus ? copy.nav.focusExit : copy.nav.focus}
+            title={copy.nav.focus}
           >
             <DockIcon name="target" />
           </button>
@@ -245,16 +264,165 @@ export default function StudentDock() {
           type="button"
           className="sd-action sd-theme-toggle"
           onClick={toggleTheme}
-          aria-label={
-            dark ? "التحويل إلى الوضع الأكاديمي المضيء" : "التحويل إلى الوضع المظلم"
-          }
-          title={
-            dark ? "الوضع الأكاديمي المضيء" : "الوضع المظلم"
-          }
+          aria-label={dark ? copy.nav.themeLight : copy.nav.themeDark}
+          title={dark ? copy.nav.themeLightTitle : copy.nav.themeDarkTitle}
         >
           <ThemeIcon />
         </button>
+        <span className="sd-lang-switch">
+          <LanguageSwitcher />
+        </span>
       </nav>
+
+      <button
+        type="button"
+        className="sd-mobile-toggle"
+        aria-expanded={menuOpen}
+        aria-controls="sd-mobile-drawer"
+        aria-label={menuOpen ? copy.nav.closeMenu : copy.nav.openMenu}
+        title={menuOpen ? copy.nav.closeMenu : copy.nav.openMenu}
+        onClick={() => setMenuOpen((v) => !v)}
+      >
+        <svg
+          aria-hidden="true"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        >
+          {menuOpen ? (
+            <>
+              <path d="M6 6l12 12" />
+              <path d="M18 6L6 18" />
+            </>
+          ) : (
+            <>
+              <path d="M4 7h16" />
+              <path d="M4 12h16" />
+              <path d="M4 17h16" />
+            </>
+          )}
+        </svg>
+      </button>
+
+      {menuOpen && (
+        <button
+          type="button"
+          className="sd-drawer-backdrop"
+          aria-label={copy.nav.closeMenu}
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
+
+      <aside
+        id="sd-mobile-drawer"
+        className={`sd-drawer${menuOpen ? " is-open" : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-hidden={!menuOpen}
+        aria-label={copy.nav.menu}
+      >
+        <div className="sd-drawer-head">
+          <strong>{copy.nav.menu}</strong>
+          <button
+            type="button"
+            className="sd-drawer-close"
+            aria-label={copy.nav.closeMenu}
+            title={copy.nav.closeMenu}
+            onClick={() => setMenuOpen(false)}
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="sd-drawer-links">
+          {items.map((it, i) => {
+            const selected = i === activeIndex;
+            const label = copy.nav[it.labelKey];
+            return (
+              <Link
+                key={it.href}
+                href={it.href}
+                aria-current={selected ? "page" : undefined}
+                className={`sd-drawer-link${selected ? " is-active" : ""}`}
+                onClick={() => setMenuOpen(false)}
+              >
+                <DockIcon name={it.icon} />
+                <span>{label}</span>
+              </Link>
+            );
+          })}
+        </div>
+
+        <div className="sd-drawer-sep" aria-hidden="true" />
+
+        <div className="sd-drawer-actions">
+          <button
+            type="button"
+            className="sd-drawer-action"
+            onClick={() => {
+              setMenuOpen(false);
+              openPalette();
+            }}
+          >
+            <DockIcon name="search" />
+            <span>{copy.nav.search}</span>
+          </button>
+          {onDashboard && (
+            <button
+              type="button"
+              className={`sd-drawer-action${focus ? " is-on" : ""}`}
+              aria-pressed={focus}
+              onClick={() => {
+                setMenuOpen(false);
+                toggleFocus();
+              }}
+            >
+              <DockIcon name="target" />
+              <span>{focus ? copy.nav.focusExit : copy.nav.focus}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className="sd-drawer-action"
+            onClick={toggleTheme}
+          >
+            <ThemeIcon />
+            <span>{dark ? copy.nav.themeLightTitle : copy.nav.themeDarkTitle}</span>
+          </button>
+          <div className="sd-drawer-lang">
+            <span>{copy.nav.language}</span>
+            <LanguageSwitcher />
+          </div>
+        </div>
+
+        <div className="sd-drawer-sep" aria-hidden="true" />
+
+        <div className="sd-drawer-account">
+          <Link
+            href="/student/profile"
+            onClick={() => setMenuOpen(false)}
+            className="sd-drawer-link"
+          >
+            {copy.nav.profile}
+          </Link>
+          <button
+            type="button"
+            className="sd-drawer-logout"
+            onClick={() => {
+              setMenuOpen(false);
+              setLogoutOpen(true);
+            }}
+          >
+            {copy.nav.logout}
+          </button>
+        </div>
+      </aside>
+
+      <LogoutDialog open={logoutOpen} onClose={() => setLogoutOpen(false)} />
     </div>
   );
 }

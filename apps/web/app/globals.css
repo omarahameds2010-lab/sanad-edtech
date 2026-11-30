@@ -1372,6 +1372,9 @@ a:hover {
   align-items: center;
   justify-content: center;
   gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 .sd-nav {
   position: relative;
@@ -1380,7 +1383,8 @@ a:hover {
   gap: 4px;
   border-radius: 999px;
   padding: 6px 10px;
-  max-width: calc(100vw - 32px);
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -1530,6 +1534,209 @@ html[data-theme="light"] .sd-nav .sd-action kbd {
   box-shadow:
     0 0 0 1px rgba(4, 120, 87, 0.45),
     0 0 18px -4px rgba(4, 120, 87, 0.7);
+}
+
+.sd-lang-switch {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* Profile menu: keep it inside the viewport, especially on phones. */
+.sd-orb-menu {
+  position: absolute;
+  top: 52px;
+  inset-inline-end: 0;
+  width: 230px;
+  max-width: calc(100vw - 24px);
+  z-index: 50;
+}
+
+/* Mobile drawer */
+.sd-mobile-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--paper-200);
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--ink-950);
+  cursor: pointer;
+}
+.sd-drawer-backdrop {
+  display: none;
+}
+.sd-drawer {
+  display: none;
+}
+@media (max-width: 900px) {
+  .sd-wrap {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .sd-nav {
+    display: none;
+  }
+  .sd-mobile-toggle {
+    display: inline-flex;
+  }
+  .sd-orb-menu {
+    position: fixed;
+    top: 76px;
+    inset-inline-start: 12px;
+    inset-inline-end: auto;
+    width: min(230px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    z-index: 65;
+  }
+  .sd-drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    border: none;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(4px);
+    z-index: 70;
+  }
+  .sd-drawer {
+    display: flex;
+    position: fixed;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: min(360px, calc(100vw - 32px));
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+    background: #111827;
+    color: #f4f4f6;
+    border-inline-start: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.55);
+    z-index: 80;
+  }
+  html[data-theme="light"] .sd-drawer {
+    background: #ffffff;
+    color: #0b0d10;
+    border-inline-start-color: #e4e2db;
+  }
+  .sd-drawer[aria-hidden="true"] {
+    display: none;
+  }
+  .sd-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  html[data-theme="light"] .sd-drawer-head {
+    border-bottom-color: #e4e2db;
+  }
+  .sd-drawer-close {
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  html[data-theme="light"] .sd-drawer-close {
+    border-color: #e4e2db;
+  }
+  .sd-drawer-links {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sd-drawer-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 46px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    color: inherit;
+    text-decoration: none;
+    font-weight: 700;
+  }
+  .sd-drawer-link.is-active {
+    color: #6ee7b7;
+    background: rgba(4, 120, 87, 0.14);
+  }
+  html[data-theme="light"] .sd-drawer-link.is-active {
+    color: var(--tenant-accent-strong, #047857);
+    background: rgba(4, 120, 87, 0.1);
+  }
+  .sd-drawer-sep {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.12);
+  }
+  html[data-theme="light"] .sd-drawer-sep {
+    background: #e4e2db;
+  }
+  .sd-drawer-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sd-drawer-action {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 46px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 700;
+    text-align: start;
+  }
+  .sd-drawer-action.is-on {
+    color: #6ee7b7;
+    background: rgba(4, 120, 87, 0.14);
+  }
+  .sd-drawer-lang {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    min-height: 46px;
+  }
+  .sd-drawer-account {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sd-drawer-logout {
+    min-height: 46px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(248, 113, 113, 0.3);
+    background: rgba(248, 113, 113, 0.08);
+    color: #f87171;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 800;
+    text-align: start;
+  }
+  html[data-theme="light"] .sd-drawer-logout {
+    color: #b91c1c;
+    border-color: rgba(185, 28, 28, 0.25);
+  }
 }
 
 /* command palette (dark glass) */
