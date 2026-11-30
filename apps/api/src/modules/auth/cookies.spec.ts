@@ -10,6 +10,7 @@ import {
   REFRESH_TOKEN_MAX_AGE_SECONDS,
   cookieSecure,
   cookieSameSite,
+  cookieDomain,
 } from "./cookies";
 
 type Options = Record<string, unknown>;
@@ -37,6 +38,7 @@ beforeEach(() => {
   process.env = { ...originalEnv };
   delete process.env.COOKIE_SAMESITE;
   delete process.env.COOKIE_SECURE;
+  delete process.env.COOKIE_DOMAIN;
 });
 
 afterAll(() => {
@@ -98,6 +100,15 @@ describe("environment overrides", () => {
   it("keeps Secure on when the variable is anything else", () => {
     process.env.COOKIE_SECURE = "no";
     expect(cookieSecure()).toBe(true);
+  });
+
+  it("applies COOKIE_DOMAIN only when a shared domain is configured", () => {
+    expect(cookieDomain()).toBeUndefined();
+    expect(accessCookieOptions().domain).toBeUndefined();
+
+    process.env.COOKIE_DOMAIN = ".sanad.app";
+    expect(cookieDomain()).toBe(".sanad.app");
+    expect(refreshCookieOptions().domain).toBe(".sanad.app");
   });
 
   it("refuses the sameSite=none + insecure combination rather than emit a cookie the browser will drop", () => {

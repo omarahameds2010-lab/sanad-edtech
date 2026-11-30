@@ -29,6 +29,7 @@ describe("CoursesService.getCourseStructure", () => {
       course: { findFirst: jest.fn() },
       section: { findMany: jest.fn().mockResolvedValue(sections) },
       enrollment: { findFirst: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
     service = new CoursesService(prisma);
   });

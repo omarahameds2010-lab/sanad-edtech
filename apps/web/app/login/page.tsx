@@ -4,11 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/app/lib/auth";
-import { ApiError, landingForRole } from "@/app/lib/api";
+import { ApiError, landingForRole, type LoginResult } from "@/app/lib/api";
 import { Magnetic } from "@/app/components/landing/interactive";
 import SiteFooter from "@/app/components/landing/SiteFooter";
 import { LanguageSwitcher, useLang } from "@/app/components/landing/i18n";
 import DemoAccess from "@/app/components/demo/DemoAccess";
+import SanadWelcomeCard from "@/app/components/welcome/SanadWelcomeCard";
 
 function EyeIcon({ open }: { open: boolean }) {
   return (
@@ -39,6 +40,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [welcome, setWelcome] = useState<LoginResult["user"] | null>(null);
   const L = t.login;
   const D = t.demo;
 
@@ -47,8 +49,15 @@ export default function LoginPage() {
     setError(null);
     setPending(true);
     try {
-      const result = await login(phone.trim(), password);
-      router.push(landingForRole(result.user.role));
+      const tenantSlug =
+        typeof window !== "undefined"
+          ? (new URLSearchParams(window.location.search).get("tenant") ??
+            undefined)
+          : undefined;
+      const result = await login(phone.trim(), password, { tenantSlug });
+      // Show the receipt in place of the form; it continues to the dashboard
+      // on its own (or immediately via the primary button).
+      setWelcome(result.user);
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -116,6 +125,16 @@ export default function LoginPage() {
         <div style={{ position: "absolute", top: 20, insetInlineEnd: 20 }}>
           <LanguageSwitcher />
         </div>
+        {welcome ? (
+          <SanadWelcomeCard
+            variant="login"
+            name={welcome.name}
+            role={welcome.role}
+            previousLoginAt={welcome.previousLoginAt}
+            autoAdvanceMs={2600}
+            onPrimary={() => router.push(landingForRole(welcome.role))}
+          />
+        ) : (
         <form
           onSubmit={handleSubmit}
           style={{
@@ -249,6 +268,7 @@ export default function LoginPage() {
             </Link>
           </p>
         </form>
+        )}
       </section>
       </main>
       <SiteFooter compact />

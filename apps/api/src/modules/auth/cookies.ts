@@ -80,6 +80,19 @@ function assertSanePolicy(sameSite: string, secure: boolean): void {
 }
 
 /**
+ * Optional cookie Domain.
+ *
+ * Only needed when the SPA and the API are on sibling subdomains and the
+ * browser calls the API directly. The preferred deployment keeps the Next.js
+ * same-origin proxy, where no Domain is required (and third-party-cookie
+ * blocking never applies).
+ */
+export function cookieDomain(): string | undefined {
+  const value = process.env.COOKIE_DOMAIN?.trim();
+  return value && value.length > 0 ? value : undefined;
+}
+
+/**
  * The cookie attribute set applied to both session cookies.
  *
  * `path: "/api"` scopes sending to the API surface only — the cookie is never
@@ -89,6 +102,7 @@ function assertSanePolicy(sameSite: string, secure: boolean): void {
 function cookieOptions(maxAgeSeconds: number): CookieOptions {
   const sameSite = cookieSameSite();
   const secure = cookieSecure();
+  const domain = cookieDomain();
   assertSanePolicy(sameSite, secure);
 
   return {
@@ -97,6 +111,7 @@ function cookieOptions(maxAgeSeconds: number): CookieOptions {
     sameSite,
     path: "/api",
     maxAge: maxAgeSeconds * 1000,
+    ...(domain ? { domain } : {}),
   };
 }
 

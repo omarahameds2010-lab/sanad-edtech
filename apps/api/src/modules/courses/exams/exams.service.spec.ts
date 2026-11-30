@@ -55,6 +55,9 @@ describe("ExamsService", () => {
       handleEnterExam: jest
         .fn()
         .mockResolvedValue({ unlocked: 1, lessonIds: ["lessonNext"] }),
+      handleCompleteExam: jest
+        .fn()
+        .mockResolvedValue({ unlocked: 0, lessonIds: [] }),
     };
     examExpiryScheduler = {
       scheduleAttemptExpiry: jest.fn().mockResolvedValue(undefined),
@@ -380,6 +383,38 @@ describe("ExamsService", () => {
       );
       expect(result.isTimedOut).toBe(false);
     });
+
+    it("triggers COMPLETE_EXAM progression on submit", async () => {
+      prisma.examAttempt.findFirst.mockResolvedValue({
+        id: "at1",
+        startedAt: new Date(),
+        exam: { timerMinutes: 70 },
+      });
+      prisma.examAttempt.update.mockResolvedValue({
+        id: "at1",
+        status: "SUBMITTED",
+        submittedAt: new Date(),
+      });
+      progressionService.handleCompleteExam.mockResolvedValue({
+        unlocked: 1,
+        lessonIds: ["lessonAfterExam"],
+      });
+
+      const result = await service.submitExamAttempt(tenantId, userId, "e1", {
+        answers: {},
+        idempotencyKey: "k1",
+      });
+
+      expect(progressionService.handleCompleteExam).toHaveBeenCalledWith(
+        tenantId,
+        userId,
+        "e1",
+      );
+      expect(result.unlocked).toEqual({
+        unlocked: 1,
+        lessonIds: ["lessonAfterExam"],
+      });
+    });
   });
 
   describe("gradeExamAttempt", () => {
@@ -411,6 +446,40 @@ describe("ExamsService", () => {
           data: expect.objectContaining({ passed: true }),
         }),
       );
+    });
+
+    it("evaluates PASS_EXAM with the grading verdict", async () => {
+      prisma.examAttempt.findFirst.mockResolvedValue({
+        id: "at1",
+        status: "SUBMITTED",
+        studentId: "student1",
+        examId: "e1",
+        exam: { passingScore: 60 },
+      });
+      prisma.examAttempt.update.mockResolvedValue({
+        id: "at1",
+        status: "GRADED",
+      });
+      progressionService.handleCompleteExam.mockResolvedValue({
+        unlocked: 1,
+        lessonIds: ["lessonAfterPass"],
+      });
+
+      const result = await service.gradeExamAttempt(tenantId, "at1", "t1", {
+        score: 75,
+      });
+
+      expect(progressionService.handleCompleteExam).toHaveBeenCalledWith(
+        tenantId,
+        "student1",
+        "e1",
+        75,
+        true,
+      );
+      expect(result.unlocked).toEqual({
+        unlocked: 1,
+        lessonIds: ["lessonAfterPass"],
+      });
     });
   });
 

@@ -120,6 +120,10 @@ export default function TeacherSpaceContent({
   }, [courses]);
 
   const greeting = lang === "ar" ? `مساحة ${teacher.name}` : teacher.name;
+  // Shared login domains must not imply shared data. The optional hint tells
+  // the API which teacher space to verify credentials against; account
+  // verification still decides the actual tenant.
+  const loginHref = isAhmed ? "/login?tenant=ahmed-gamal" : "/login";
 
   return (
     <main className={`ts-page${isAhmed ? ` ${styles.ahmed}` : ""}`}>
@@ -359,7 +363,7 @@ export default function TeacherSpaceContent({
           <p>{space.final.body}</p>
           <div className="ts-final-ctas">
             <Magnetic maxPx={2}>
-              <Link href="/login" className="ts-btn ts-btn-primary">
+              <Link href={loginHref} className="ts-btn ts-btn-primary">
                 {space.final.login}
               </Link>
             </Magnetic>
@@ -374,7 +378,7 @@ export default function TeacherSpaceContent({
 
       <div className="ts-mobile-cta">
         <Link
-          href={space.mobileCtaHref ?? "/login"}
+          href={space.mobileCtaHref ?? loginHref}
           className="ts-btn ts-btn-primary"
         >
           {space.mobileCta}

@@ -6,6 +6,7 @@ import {
   ForbiddenException,
 } from "@nestjs/common";
 import { PrismaService } from "../tenants/prisma.service";
+import { runWithTenantId } from "../../common/prisma/tenant-context";
 import { CreateCourseRequest } from "./dto/create-course.dto";
 import { UpdateCourseRequest } from "./dto/create-course.dto";
 import { CourseStatus } from "@prisma/client";
@@ -487,14 +488,44 @@ export class CoursesService {
    * additionally requires an ACTIVE enrollment and exposes lock states.
    */
   async getCourseStructureBySlug(tenantId: string, slug: string) {
-    const course = await this.prisma.course.findFirst({
+    // Prefer the request tenant. For shared public landing domains, fall back
+    // only to another ACTIVE tenant's PUBLIC + PUBLISHED course. The structure
+    // is then read inside that course's own RLS tenant scope; no tenant-private
+    // rows are exposed to the caller.
+    const ownCourse = await this.prisma.course.findFirst({
       where: { tenantId, slug, status: "PUBLISHED" },
       select: { id: true },
     });
-    if (!course) {
-      throw new NotFoundException("Course not found");
+    if (ownCourse) {
+      return runWithTenantId(tenantId, () =>
+        this.buildCourseStructure(tenantId, ownCourse.id),
+      );
     }
-    return this.buildCourseStructure(tenantId, course.id);
+
+    const activeTenants = await this.prisma.$queryRaw<
+      Array<{ tenant_id: string }>
+    >`SELECT tenant_id FROM app_list_active_tenant_ids()`;
+    for (const row of activeTenants) {
+      const candidateTenantId = row.tenant_id;
+      if (!candidateTenantId || candidateTenantId === tenantId) continue;
+      const publicCourse = await runWithTenantId(candidateTenantId, () =>
+        this.prisma.course.findFirst({
+          where: {
+            tenantId: candidateTenantId,
+            slug,
+            status: "PUBLISHED",
+            visibility: "PUBLIC",
+          },
+          select: { id: true },
+        }),
+      );
+      if (!publicCourse) continue;
+      return runWithTenantId(candidateTenantId, () =>
+        this.buildCourseStructure(candidateTenantId, publicCourse.id),
+      );
+    }
+
+    throw new NotFoundException("Course not found");
   }
 
   async getCourseStructureForStudent(

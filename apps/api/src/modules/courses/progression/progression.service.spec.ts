@@ -391,4 +391,203 @@ describe("ProgressionService", () => {
       expect(result.lockStatus).toBe("LOCKED");
     });
   });
+
+  describe("handleCompleteAssignment", () => {
+    it("unlocks COMPLETE_ASSIGNMENT lessons for the enrolled student", async () => {
+      prisma.lesson.findMany.mockResolvedValue([
+        {
+          id: "lessonAfter",
+          unlockType: "COMPLETE_ASSIGNMENT",
+          section: { courseId: "c1" },
+        },
+      ]);
+      prisma.enrollment.findFirst.mockResolvedValue({ id: "e1" });
+      prisma.studentLessonUnlock.createMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.handleCompleteAssignment(
+        tenantId,
+        userId,
+        "a1",
+      );
+
+      expect(prisma.lesson.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            unlockType: {
+              in: ["COMPLETE_ASSIGNMENT", "SCORE_THRESHOLD"],
+            },
+            unlockTargetId: "a1",
+          }),
+        }),
+      );
+      expect(prisma.studentLessonUnlock.createMany).toHaveBeenCalledWith({
+        data: [
+          {
+            tenantId,
+            userId,
+            lessonId: "lessonAfter",
+            unlockType: "COMPLETE_ASSIGNMENT",
+            sourceId: "a1",
+          },
+        ],
+        skipDuplicates: true,
+      });
+      expect(result).toEqual({ unlocked: 1, lessonIds: ["lessonAfter"] });
+    });
+
+    it("holds SCORE_THRESHOLD lessons until the score clears the threshold", async () => {
+      prisma.lesson.findMany.mockResolvedValue([
+        {
+          id: "lessonThreshold",
+          unlockType: "SCORE_THRESHOLD",
+          examPassingScore: null,
+          assignmentPassingScore: 80,
+          section: { courseId: "c1" },
+        },
+      ]);
+      prisma.enrollment.findFirst.mockResolvedValue({ id: "e1" });
+      prisma.studentLessonUnlock.createMany.mockResolvedValue({ count: 1 });
+
+      const below = await service.handleCompleteAssignment(
+        tenantId,
+        userId,
+        "a1",
+        70,
+      );
+      expect(below).toEqual({ unlocked: 0, lessonIds: [] });
+      expect(prisma.studentLessonUnlock.createMany).not.toHaveBeenCalled();
+
+      const above = await service.handleCompleteAssignment(
+        tenantId,
+        userId,
+        "a1",
+        90,
+      );
+      expect(above).toEqual({ unlocked: 1, lessonIds: ["lessonThreshold"] });
+    });
+
+    it("never unlocks a threshold lesson without a recorded score", async () => {
+      prisma.lesson.findMany.mockResolvedValue([
+        {
+          id: "lessonThreshold",
+          unlockType: "SCORE_THRESHOLD",
+          examPassingScore: 60,
+          assignmentPassingScore: null,
+          section: { courseId: "c1" },
+        },
+      ]);
+
+      const result = await service.handleCompleteAssignment(
+        tenantId,
+        userId,
+        "a1",
+      );
+
+      expect(result).toEqual({ unlocked: 0, lessonIds: [] });
+      expect(prisma.studentLessonUnlock.createMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("handleCompleteExam", () => {
+    it("grants COMPLETE_EXAM at submit without waiting for a score", async () => {
+      prisma.lesson.findMany.mockResolvedValue([
+        {
+          id: "lessonComplete",
+          unlockType: "COMPLETE_EXAM",
+          section: { courseId: "c1" },
+        },
+      ]);
+      prisma.enrollment.findFirst.mockResolvedValue({ id: "e1" });
+      prisma.studentLessonUnlock.createMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.handleCompleteExam(
+        tenantId,
+        userId,
+        "exam1",
+      );
+
+      expect(prisma.lesson.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            unlockType: { in: ["COMPLETE_EXAM", "SCORE_THRESHOLD"] },
+            unlockTargetId: "exam1",
+          }),
+        }),
+      );
+      expect(result).toEqual({
+        unlocked: 1,
+        lessonIds: ["lessonComplete"],
+      });
+    });
+
+    it("asks for PASS_EXAM only when the attempt actually passed", async () => {
+      prisma.lesson.findMany.mockResolvedValue([]);
+
+      const failed = await service.handleCompleteExam(
+        tenantId,
+        userId,
+        "exam1",
+        40,
+        false,
+      );
+      expect(failed).toEqual({ unlocked: 0, lessonIds: [] });
+      expect(prisma.lesson.findMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            unlockType: { in: ["COMPLETE_EXAM", "SCORE_THRESHOLD"] },
+          }),
+        }),
+      );
+
+      prisma.lesson.findMany.mockResolvedValue([
+        {
+          id: "lessonPass",
+          unlockType: "PASS_EXAM",
+          section: { courseId: "c1" },
+        },
+      ]);
+      prisma.enrollment.findFirst.mockResolvedValue({ id: "e1" });
+      prisma.studentLessonUnlock.createMany.mockResolvedValue({ count: 1 });
+
+      const passed = await service.handleCompleteExam(
+        tenantId,
+        userId,
+        "exam1",
+        40,
+        true,
+      );
+      expect(prisma.lesson.findMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            unlockType: {
+              in: ["COMPLETE_EXAM", "SCORE_THRESHOLD", "PASS_EXAM"],
+            },
+          }),
+        }),
+      );
+      expect(passed).toEqual({ unlocked: 1, lessonIds: ["lessonPass"] });
+    });
+
+    it("keeps the per-lesson unlock type in the audit trail", async () => {
+      prisma.lesson.findMany.mockResolvedValue([
+        {
+          id: "lessonPass",
+          unlockType: "PASS_EXAM",
+          section: { courseId: "c1" },
+        },
+      ]);
+      prisma.enrollment.findFirst.mockResolvedValue({ id: "e1" });
+      prisma.studentLessonUnlock.createMany.mockResolvedValue({ count: 1 });
+
+      await service.handleCompleteExam(tenantId, userId, "exam1", 90, true);
+
+      expect(auditService.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: "CONTENT_UNLOCKED",
+          resourceId: "lessonPass",
+          metadata: expect.objectContaining({ unlockType: "PASS_EXAM" }),
+        }),
+      );
+    });
+  });
 });

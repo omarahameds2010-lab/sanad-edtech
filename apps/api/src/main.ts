@@ -64,6 +64,24 @@ function resolveCorsOrigin():
   };
 }
 
+/**
+ * How many reverse proxies sit in front of the API.
+ *
+ * Hosting platforms terminate TLS and forward the client address in
+ * X-Forwarded-For. Without this, req.ip is the proxy's address and every
+ * client shares one rate-limit bucket. Default: one hop (the platform proxy).
+ * Set TRUST_PROXY=false only when the API is directly exposed, which also
+ * disables X-Forwarded-For trust.
+ */
+function resolveTrustProxy(): boolean | number | string {
+  const raw = process.env.TRUST_PROXY?.trim();
+  if (!raw) return 1;
+  if (raw === "false" || raw === "0") return false;
+  if (raw === "true") return true;
+  const hops = Number(raw);
+  return Number.isFinite(hops) ? hops : raw;
+}
+
 async function bootstrap() {
   validateSecrets();
 
@@ -121,6 +139,26 @@ async function bootstrap() {
   // Health endpoints
   app.setGlobalPrefix("api");
 
+  const expressApp = app.getHttpAdapter().getInstance();
+  // Behind a platform proxy, req.ip and secure-cookie decisions depend on this.
+  expressApp.set("trust proxy", resolveTrustProxy());
+
+  // Lightweight liveness probe for the hosting platform. It deliberately does
+  // NOT touch the database — /api/health stays the readiness probe (DB ping),
+  // so a slow database cannot make the platform kill a healthy process.
+  expressApp.get("/health", (_req: any, res: any) => {
+    res.status(200).json({
+      status: "ok",
+      uptime: Math.round(process.uptime()),
+    });
+  });
+
+  if (process.env.NODE_ENV === "production" && process.env.MIGRATION_DATABASE_URL) {
+    console.warn(
+      "⚠️ MIGRATION_DATABASE_URL is set on the runtime host. It is for migrations/seeds only — remove it; the API never reads it.",
+    );
+  }
+
   // OpenAPI / Swagger
   const config = new DocumentBuilder()
     .setTitle("Learning Platform API")
@@ -141,13 +179,16 @@ async function bootstrap() {
 
   // Canonical ports lock (governance): API :3002, Web :3001.
   // Never rely on defaults or auto-bump — mismatch breaks login/CORS silently.
-  const port = process.env.PORT || 3002;
-  await app.listen(port);
+  // Hosted platforms inject PORT and require binding on 0.0.0.0.
+  const port = Number(process.env.PORT || 3002);
+  const host = process.env.HOST?.trim() || "0.0.0.0";
+  await app.listen(port, host);
 
-  console.log(`🚀 API is running on http://localhost:${port}`);
-  console.log(`📊 Health: http://localhost:${port}/api/health`);
-  console.log(`🔌 Ready: http://localhost:${port}/api/ready`);
-  console.log(`📚 Swagger: http://localhost:${port}/api/docs`);
+  console.log(`🚀 API is running on http://${host}:${port}`);
+  console.log(`❤️  Liveness: http://${host}:${port}/health`);
+  console.log(`📊 Health: http://${host}:${port}/api/health`);
+  console.log(`🔌 Ready: http://${host}:${port}/api/ready`);
+  console.log(`📚 Swagger: http://${host}:${port}/api/docs`);
   console.log(
     `🍪 Session cookies: ${COOKIE_NAMES.access} / ${COOKIE_NAMES.refresh} ` +
       `(HttpOnly, SameSite=${process.env.COOKIE_SAMESITE ?? "strict"})`,

@@ -420,7 +420,112 @@ export class ProgressionService {
     return updated;
   }
 
+  /**
+   * Handle COMPLETE_ASSIGNMENT (and, once a score exists, SCORE_THRESHOLD)
+   * for the acting student.
+   *
+   * Called twice on purpose: at submit with no score (completion only) and at
+   * grading with the real score (threshold evaluation). The unique
+   * (tenantId, userId, lessonId) index makes the second call a no-op for
+   * lessons that already opened.
+   */
+  async handleCompleteAssignment(
+    tenantId: string,
+    userId: string,
+    assignmentId: string,
+    score?: number | null,
+  ) {
+    return this.handleAssessmentCompletion(
+      tenantId,
+      userId,
+      assignmentId,
+      ContentUnlockType.COMPLETE_ASSIGNMENT,
+      score,
+      false,
+    );
+  }
+
+  /**
+   * Handle COMPLETE_EXAM, PASS_EXAM and SCORE_THRESHOLD for the acting
+   * student. `passed` is only known after grading, so the submit path calls
+   * this with the completion type alone.
+   */
+  async handleCompleteExam(
+    tenantId: string,
+    userId: string,
+    examId: string,
+    score?: number | null,
+    passed = false,
+  ) {
+    return this.handleAssessmentCompletion(
+      tenantId,
+      userId,
+      examId,
+      ContentUnlockType.COMPLETE_EXAM,
+      score,
+      passed,
+    );
+  }
+
   // ==================== HELPER METHODS ====================
+
+  /**
+   * Shared completion handler. Resolves which authored unlock types the event
+   * satisfies, filters SCORE_THRESHOLD against the threshold stored on the
+   * lesson itself, and grants them in one transaction.
+   */
+  private async handleAssessmentCompletion(
+    tenantId: string,
+    userId: string,
+    targetId: string,
+    completionType: ContentUnlockType,
+    score: number | null | undefined,
+    passed: boolean,
+  ): Promise<{ unlocked: number; lessonIds: string[] }> {
+    const candidateTypes: ContentUnlockType[] = [
+      completionType,
+      ContentUnlockType.SCORE_THRESHOLD,
+    ];
+    if (passed) {
+      candidateTypes.push(ContentUnlockType.PASS_EXAM);
+    }
+
+    const candidates = await this.prisma.lesson.findMany({
+      where: {
+        tenantId,
+        unlockType: { in: candidateTypes },
+        unlockTargetId: targetId,
+        lockStatus: ContentLockStatus.LOCKED,
+      },
+      include: {
+        section: {
+          select: { courseId: true },
+        },
+      },
+    });
+
+    // A SCORE_THRESHOLD lesson only opens when the recorded score clears the
+    // threshold authored on that lesson. Missing threshold or missing score
+    // means "not proven yet" — never unlock on a guess.
+    const eligible = candidates.filter((lesson) => {
+      if (lesson.unlockType !== ContentUnlockType.SCORE_THRESHOLD) {
+        return true;
+      }
+      const threshold =
+        lesson.examPassingScore ?? lesson.assignmentPassingScore ?? null;
+      return (
+        threshold !== null && typeof score === "number" && score >= threshold
+      );
+    });
+
+    return this.grantUnlocks(
+      tenantId,
+      userId,
+      eligible,
+      completionType,
+      targetId,
+    );
+  }
 
   /**
    * Grant per-student unlocks for a batch of lessons inside ONE transaction.
@@ -433,7 +538,11 @@ export class ProgressionService {
   private async grantUnlocks(
     tenantId: string,
     userId: string,
-    lessons: Array<{ id: string; section: { courseId: string } }>,
+    lessons: Array<{
+      id: string;
+      section: { courseId: string };
+      unlockType?: ContentUnlockType;
+    }>,
     unlockType: ContentUnlockType,
     sourceId: string,
   ): Promise<{ unlocked: number; lessonIds: string[] }> {
@@ -441,7 +550,11 @@ export class ProgressionService {
       return { unlocked: 0, lessonIds: [] };
     }
 
-    const granted: Array<{ lessonId: string; courseId: string }> = [];
+    const granted: Array<{
+      lessonId: string;
+      courseId: string;
+      unlockType: ContentUnlockType;
+    }> = [];
 
     await this.prisma.$transaction(async (tx) => {
       await applyTenantContext(tx, tenantId);
@@ -461,13 +574,19 @@ export class ProgressionService {
           continue; // Skip if not enrolled
         }
 
+        // A completion event can satisfy several authored unlock types at
+        // once (e.g. COMPLETE_EXAM + PASS_EXAM). The per-lesson type wins so
+        // the grant row, the audit trail, and the student-facing description
+        // all stay truthful about WHY the lesson opened.
+        const effectiveUnlockType = lesson.unlockType ?? unlockType;
+
         const created = await tx.studentLessonUnlock.createMany({
           data: [
             {
               tenantId,
               userId,
               lessonId: lesson.id,
-              unlockType,
+              unlockType: effectiveUnlockType,
               sourceId,
             },
           ],
@@ -478,6 +597,7 @@ export class ProgressionService {
           granted.push({
             lessonId: lesson.id,
             courseId: lesson.section.courseId,
+            unlockType: effectiveUnlockType,
           });
         }
       }
@@ -492,7 +612,7 @@ export class ProgressionService {
         resourceType: "lesson",
         resourceId: item.lessonId,
         metadata: {
-          unlockType,
+          unlockType: item.unlockType,
           unlockTargetId: sourceId,
           courseId: item.courseId,
         },

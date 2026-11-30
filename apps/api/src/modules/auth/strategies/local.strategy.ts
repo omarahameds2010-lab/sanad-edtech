@@ -21,7 +21,14 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException("Tenant context required");
     }
 
-    const user = await this.authService.validateUser(phone, password, tenantId);
+    // Optional explicit space hint from `/login?tenant=ahmed-gamal`.
+    const tenantSlug = req.body?.tenantSlug ?? req.body?.tenant;
+    const user = await this.authService.validateUser(
+      phone,
+      password,
+      tenantId,
+      typeof tenantSlug === "string" ? tenantSlug : undefined,
+    );
 
     return user;
   }

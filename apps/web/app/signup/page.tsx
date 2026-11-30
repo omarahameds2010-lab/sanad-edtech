@@ -11,9 +11,11 @@ import {
   buildFullName,
   isValidEgyptianPhone,
   landingForRole,
+  type LoginResult,
 } from "@/app/lib/api";
 import { Magnetic } from "@/app/components/landing/interactive";
 import SiteFooter from "@/app/components/landing/SiteFooter";
+import SanadWelcomeCard from "@/app/components/welcome/SanadWelcomeCard";
 
 function EyeIcon({ open }: { open: boolean }) {
   return (
@@ -53,6 +55,7 @@ export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [welcome, setWelcome] = useState<LoginResult["user"] | null>(null);
   const [par, setPar] = useState({ x: 0, y: 0 });
 
   function handleBrandMove(e: React.MouseEvent<HTMLElement>) {
@@ -98,7 +101,7 @@ export default function SignupPage() {
         role,
       });
       applySession(result);
-      router.push(landingForRole(result.user.role));
+      setWelcome(result.user);
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -189,6 +192,16 @@ export default function SignupPage() {
           position: "relative",
         }}
       >
+        {welcome ? (
+          <SanadWelcomeCard
+            variant="signup"
+            name={welcome.name}
+            role={welcome.role}
+            createdAt={welcome.createdAt}
+            onPrimary={() => router.push(landingForRole(welcome.role))}
+            onSecondary={() => router.push("/")}
+          />
+        ) : (
         <div
           style={{
             width: "100%",
@@ -499,6 +512,7 @@ export default function SignupPage() {
             </Link>
           </p>
         </div>
+        )}
       </section>
       </main>
       <SiteFooter compact />

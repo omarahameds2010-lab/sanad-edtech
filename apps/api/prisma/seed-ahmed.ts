@@ -26,9 +26,11 @@ const prisma = new PrismaClient({
   datasources: { db: { url: databaseUrl } },
 });
 
-const TENANT_SLUG = "sanad-demo";
+const TENANT_SLUG = "ahmed-gamal";
+const TENANT_NAME = "مساحة مستر أحمد جمال";
+const SOURCE_TENANT_SLUG = "sanad-demo";
 const TEACHER_PHONE = process.env.AHMED_TEACHER_PHONE ?? "01000000003";
-const TEACHER_NAME = "مستر أحمد جمال";
+const TEACHER_NAME = "أحمد جمال";
 const TEACHER_PASSWORD =
   process.env.AHMED_TEACHER_PASSWORD ??
   process.env.DEMO_AHMED_PASSWORD ??
@@ -118,34 +120,66 @@ const COURSES: CourseSeed[] = [
 ];
 
 async function main() {
-  const tenant = await prisma.tenant.findUnique({
-    where: { slug: TENANT_SLUG },
+  const sourceTenant = await prisma.tenant.findUnique({
+    where: { slug: SOURCE_TENANT_SLUG },
   });
-  if (!tenant) {
-    throw new Error(
-      "Demo tenant not found. Run the base demo seed (seed:path2) first.",
-    );
-  }
+  const tenant = await prisma.tenant.upsert({
+    where: { slug: TENANT_SLUG },
+    update: { name: TENANT_NAME, status: "ACTIVE", planId: "starter" },
+    create: {
+      name: TENANT_NAME,
+      slug: TENANT_SLUG,
+      status: "ACTIVE",
+      planId: "starter",
+    },
+  });
+
+  // A harmless explicit domain for custom-domain/teacher-page flows. The
+  // shared live `sanad-edtech.vercel.app` remains mapped to `sanad-demo`;
+  // authentication switches tenant from the signed account, not this row.
+  await prisma.tenantDomain.upsert({
+    where: { domain: TENANT_SLUG },
+    update: { tenantId: tenant.id, isPrimary: true },
+    create: { tenantId: tenant.id, domain: TENANT_SLUG, isPrimary: true },
+  });
 
   const teacherPasswordHash = await argon2.hash(TEACHER_PASSWORD);
-  const existingTeacher =
-    (await prisma.user.findFirst({
+  const legacyTeacherNames = ["أحمد جمال", "مستر أحمد جمال", "الأستاذ أحمد جمال"];
+  let existingTeacher = await prisma.user.findFirst({
+    where: {
+      tenantId: tenant.id,
+      role: "TEACHER",
+      OR: [
+        { name: { in: legacyTeacherNames } },
+        { phone: TEACHER_PHONE },
+      ],
+    },
+  });
+  let sourceTenantId: string | null = null;
+
+  if (
+    !existingTeacher &&
+    sourceTenant &&
+    sourceTenant.id !== tenant.id
+  ) {
+    existingTeacher = await prisma.user.findFirst({
       where: {
-        tenantId: tenant.id,
+        tenantId: sourceTenant.id,
         role: "TEACHER",
-        name: TEACHER_NAME,
+        OR: [
+          { name: { in: legacyTeacherNames } },
+          { phone: TEACHER_PHONE },
+        ],
       },
-    })) ??
-    (await prisma.user.findUnique({
-      where: {
-        tenantId_phone: { tenantId: tenant.id, phone: TEACHER_PHONE },
-      },
-    }));
+    });
+    if (existingTeacher) sourceTenantId = sourceTenant.id;
+  }
 
   const teacher = existingTeacher
     ? await prisma.user.update({
         where: { id: existingTeacher.id },
         data: {
+          tenantId: tenant.id,
           name: TEACHER_NAME,
           phone: TEACHER_PHONE,
           passwordHash: teacherPasswordHash,
@@ -163,6 +197,19 @@ async function main() {
           status: "ACTIVE",
         },
       });
+
+  // Older demo databases put Ahmed's four courses in `sanad-demo`, which is
+  // exactly the cross-teacher leak this seed removes. Keep Salih's rows; move
+  // Ahmed's space to its own tenant and recreate the canonical four below.
+  if (sourceTenantId && sourceTenantId !== tenant.id) {
+    await prisma.course.deleteMany({
+      where: {
+        tenantId: sourceTenantId,
+        teacherId: teacher.id,
+        slug: { in: COURSES.map((course) => course.slug) },
+      },
+    });
+  }
 
   for (const def of COURSES) {
     const existing = await prisma.course.findUnique({

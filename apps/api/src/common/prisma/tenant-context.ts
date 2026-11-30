@@ -27,6 +27,17 @@ export function runWithTenantId<T>(tenantId: string, fn: () => T): T {
 }
 
 /**
+ * Retarget the already-open request scope after Passport verifies a token.
+ * The middleware created the store before authentication; AsyncLocalStorage
+ * propagates this mutation to everything downstream (and restores nothing
+ * after the request ends). No-op outside a request scope.
+ */
+export function setTenantId(tenantId: string): void {
+  const store = tenantContextStorage.getStore();
+  if (store) store.tenantId = tenantId;
+}
+
+/**
  * SQL used to inject the tenant. `true` = transaction-local: the setting
  * disappears when the enclosing transaction ends, so pooled connections can
  * never leak a previous tenant to the next request.

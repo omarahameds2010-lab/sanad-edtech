@@ -8,6 +8,7 @@ import * as argon2 from "argon2";
 import { createHash, randomBytes, randomUUID } from "crypto";
 import { UsersService } from "../users/users.service";
 import { PrismaService } from "../tenants/prisma.service";
+import { runWithTenantId } from "../../common/prisma/tenant-context";
 
 /** 256 bits of CSPRNG entropy, URL-safe. Never derived from time or Math.random. */
 const REFRESH_TOKEN_BYTES = 32;
@@ -48,6 +49,24 @@ export interface SessionUserView {
   id: string;
   name: string;
   role: string;
+  /**
+   * ISO join date taken from the user row. The welcome card renders the line
+   * only when this is present, so an older row can never show a fake date.
+   */
+  createdAt?: string;
+  /**
+   * ISO timestamp of the session that existed BEFORE this login wrote a new
+   * one. `null` means this is the account's first login — the card hides the
+   * "last login" line instead of inventing a value.
+   */
+  previousLoginAt?: string | null;
+}
+
+/** Serialize a Date (or an already-ISO string) for the session view. */
+function toIso(value: unknown): string | undefined {
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === "string" && value.length > 0) return value;
+  return undefined;
 }
 
 /** Minimal shape of a Prisma transaction client, so helpers accept both. */
@@ -69,24 +88,62 @@ export class AuthService {
     private prisma: PrismaService,
   ) {}
 
-  async validateUser(phone: string, password: string, tenantId: string) {
-    const user = await this.usersService.findByPhoneAndTenant(phone, tenantId);
-
-    if (!user) {
-      throw new UnauthorizedException("Invalid credentials");
+  async validateUser(
+    phone: string,
+    password: string,
+    tenantId: string,
+    tenantSlug?: string,
+  ) {
+    // Login can arrive on a shared domain (e.g. sanad-edtech.vercel.app).
+    // The verified credentials, not merely the Host, choose the account's
+    // tenant. An optional explicit teacher-space slug breaks ties when the
+    // same phone+password was provisioned in multiple spaces.
+    let preferredTenantId = tenantId;
+    if (tenantSlug) {
+      const rows = await this.prisma.$queryRaw<
+        Array<{ id: string }>
+      >`SELECT id FROM app_resolve_tenant_by_slug(${tenantSlug})`;
+      if (rows[0]?.id) preferredTenantId = rows[0].id;
     }
 
-    if (user.status !== "ACTIVE") {
+    const activeTenantRows = await this.prisma.$queryRaw<
+      Array<{ tenant_id: string }>
+    >`SELECT tenant_id FROM app_list_active_tenant_ids()`;
+    const candidateTenantIds = [
+      preferredTenantId,
+      ...activeTenantRows
+        .map((row) => row.tenant_id)
+        .filter((id) => id && id !== preferredTenantId),
+    ];
+
+    let inactiveCredentialMatch = false;
+    for (const candidateTenantId of candidateTenantIds) {
+      // RLS: inspect one tenant at a time. `user` is returned only after its
+      // password is verified; it is never exposed to the caller/API response.
+      const user = await runWithTenantId(candidateTenantId, () =>
+        this.usersService.findByPhoneAndTenant(phone, candidateTenantId),
+      );
+      if (!user) continue;
+
+      let isPasswordValid = false;
+      try {
+        isPasswordValid = await argon2.verify(user.passwordHash, password);
+      } catch {
+        isPasswordValid = false;
+      }
+      if (!isPasswordValid) continue;
+
+      if (user.status !== "ACTIVE") {
+        inactiveCredentialMatch = true;
+        continue;
+      }
+      return user;
+    }
+
+    if (inactiveCredentialMatch) {
       throw new BadRequestException("Account is not active");
     }
-
-    const isPasswordValid = await argon2.verify(user.passwordHash, password);
-
-    if (!isPasswordValid) {
-      throw new UnauthorizedException("Invalid credentials");
-    }
-
-    return user;
+    throw new UnauthorizedException("Invalid credentials");
   }
 
   /**
@@ -128,42 +185,66 @@ export class AuthService {
     user: any,
     deviceFingerprint?: string,
   ): Promise<{ tokens: IssuedTokens; user: SessionUserView }> {
-    const deviceId = deviceFingerprint
-      ? (await this.upsertDevice(user, deviceFingerprint)).id
-      : null;
+    // A shared login domain does not imply a shared data tenant. Once the
+    // account is authenticated, run the whole session write in that tenant's
+    // RLS scope (this is also what lets `sanad-edtech.vercel.app` issue a
+    // token for `ahmed-gamal`).
+    return runWithTenantId(user.tenantId, async () => {
+      // Read the previous session BEFORE this login creates a new one: that
+      // row's createdAt is the honest "last login" the welcome card shows. A
+      // brand-new account has none, so the card hides the line rather than
+      // inventing a date.
+      const previousSession = await this.prisma.session.findFirst({
+        where: { tenantId: user.tenantId, userId: user.id },
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true },
+      });
 
-    const accessToken = this.jwtService.sign({
-      sub: user.id,
-      tenantId: user.tenantId,
-      role: user.role,
-    });
+      const deviceId = deviceFingerprint
+        ? (await this.upsertDevice(user, deviceFingerprint)).id
+        : null;
 
-    const refreshToken = this.generateRefreshToken();
-    const expiresAt = new Date(Date.now() + SESSION_ABSOLUTE_LIFETIME_MS);
-
-    const session = await this.prisma.session.create({
-      data: {
+      const accessToken = this.jwtService.sign({
+        sub: user.id,
         tenantId: user.tenantId,
-        userId: user.id,
-        deviceId,
-        familyId: undefined, // set below to this row's own id
-        refreshTokenHash: await argon2.hash(refreshToken),
-        refreshTokenLookup: this.lookupOf(refreshToken),
-        expiresAt,
-      },
-    });
+        role: user.role,
+      });
 
-    // The family is keyed on the root row, so "the whole family" is a single
-    // indexed lookup and the chain is self-describing in the DB.
-    await this.prisma.session.update({
-      where: { id: session.id },
-      data: { familyId: session.id },
-    });
+      const refreshToken = this.generateRefreshToken();
+      const expiresAt = new Date(Date.now() + SESSION_ABSOLUTE_LIFETIME_MS);
 
-    return {
-      tokens: { accessToken, refreshToken },
-      user: { id: user.id, name: user.name, role: user.role },
-    };
+      const session = await this.prisma.session.create({
+        data: {
+          tenantId: user.tenantId,
+          userId: user.id,
+          deviceId,
+          familyId: undefined, // set below to this row's own id
+          refreshTokenHash: await argon2.hash(refreshToken),
+          refreshTokenLookup: this.lookupOf(refreshToken),
+          expiresAt,
+        },
+      });
+
+      // The family is keyed on the root row, so "the whole family" is a single
+      // indexed lookup and the chain is self-describing in the DB.
+      await this.prisma.session.update({
+        where: { id: session.id },
+        data: { familyId: session.id },
+      });
+
+      return {
+        tokens: { accessToken, refreshToken },
+        user: {
+          id: user.id,
+          name: user.name,
+          role: user.role,
+          createdAt: toIso(user.createdAt),
+          previousLoginAt: previousSession?.createdAt
+            ? previousSession.createdAt.toISOString()
+            : null,
+        },
+      };
+    });
   }
 
   /**
@@ -185,12 +266,28 @@ export class AuthService {
       );
     }
 
-    // O(1) via the deterministic sha256 index. Argon2id cannot be searched â€”
-    // it is salted, which is precisely the bug this replaces.
-    const session = await this.prisma.session.findUnique({
-      where: { refreshTokenLookup: this.lookupOf(refreshToken) },
-      include: { user: true },
-    });
+    const lookup = this.lookupOf(refreshToken);
+    // Refresh has no verified access token to choose a tenant. A narrow
+    // SECURITY DEFINER lookup returns only tenantId; all session reads and
+    // writes below run inside that tenant's RLS scope.
+    const sessionTenantRows = await this.prisma.$queryRaw<
+      Array<{ tenant_id: string }>
+    >`SELECT tenant_id FROM app_resolve_tenant_by_refresh_lookup(${lookup})`;
+    const sessionTenantId = sessionTenantRows[0]?.tenant_id;
+    if (!sessionTenantId) {
+      throw new AuthFailureException(
+        "REFRESH_INVALID",
+        "Invalid refresh token",
+      );
+    }
+
+    return runWithTenantId(sessionTenantId, async () => {
+      // O(1) via the deterministic sha256 index. Argon2id cannot be searched
+      // — it is salted, which is precisely the bug this replaces.
+      const session = await this.prisma.session.findUnique({
+        where: { refreshTokenLookup: lookup },
+        include: { user: true },
+      });
 
     if (!session) {
       // Unknown token: never issued, or issued before a family revocation.
@@ -328,7 +425,8 @@ export class AuthService {
       /* the chain is still navigable via familyId; do not fail the request */
     }
 
-    return { accessToken, refreshToken: newRefreshToken };
+      return { accessToken, refreshToken: newRefreshToken };
+    });
   }
 
   /**
@@ -338,14 +436,23 @@ export class AuthService {
   async logoutFromRefresh(refreshToken?: string | null): Promise<void> {
     if (!refreshToken) return;
 
-    const session = await this.prisma.session.findUnique({
-      where: { refreshTokenLookup: this.lookupOf(refreshToken) },
-      select: { familyId: true, revokedAt: true, replacedById: true },
+    const lookup = this.lookupOf(refreshToken);
+    const sessionTenantRows = await this.prisma.$queryRaw<
+      Array<{ tenant_id: string }>
+    >`SELECT tenant_id FROM app_resolve_tenant_by_refresh_lookup(${lookup})`;
+    const sessionTenantId = sessionTenantRows[0]?.tenant_id;
+    if (!sessionTenantId) return;
+
+    await runWithTenantId(sessionTenantId, async () => {
+      const session = await this.prisma.session.findUnique({
+        where: { refreshTokenLookup: lookup },
+        select: { familyId: true, revokedAt: true, replacedById: true },
+      });
+
+      if (!session || session.revokedAt) return;
+
+      await this.revokeFamily(this.prisma, session.familyId, "LOGOUT");
     });
-
-    if (!session || session.revokedAt) return;
-
-    await this.revokeFamily(this.prisma, session.familyId, "LOGOUT");
   }
 
   /**

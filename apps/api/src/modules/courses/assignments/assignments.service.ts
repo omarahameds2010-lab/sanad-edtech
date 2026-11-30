@@ -241,7 +241,6 @@ export class AssignmentsService {
   ) {
     const submission = await this.prisma.assignmentSubmission.findFirst({
       where: { id: submissionId, tenantId },
-      include: { assignment: true },
     });
 
     if (!submission) {
@@ -268,14 +267,17 @@ export class AssignmentsService {
       },
     });
 
-    // Check if passing score is met and trigger progression unlock
-    const assignment = submission.assignment;
-    if (assignment.passingScore && dto.score >= assignment.passingScore) {
-      // Progression unlock will be handled by progression service
-      // We just record the grade here
-    }
+    // Grading is the only point where a real score exists, so SCORE_THRESHOLD
+    // is evaluated here. COMPLETE_ASSIGNMENT was already granted at submit and
+    // the unique grant index makes the repeat a no-op.
+    const unlocked = await this.progressionService.handleCompleteAssignment(
+      tenantId,
+      submission.studentId,
+      submission.assignmentId,
+      dto.score,
+    );
 
-    return updated;
+    return { ...updated, unlocked };
   }
 
   // ==================== STUDENT METHODS ====================
@@ -578,6 +580,18 @@ export class AssignmentsService {
       },
     });
 
+    // Handing the work in is the COMPLETE_ASSIGNMENT progression event. A
+    // REJECTED submission is not a completion — the timer refused the work, so
+    // it must never unlock the next lesson. Late-but-accepted work does count.
+    const unlocked =
+      status === SubmissionStatus.REJECTED
+        ? { unlocked: 0, lessonIds: [] as string[] }
+        : await this.progressionService.handleCompleteAssignment(
+            tenantId,
+            userId,
+            assignmentId,
+          );
+
     const response = {
       attemptId: updated.id,
       status: updated.status,
@@ -588,6 +602,7 @@ export class AssignmentsService {
           ? "Submitted late"
           : "Submission rejected: timer expired"
         : "Submitted successfully",
+      unlocked,
     };
 
     await this.idempotencyService.markCompleted(

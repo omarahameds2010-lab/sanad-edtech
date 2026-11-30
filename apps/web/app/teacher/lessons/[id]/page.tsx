@@ -4,7 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/app/lib/auth";
-import { api, ApiError, type TeacherLessonDetail } from "@/app/lib/api";
+import {
+  api,
+  ApiError,
+  type AssignmentListItem,
+  type ExamListItem,
+  type TeacherLessonDetail,
+} from "@/app/lib/api";
 import {
   LESSON_STATUS_LABELS,
   LESSON_TYPE_LABELS,
@@ -19,6 +25,22 @@ interface Notice {
   ok: boolean;
   text: string;
 }
+
+/** Only rules the progression engine actually evaluates are offered here.
+ *  MANUAL and TIME_ELAPSED stay in the API for future work but are not
+ *  advertised to teachers, because nothing would happen. */
+const UNLOCK_TYPE_OPTIONS: { value: string; label: string }[] = [
+  { value: "NONE", label: "بدون قاعدة — حسب حالة القفل" },
+  { value: "ENTER_ASSIGNMENT", label: "يفتح بعد دخول واجب" },
+  { value: "COMPLETE_ASSIGNMENT", label: "يفتح بعد تسليم واجب" },
+  { value: "ENTER_EXAM", label: "يفتح بعد دخول اختبار" },
+  { value: "COMPLETE_EXAM", label: "يفتح بعد إنهاء اختبار" },
+  { value: "PASS_EXAM", label: "يفتح بعد النجاح في اختبار" },
+  { value: "SCORE_THRESHOLD", label: "يفتح بعد تحقيق درجة" },
+];
+
+const ASSIGNMENT_UNLOCK_TYPES = ["ENTER_ASSIGNMENT", "COMPLETE_ASSIGNMENT"];
+const EXAM_UNLOCK_TYPES = ["ENTER_EXAM", "COMPLETE_EXAM", "PASS_EXAM"];
 
 export default function TeacherLessonPage() {
   const params = useParams();
@@ -36,6 +58,16 @@ export default function TeacherLessonPage() {
   const [savingMeta, setSavingMeta] = useState(false);
   const [busyPublish, setBusyPublish] = useState(false);
 
+  const [unlockType, setUnlockType] = useState("NONE");
+  const [unlockTargetId, setUnlockTargetId] = useState("");
+  const [lockStatus, setLockStatus] = useState("UNLOCKED");
+  const [threshold, setThreshold] = useState("");
+  const [savingRule, setSavingRule] = useState(false);
+  const [courseAssignments, setCourseAssignments] = useState<
+    AssignmentListItem[]
+  >([]);
+  const [courseExams, setCourseExams] = useState<ExamListItem[]>([]);
+
   const load = useCallback(async () => {
     if (!token) return;
     try {
@@ -44,13 +76,38 @@ export default function TeacherLessonPage() {
       setLesson(l);
       setTitle(l.title);
       setDescription(l.description ?? "");
-      const [c, sections] = await Promise.all([
+      setUnlockType(l.unlockType ?? "NONE");
+      setUnlockTargetId(l.unlockTargetId ?? "");
+      setLockStatus(l.lockStatus ?? "UNLOCKED");
+      const thresholdValue = l.examPassingScore ?? l.assignmentPassingScore;
+      setThreshold(
+        thresholdValue === null || thresholdValue === undefined
+          ? ""
+          : String(thresholdValue),
+      );
+
+      const [c, sections, assignmentList, examList] = await Promise.all([
         api.getTeacherCourse(token, l.section.courseId),
         api.listSections(token, l.section.courseId),
+        api.listAssignments(token),
+        api.listTeacherExams(token),
       ]);
       setCourseTitle(c.title);
       setSectionTitle(
         sections.find((s) => s.id === l.sectionId)?.title ?? "الوحدة",
+      );
+
+      // Only assessments that belong to this course can be an unlock target.
+      const courseLessonIds = new Set(
+        sections.flatMap((s) => (s.lessons ?? []).map((x) => x.id)),
+      );
+      setCourseAssignments(
+        assignmentList.assignments.filter((a) =>
+          courseLessonIds.has(a.lessonId),
+        ),
+      );
+      setCourseExams(
+        examList.exams.filter((e) => courseLessonIds.has(e.lessonId)),
       );
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "تعذر تحميل الدرس");
@@ -126,6 +183,89 @@ export default function TeacherLessonPage() {
       });
     } finally {
       setBusyPublish(false);
+    }
+  }
+
+  const needsTarget =
+    ASSIGNMENT_UNLOCK_TYPES.includes(unlockType) ||
+    EXAM_UNLOCK_TYPES.includes(unlockType) ||
+    unlockType === "SCORE_THRESHOLD";
+
+  const targetKind: "exam" | "assignment" | null =
+    unlockType === "SCORE_THRESHOLD"
+      ? courseExams.some((e) => e.id === unlockTargetId)
+        ? "exam"
+        : courseAssignments.some((a) => a.id === unlockTargetId)
+          ? "assignment"
+          : null
+      : EXAM_UNLOCK_TYPES.includes(unlockType)
+        ? "exam"
+        : ASSIGNMENT_UNLOCK_TYPES.includes(unlockType)
+          ? "assignment"
+          : null;
+
+  async function saveRule() {
+    if (!token || !lesson) return;
+
+    if (needsTarget && unlockTargetId === "") {
+      setNotice({
+        ok: false,
+        text: "اختر الواجب أو الاختبار اللي يفتح الدرس.",
+      });
+      return;
+    }
+
+    if (unlockType === "SCORE_THRESHOLD") {
+      const score = Number(threshold);
+      if (!Number.isInteger(score) || score < 0 || score > 100) {
+        setNotice({
+          ok: false,
+          text: "الدرجة المطلوبة لازم تكون رقم صحيح من 0 لـ 100.",
+        });
+        return;
+      }
+      if (targetKind === null) {
+        setNotice({
+          ok: false,
+          text: "اختر التقييم اللي عليه الدرجة المطلوبة.",
+        });
+        return;
+      }
+    }
+
+    setSavingRule(true);
+    setNotice(null);
+    try {
+      const updated = await api.updateTeacherLesson(token, lesson.id, {
+        unlockType,
+        unlockTargetId: needsTarget ? unlockTargetId : null,
+        lockStatus,
+        ...(unlockType === "SCORE_THRESHOLD"
+          ? targetKind === "exam"
+            ? { examPassingScore: Number(threshold) }
+            : { assignmentPassingScore: Number(threshold) }
+          : {}),
+      });
+      setLesson((prev) =>
+        prev
+          ? {
+              ...prev,
+              unlockType: updated.unlockType,
+              unlockTargetId: updated.unlockTargetId ?? null,
+              lockStatus: updated.lockStatus,
+              examPassingScore: updated.examPassingScore ?? null,
+              assignmentPassingScore: updated.assignmentPassingScore ?? null,
+            }
+          : prev,
+      );
+      setNotice({ ok: true, text: "قاعدة فتح الدرس اتحفظت ✓" });
+    } catch (e) {
+      setNotice({
+        ok: false,
+        text: e instanceof ApiError ? e.message : "تعذر حفظ قاعدة الفتح",
+      });
+    } finally {
+      setSavingRule(false);
     }
   }
 
@@ -253,6 +393,136 @@ export default function TeacherLessonPage() {
             >
               {savingMeta ? "جاري الحفظ…" : "حفظ بيانات الدرس"}
             </button>
+          </div>
+        </article>
+      )}
+
+      {lesson && (
+        <article className="tc-panel pub-course">
+          <h2 className="pub-course-title">فتح الدرس للطالب</h2>
+          <p className="pub-sub" style={{ marginBottom: "var(--space-4)" }}>
+            القاعدة بتتطبق على كل طالب لوحده — مش على الكورس كله. الدرس المقفول
+            محتواه بيختفي لحد ما الطالب يحقق الشرط.
+          </p>
+          <div className="pub-form" style={{ marginTop: 0 }}>
+            <div>
+              <span className="pub-label">حالة القفل</span>
+              <select
+                className="sc-input"
+                value={lockStatus}
+                onChange={(e) => setLockStatus(e.target.value)}
+              >
+                <option value="UNLOCKED">مفتوح للجميع</option>
+                <option value="LOCKED">مقفول — يفتح حسب القاعدة</option>
+              </select>
+            </div>
+
+            <div>
+              <span className="pub-label">طريقة الفتح</span>
+              <select
+                className="sc-input"
+                value={unlockType}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setUnlockType(next);
+                  setUnlockTargetId("");
+                  setThreshold("");
+                  if (next !== "NONE") setLockStatus("LOCKED");
+                }}
+              >
+                {UNLOCK_TYPE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {needsTarget && unlockType !== "SCORE_THRESHOLD" && (
+              <div>
+                <span className="pub-label">
+                  {targetKind === "exam" ? "الاختبار" : "الواجب"}
+                </span>
+                <select
+                  className="sc-input"
+                  value={unlockTargetId}
+                  onChange={(e) => setUnlockTargetId(e.target.value)}
+                >
+                  <option value="">اختر…</option>
+                  {(targetKind === "exam"
+                    ? courseExams
+                    : courseAssignments
+                  ).map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {unlockType === "SCORE_THRESHOLD" && (
+              <>
+                <div>
+                  <span className="pub-label">التقييم</span>
+                  <select
+                    className="sc-input"
+                    value={unlockTargetId}
+                    onChange={(e) => setUnlockTargetId(e.target.value)}
+                  >
+                    <option value="">اختر…</option>
+                    {courseExams.length > 0 && (
+                      <optgroup label="اختبارات">
+                        {courseExams.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.title}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {courseAssignments.length > 0 && (
+                      <optgroup label="واجبات">
+                        {courseAssignments.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.title}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                  </select>
+                </div>
+                <div>
+                  <span className="pub-label">الدرجة المطلوبة (0–100)</span>
+                  <input
+                    className="sc-input"
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={threshold}
+                    onChange={(e) => setThreshold(e.target.value)}
+                    placeholder="70"
+                  />
+                </div>
+              </>
+            )}
+
+            <button
+              type="button"
+              className="pub-btn pub-btn-primary"
+              style={{ justifySelf: "start" }}
+              disabled={savingRule}
+              onClick={() => void saveRule()}
+            >
+              {savingRule ? "جاري الحفظ…" : "حفظ قاعدة الفتح"}
+            </button>
+
+            <p className="pub-note" style={{ margin: 0 }}>
+              {lockStatus === "UNLOCKED"
+                ? "الدرس مفتوح للجميع — القاعدة مش هتتطبق غير لما تحوّل الحالة لـ «مقفول»."
+                : unlockType === "NONE"
+                  ? "الدرس مقفول بدون قاعدة — الطالب مش هيقدر يفتحه."
+                  : "القاعدة هتتطبق على كل طالب لوحده، وأول ما يحققها الدرس يفتح له."}
+            </p>
           </div>
         </article>
       )}

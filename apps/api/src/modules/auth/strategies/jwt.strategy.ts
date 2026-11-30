@@ -1,25 +1,34 @@
 import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { PassportStrategy } from "@nestjs/passport";
-import { ExtractJwt, Strategy } from "passport-jwt";
 import { ConfigService } from "@nestjs/config";
+import { ExtractJwt, Strategy } from "passport-jwt";
 import { readAccessToken } from "../cookies";
+import { PrismaService } from "../../tenants/prisma.service";
+import { setTenantId } from "../../../common/prisma/tenant-context";
+
+type VerifiedTenant = {
+  id: string;
+  slug: string;
+  name: string;
+  status: string;
+};
 
 /**
  * Accepts the access token from EITHER source, cookie first:
  *
- *   1. `sanad_access_token` cookie — sent automatically by the browser on
- *      every /api call. No JavaScript involvement, so it is immune to a
- *      scripted request from an injected XSS payload.
+ *   1. `lp_access` cookie — sent automatically by the browser on every /api
+ *      call. No JavaScript involvement, so it is immune to a scripted request
+ *      from an injected XSS payload.
  *   2. `Authorization: Bearer <token>` — the in-memory token the SPA holds.
- *      Kept working so the Next.js server components, Swagger UI and any
- *      machine-to-machine client keep functioning.
- *
- * Cookie-first matters: if both are present they should agree, and trusting
- * the one an attacker cannot influence is the safe default.
+ *      Kept working so Next.js server components, Swagger UI and machine-to-
+ *      machine clients keep functioning.
  */
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(private configService: ConfigService) {
+  constructor(
+    private configService: ConfigService,
+    private prisma: PrismaService,
+  ) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
         (req) => readAccessToken(req as never) ?? undefined,
@@ -34,28 +43,43 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   /**
-   * Token ↔ host binding (deny by default).
+   * Account-tenant binding (deny by default).
    *
-   * The token carries the tenant it was issued for. The host the request
-   * arrived on resolves to a tenant via TenantResolverMiddleware. If they
-   * disagree — or the host could not be resolved at all — the request is
-   * rejected. Without this check a valid token minted for tenant A could be
-   * replayed against tenant B's host and (today) be accepted, because the
-   * old code trusted `payload.tenantId` as the request tenant.
+   * Passport has verified the JWT signature before calling us. `tenantId` in
+   * the signed payload is therefore authoritative for the ACCOUNT; the host
+   * may be a shared login domain such as `sanad-edtech.vercel.app`. We resolve
+   * the tenant through a narrow SECURITY DEFINER helper, switch this request's
+   * RLS scope to that tenant, and expose `/api/tenants/current` accurately.
+   *
+   * A token minted for another tenant cannot point at data unless it is also
+   * signed for that tenant. Every subsequent model query remains isolated by
+   * `app.tenant_id`, so `requestTenantId` no longer needs to equal the host's
+   * tenant. A missing/inactive tenant or incomplete token is rejected.
    */
   async validate(req: any, payload: any) {
     if (!payload.tenantId || !payload.sub) {
       throw new UnauthorizedException("Invalid token");
     }
 
-    const requestTenantId = req?.tenantId;
-    if (!requestTenantId) {
+    // TenantResolverMiddleware has already required a known, active host
+    // tenant and opened a tenant scope. Do not trust raw request headers to
+    // choose a different RLS tenant; re-resolve the signed claim in the DB.
+    if (!req?.tenantId) {
       throw new UnauthorizedException("Tenant context missing for request");
     }
 
-    if (requestTenantId !== payload.tenantId) {
-      throw new UnauthorizedException("Token does not belong to this tenant");
+    const rows = await this.prisma.$queryRaw<VerifiedTenant[]>`
+      SELECT id, slug, name, status
+      FROM app_resolve_tenant_by_id(${payload.tenantId})
+    `;
+    const tenant = rows[0];
+    if (!tenant || tenant.id !== payload.tenantId) {
+      throw new UnauthorizedException("Token tenant is not active");
     }
+
+    req.tenantId = tenant.id;
+    req.tenant = tenant;
+    setTenantId(tenant.id);
 
     return {
       id: payload.sub,

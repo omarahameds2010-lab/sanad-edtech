@@ -56,6 +56,9 @@ describe("AssignmentsService", () => {
       handleEnterAssignment: jest
         .fn()
         .mockResolvedValue({ unlocked: 1, lessonIds: ["lessonExam"] }),
+      handleCompleteAssignment: jest
+        .fn()
+        .mockResolvedValue({ unlocked: 0, lessonIds: [] }),
     };
 
     service = new AssignmentsService(
@@ -510,6 +513,64 @@ describe("AssignmentsService", () => {
       );
       expect(result.message).toContain("successfully");
     });
+
+    it("triggers COMPLETE_ASSIGNMENT progression on submit", async () => {
+      prisma.assignmentSubmission.findFirst.mockResolvedValue({
+        id: "s1",
+        status: "IN_PROGRESS",
+        startedAt: new Date(),
+        submittedAt: null,
+        assignment: { timerMinutes: 300, allowLateSubmission: true },
+      });
+      prisma.assignmentSubmission.update.mockResolvedValue({
+        id: "s1",
+        status: "SUBMITTED",
+        submittedAt: new Date(),
+      });
+      progressionService.handleCompleteAssignment.mockResolvedValue({
+        unlocked: 1,
+        lessonIds: ["lessonAfter"],
+      });
+
+      const result = await service.submitAssignment(tenantId, userId, "a1", {
+        idempotencyKey: "k1",
+      });
+
+      expect(progressionService.handleCompleteAssignment).toHaveBeenCalledWith(
+        tenantId,
+        userId,
+        "a1",
+      );
+      expect(result.unlocked).toEqual({
+        unlocked: 1,
+        lessonIds: ["lessonAfter"],
+      });
+    });
+
+    it("does not unlock anything when the timer rejects the submission", async () => {
+      const oldDate = new Date(Date.now() - 400 * 60 * 1000);
+      prisma.assignmentSubmission.findFirst.mockResolvedValue({
+        id: "s1",
+        status: "IN_PROGRESS",
+        startedAt: oldDate,
+        submittedAt: null,
+        assignment: { timerMinutes: 300, allowLateSubmission: false },
+      });
+      prisma.assignmentSubmission.update.mockResolvedValue({
+        id: "s1",
+        status: "REJECTED",
+        submittedAt: new Date(),
+      });
+
+      const result = await service.submitAssignment(tenantId, userId, "a1", {
+        idempotencyKey: "k1",
+      });
+
+      expect(
+        progressionService.handleCompleteAssignment,
+      ).not.toHaveBeenCalled();
+      expect(result.unlocked).toEqual({ unlocked: 0, lessonIds: [] });
+    });
   });
 
   describe("gradeSubmission", () => {
@@ -566,6 +627,40 @@ describe("AssignmentsService", () => {
           data: expect.objectContaining({ status: "GRADED", score: 80 }),
         }),
       );
+    });
+
+    it("evaluates SCORE_THRESHOLD with the recorded score", async () => {
+      prisma.assignmentSubmission.findFirst.mockResolvedValue({
+        id: "s1",
+        status: "SUBMITTED",
+        studentId: "student1",
+        assignmentId: "a1",
+        assignment: { passingScore: 50 },
+      });
+      prisma.assignmentSubmission.update.mockResolvedValue({
+        id: "s1",
+        status: "GRADED",
+        score: 82,
+      });
+      progressionService.handleCompleteAssignment.mockResolvedValue({
+        unlocked: 1,
+        lessonIds: ["lessonThreshold"],
+      });
+
+      const result = await service.gradeSubmission(tenantId, "s1", "t1", {
+        score: 82,
+      });
+
+      expect(progressionService.handleCompleteAssignment).toHaveBeenCalledWith(
+        tenantId,
+        "student1",
+        "a1",
+        82,
+      );
+      expect(result.unlocked).toEqual({
+        unlocked: 1,
+        lessonIds: ["lessonThreshold"],
+      });
     });
   });
 

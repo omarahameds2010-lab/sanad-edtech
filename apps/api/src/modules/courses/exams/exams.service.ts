@@ -334,7 +334,18 @@ export class ExamsService {
       },
     });
 
-    return updated;
+    // Grading is the only point where the score and the pass/fail verdict are
+    // both known, so PASS_EXAM and SCORE_THRESHOLD are evaluated here.
+    // COMPLETE_EXAM was already granted at submit (idempotent no-op).
+    const unlocked = await this.progressionService.handleCompleteExam(
+      tenantId,
+      attempt.studentId,
+      attempt.examId,
+      dto.score,
+      passed,
+    );
+
+    return { ...updated, unlocked };
   }
 
   // ==================== STUDENT METHODS ====================
@@ -688,6 +699,15 @@ export class ExamsService {
       },
     });
 
+    // SUBMITTED and TIMED_OUT both close the attempt — the client auto-submits
+    // at zero, so the student handed in whatever they had. COMPLETE_EXAM is
+    // therefore granted for both, and never while the attempt is still open.
+    const unlocked = await this.progressionService.handleCompleteExam(
+      tenantId,
+      userId,
+      examId,
+    );
+
     const response = {
       attemptId: updated.id,
       status: updated.status,
@@ -696,6 +716,7 @@ export class ExamsService {
       message: isExpired
         ? "Exam submitted: timer expired"
         : "Exam submitted successfully",
+      unlocked,
     };
 
     await this.idempotencyService.markCompleted(

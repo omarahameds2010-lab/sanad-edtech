@@ -2,9 +2,9 @@
 #
 # Deletes ALL demo data (users, courses, enrollments, orders, payments,
 # vouchers, sessions, audit/outbox rows) and re-seeds the known clean state:
-#   - tenant sanad-demo + its domains are preserved (the running API's tenant
+#   - tenants sanad-demo + ahmed-gamal + their domains are preserved (the running API's tenant
 #     cache keeps a valid tenant id);
-#   - 2 demo users, 3 published courses, free-course enrollment;
+#   - 3 users across 2 tenants, 7 published courses, free-course enrollment;
 #   - paid course arabic-3-prep at 199.00 EGP + SANAD-2026 voucher, unenrolled;
 #   - 0 orders / payments / voucher redemptions.
 #
@@ -171,10 +171,10 @@ try {
 $line = (($raw | Out-String).Trim())
 $parts = @($line -split "\|")
 $expected = @(
-  "9",  # migrations
-  "1",  # tenant (sanad-demo preserved)
-  "3",  # users (Saleh, demo student, Ahmed)
-  "7",  # published courses (3 prep + 4 secondary)
+  "10", # migrations
+  "2",  # tenants (sanad-demo + ahmed-gamal)
+  "3",  # users (Saleh + student; Ahmed in own tenant)
+  "7",  # published courses (3 prep + 4 secondary across 2 tenants)
   "1",  # enrollments
   "1",  # free enrollment
   "0",  # paid enrollment
@@ -212,7 +212,7 @@ if ($errors.Count -gt 0) {
 }
 
 Write-Host "[demo] Destructive reset complete. Demo state verified:" -ForegroundColor Green
-Write-Host "  7 published courses, 3 users, 1 free enrollment; paid course unenrolled;" -ForegroundColor Green
-Write-Host "  1 voucher, 0 orders/payments/redemptions; 9 migrations." -ForegroundColor Green
+Write-Host "  7 published courses, 3 users across 2 tenants, 1 free enrollment; paid course unenrolled;" -ForegroundColor Green
+Write-Host "  1 voucher, 0 orders/payments/redemptions; 10 migrations." -ForegroundColor Green
 Write-Host "[demo] Sessions were invalidated; use the one-click demo login again." -ForegroundColor DarkGray
 exit 0

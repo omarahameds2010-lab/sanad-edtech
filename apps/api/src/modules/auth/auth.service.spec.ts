@@ -32,6 +32,7 @@ function createFakePrisma() {
       const id = `${data.userId ?? "s"}-${++idCounter}`;
       const row = {
         id,
+        createdAt: new Date(),
         revokedAt: null,
         revokedReason: null,
         lastRotatedAt: null,
@@ -39,6 +40,21 @@ function createFakePrisma() {
       };
       sessions.set(id, row);
       return { ...row };
+    }),
+
+    findFirst: jest.fn(async ({ where, orderBy }: any = {}) => {
+      let rows = [...sessions.values()].filter(
+        (r) =>
+          (where?.userId === undefined || r.userId === where.userId) &&
+          (where?.tenantId === undefined || r.tenantId === where.tenantId),
+      );
+      if (orderBy?.createdAt === "desc") {
+        rows = rows.sort(
+          (a, b) =>
+            (b.createdAt?.getTime?.() ?? 0) - (a.createdAt?.getTime?.() ?? 0),
+        );
+      }
+      return rows[0] ? { ...rows[0] } : null;
     }),
 
     update: jest.fn(async ({ where, data }: any) => {
@@ -79,6 +95,8 @@ function createFakePrisma() {
   };
 
   const prisma: any = {
+    // Prisma raw-tag helper used by the security-definer refresh-tenant lookup.
+    $queryRaw: jest.fn(async () => [{ tenant_id: "t1" }]),
     session: {
       ...sessionStore,
       findMany: jest.fn(async ({ where, orderBy }: any = {}) => {
@@ -193,6 +211,38 @@ describe("AuthService", () => {
           password: "password123",
         }),
       ).rejects.toThrow(ConflictException);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  describe("login — welcome evidence", () => {
+    it("reports no previous login on the very first sign-in", async () => {
+      const user = fake.users.get("u1");
+      const result = await service.login(user);
+      expect(result.user.previousLoginAt).toBeNull();
+    });
+
+    it("reports the previous session's createdAt on the next sign-in", async () => {
+      const user = fake.users.get("u1");
+      await service.login(user);
+      const firstSession = [...fake.sessions.values()][0];
+
+      const second = await service.login(user);
+      expect(second.user.previousLoginAt).toBe(
+        firstSession.createdAt.toISOString(),
+      );
+    });
+
+    it("passes the real join date through and omits it when absent", async () => {
+      const joined = new Date("2026-11-29T10:00:00.000Z");
+      const withDate = await service.login({
+        ...fake.users.get("u1"),
+        createdAt: joined,
+      });
+      expect(withDate.user.createdAt).toBe(joined.toISOString());
+
+      const withoutDate = await service.login(fake.users.get("u1"));
+      expect(withoutDate.user.createdAt).toBeUndefined();
     });
   });
 

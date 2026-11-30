@@ -6,7 +6,12 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "../../tenants/prisma.service";
 import { applyTenantContext } from "../../../common/prisma/tenant-context";
-import { LessonType, VideoStatus } from "@prisma/client";
+import {
+  ContentLockStatus,
+  ContentUnlockType,
+  LessonType,
+  VideoStatus,
+} from "@prisma/client";
 
 @Injectable()
 export class LessonsService {
@@ -25,6 +30,180 @@ export class LessonsService {
     );
   }
 
+  private assertLockStatus(lockStatus?: ContentLockStatus) {
+    if (
+      lockStatus !== undefined &&
+      !Object.values(ContentLockStatus).includes(lockStatus)
+    ) {
+      throw new BadRequestException("Invalid lockStatus");
+    }
+  }
+
+  /**
+   * Validates an authored unlock rule before it is written and returns the
+   * normalized columns. Returning null means "the caller did not change the
+   * rule" so Prisma leaves the existing values untouched.
+   *
+   * The target is always re-fetched under (tenantId, id) and checked against
+   * the lesson's own course: a client can never point a lesson at another
+   * tenant's assessment, or at an assessment from a different course.
+   */
+  private async resolveUnlockRule(
+    tenantId: string,
+    courseId: string,
+    rule: {
+      unlockType?: ContentUnlockType | null;
+      unlockTargetId?: string | null;
+      assignmentPassingScore?: number | null;
+      examPassingScore?: number | null;
+    },
+  ): Promise<{
+    unlockType: ContentUnlockType;
+    unlockTargetId: string | null;
+    assignmentPassingScore: number | null;
+    examPassingScore: number | null;
+  } | null> {
+    if (rule.unlockType === undefined || rule.unlockType === null) {
+      return null;
+    }
+
+    const unlockType = rule.unlockType;
+    if (!Object.values(ContentUnlockType).includes(unlockType)) {
+      throw new BadRequestException("Invalid unlockType");
+    }
+
+    const cleared = {
+      unlockType,
+      unlockTargetId: null,
+      assignmentPassingScore: null,
+      examPassingScore: null,
+    };
+
+    if (
+      unlockType === ContentUnlockType.NONE ||
+      unlockType === ContentUnlockType.MANUAL ||
+      unlockType === ContentUnlockType.TIME_ELAPSED
+    ) {
+      return cleared;
+    }
+
+    const targetId = rule.unlockTargetId;
+    if (!targetId) {
+      throw new BadRequestException(
+        `unlockTargetId is required for ${unlockType}`,
+      );
+    }
+
+    const threshold = (
+      value: number | null | undefined,
+      field: string,
+    ): number | null => {
+      if (value === undefined || value === null) return null;
+      if (!Number.isInteger(value) || value < 0 || value > 100) {
+        throw new BadRequestException(
+          `${field} must be an integer between 0 and 100`,
+        );
+      }
+      return value;
+    };
+
+    const exam = await this.prisma.exam.findFirst({
+      where: { id: targetId, tenantId },
+      include: {
+        lesson: { include: { section: { select: { courseId: true } } } },
+      },
+    });
+    const examInCourse =
+      exam && exam.lesson.section.courseId === courseId ? exam : null;
+
+    const assignment = examInCourse
+      ? null
+      : await this.prisma.assignment.findFirst({
+          where: { id: targetId, tenantId },
+          include: {
+            lesson: { include: { section: { select: { courseId: true } } } },
+          },
+        });
+    const assignmentInCourse =
+      assignment && assignment.lesson.section.courseId === courseId
+        ? assignment
+        : null;
+
+    if (!examInCourse && !assignmentInCourse) {
+      throw new BadRequestException(
+        "unlockTargetId must be an assignment or exam in this course",
+      );
+    }
+
+    const examRules: ContentUnlockType[] = [
+      ContentUnlockType.ENTER_EXAM,
+      ContentUnlockType.COMPLETE_EXAM,
+      ContentUnlockType.PASS_EXAM,
+    ];
+    if (examRules.includes(unlockType)) {
+      if (!examInCourse) {
+        throw new BadRequestException(
+          `${unlockType} must target an exam in this course`,
+        );
+      }
+      return {
+        unlockType,
+        unlockTargetId: targetId,
+        assignmentPassingScore: null,
+        examPassingScore: null,
+      };
+    }
+
+    if (unlockType === ContentUnlockType.SCORE_THRESHOLD) {
+      if (examInCourse) {
+        const examPassingScore = threshold(
+          rule.examPassingScore,
+          "examPassingScore",
+        );
+        if (examPassingScore === null) {
+          throw new BadRequestException(
+            "examPassingScore is required for a SCORE_THRESHOLD exam rule",
+          );
+        }
+        return {
+          unlockType,
+          unlockTargetId: targetId,
+          assignmentPassingScore: null,
+          examPassingScore,
+        };
+      }
+
+      const assignmentPassingScore = threshold(
+        rule.assignmentPassingScore,
+        "assignmentPassingScore",
+      );
+      if (assignmentPassingScore === null) {
+        throw new BadRequestException(
+          "assignmentPassingScore is required for a SCORE_THRESHOLD assignment rule",
+        );
+      }
+      return {
+        unlockType,
+        unlockTargetId: targetId,
+        assignmentPassingScore,
+        examPassingScore: null,
+      };
+    }
+
+    // ENTER_ASSIGNMENT / COMPLETE_ASSIGNMENT
+    if (!assignmentInCourse) {
+      throw new BadRequestException(
+        `${unlockType} must target an assignment in this course`,
+      );
+    }
+    return {
+      unlockType,
+      unlockTargetId: targetId,
+      assignmentPassingScore: null,
+      examPassingScore: null,
+    };
+  }
+
   async createLesson(
     tenantId: string,
     sectionId: string,
@@ -40,7 +219,11 @@ export class LessonsService {
       releaseAt?: Date;
       /** Authoring default is UNLOCKED — the teacher publishes freely;
        *  lock states are authored later (progression extension points). */
-      lockStatus?: "LOCKED" | "UNLOCKED";
+      lockStatus?: ContentLockStatus;
+      unlockType?: ContentUnlockType;
+      unlockTargetId?: string | null;
+      assignmentPassingScore?: number | null;
+      examPassingScore?: number | null;
     },
   ) {
     const section = await this.prisma.section.findFirst({
@@ -57,6 +240,22 @@ export class LessonsService {
       orderIndex = (max._max.orderIndex ?? 0) + 1;
     }
 
+    this.assertLockStatus(dto.lockStatus);
+    const unlockRule = await this.resolveUnlockRule(
+      tenantId,
+      section.courseId,
+      dto,
+    );
+
+    // A lesson that carries an unlock rule must be LOCKED, otherwise the rule
+    // can never fire. Only apply that default when the caller did not choose
+    // a lock status explicitly.
+    const lockStatus =
+      dto.lockStatus ??
+      (unlockRule && unlockRule.unlockType !== ContentUnlockType.NONE
+        ? ContentLockStatus.LOCKED
+        : ContentLockStatus.UNLOCKED);
+
     return this.prisma.lesson.create({
       data: {
         tenantId,
@@ -70,7 +269,8 @@ export class LessonsService {
         orderIndex,
         isFree: dto.isFree ?? false,
         releaseAt: dto.releaseAt,
-        lockStatus: dto.lockStatus ?? "UNLOCKED",
+        lockStatus,
+        ...(unlockRule ?? {}),
       },
     });
   }
@@ -100,8 +300,41 @@ export class LessonsService {
     return lesson;
   }
 
-  async updateLesson(tenantId: string, lessonId: string, dto: any) {
-    await this.getLesson(tenantId, lessonId);
+  async updateLesson(
+    tenantId: string,
+    lessonId: string,
+    dto: {
+      title?: string;
+      description?: string;
+      videoId?: string;
+      duration?: number;
+      orderIndex?: number;
+      isFree?: boolean;
+      releaseAt?: Date;
+      lockStatus?: ContentLockStatus;
+      unlockType?: ContentUnlockType;
+      unlockTargetId?: string | null;
+      assignmentPassingScore?: number | null;
+      examPassingScore?: number | null;
+    },
+  ) {
+    const lesson = await this.getLesson(tenantId, lessonId);
+
+    this.assertLockStatus(dto.lockStatus);
+    const unlockRule = await this.resolveUnlockRule(
+      tenantId,
+      lesson.section.courseId,
+      dto,
+    );
+
+    // Same rule as createLesson: authoring a condition implies the lesson is
+    // gated, unless the caller explicitly says otherwise.
+    const lockStatus =
+      dto.lockStatus ??
+      (unlockRule && unlockRule.unlockType !== ContentUnlockType.NONE
+        ? ContentLockStatus.LOCKED
+        : undefined);
+
     return this.prisma.lesson.update({
       where: { id: lessonId },
       data: {
@@ -112,6 +345,8 @@ export class LessonsService {
         orderIndex: dto.orderIndex,
         isFree: dto.isFree,
         releaseAt: dto.releaseAt,
+        lockStatus,
+        ...(unlockRule ?? {}),
       },
     });
   }

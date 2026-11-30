@@ -332,7 +332,15 @@ export interface LoginResult {
    * cookie, so no script on the page can read it.
    */
   accessToken: string;
-  user: { id: string; name: string; role: string };
+  user: {
+    id: string;
+    name: string;
+    role: string;
+    /** ISO join date from the API; the welcome card hides the row if absent. */
+    createdAt?: string;
+    /** ISO previous-session timestamp; null on the account's first login. */
+    previousLoginAt?: string | null;
+  };
 }
 
 export interface RegisterInput {
@@ -543,6 +551,9 @@ export interface TeacherLessonDetail {
   videoId?: string | null;
   lockStatus?: string;
   unlockType?: string;
+  unlockTargetId?: string | null;
+  assignmentPassingScore?: number | null;
+  examPassingScore?: number | null;
   sectionId: string;
   section: { id: string; courseId: string };
   exam?: {
@@ -1073,10 +1084,18 @@ export interface AskSanadResult {
 // ---------------------------------------------------------------------------
 
 export const api = {
-  login: (phone: string, password: string) =>
+  login: (
+    phone: string,
+    password: string,
+    options?: { tenantSlug?: string },
+  ) =>
     apiFetch<LoginResult>("/api/auth/login", {
       method: "POST",
-      body: { phone, password },
+      body: {
+        phone,
+        password,
+        ...(options?.tenantSlug ? { tenantSlug: options.tenantSlug } : {}),
+      },
       // A wrong password must never be mistaken for an expired session and
       // kick off a silent refresh attempt.
       skipAuthRetry: true,
@@ -1286,7 +1305,15 @@ export const api = {
   updateTeacherLesson: (
     token: string,
     lessonId: string,
-    input: { title?: string; description?: string },
+    input: {
+      title?: string;
+      description?: string;
+      lockStatus?: string;
+      unlockType?: string;
+      unlockTargetId?: string | null;
+      assignmentPassingScore?: number | null;
+      examPassingScore?: number | null;
+    },
   ) =>
     apiFetch<TeacherLessonDetail>(`/api/v1/teacher/lessons/${lessonId}`, {
       token,

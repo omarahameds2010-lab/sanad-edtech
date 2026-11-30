@@ -1,4 +1,8 @@
-import { NotFoundException, ForbiddenException } from "@nestjs/common";
+import {
+  BadRequestException,
+  NotFoundException,
+  ForbiddenException,
+} from "@nestjs/common";
 import { LessonsService } from "./lessons.service";
 
 describe("LessonsService", () => {
@@ -20,6 +24,8 @@ describe("LessonsService", () => {
         delete: jest.fn(),
       },
       enrollment: { findFirst: jest.fn() },
+      exam: { findFirst: jest.fn() },
+      assignment: { findFirst: jest.fn() },
       studentLessonUnlock: { findFirst: jest.fn() },
       $transaction: jest.fn((ops: any) => Promise.all(ops)),
     };
@@ -58,6 +64,169 @@ describe("LessonsService", () => {
         }),
       );
       expect(result.slug).toContain("intro-video");
+    });
+  });
+
+  describe("unlock rule authoring", () => {
+    beforeEach(() => {
+      prisma.section.findFirst.mockResolvedValue({
+        id: "sec1",
+        courseId: "c1",
+      });
+      prisma.lesson.aggregate.mockResolvedValue({ _max: { orderIndex: 0 } });
+      prisma.lesson.create.mockImplementation((args: any) =>
+        Promise.resolve({ id: "l1", ...args.data }),
+      );
+    });
+
+    it("rejects an unknown unlockType before touching the database", async () => {
+      await expect(
+        service.createLesson(tenantId, "sec1", {
+          title: "L",
+          type: "VIDEO" as any,
+          unlockType: "BOGUS" as any,
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(prisma.lesson.create).not.toHaveBeenCalled();
+    });
+
+    it("rejects a target that belongs to another course", async () => {
+      prisma.exam.findFirst.mockResolvedValue({
+        id: "exam1",
+        lesson: { section: { courseId: "c2" } },
+      });
+      prisma.assignment.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createLesson(tenantId, "sec1", {
+          title: "L",
+          type: "VIDEO" as any,
+          unlockType: "COMPLETE_EXAM" as any,
+          unlockTargetId: "exam1",
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(prisma.exam.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: "exam1", tenantId } }),
+      );
+      expect(prisma.lesson.create).not.toHaveBeenCalled();
+    });
+
+    it("rejects an exam rule that points at an assignment", async () => {
+      prisma.exam.findFirst.mockResolvedValue(null);
+      prisma.assignment.findFirst.mockResolvedValue({
+        id: "a1",
+        lesson: { section: { courseId: "c1" } },
+      });
+
+      await expect(
+        service.createLesson(tenantId, "sec1", {
+          title: "L",
+          type: "VIDEO" as any,
+          unlockType: "PASS_EXAM" as any,
+          unlockTargetId: "a1",
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("requires a threshold for SCORE_THRESHOLD", async () => {
+      prisma.exam.findFirst.mockResolvedValue({
+        id: "exam1",
+        lesson: { section: { courseId: "c1" } },
+      });
+
+      await expect(
+        service.createLesson(tenantId, "sec1", {
+          title: "L",
+          type: "VIDEO" as any,
+          unlockType: "SCORE_THRESHOLD" as any,
+          unlockTargetId: "exam1",
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("stores the exam threshold and locks the lesson automatically", async () => {
+      prisma.exam.findFirst.mockResolvedValue({
+        id: "exam1",
+        lesson: { section: { courseId: "c1" } },
+      });
+
+      await service.createLesson(tenantId, "sec1", {
+        title: "Next lesson",
+        type: "VIDEO" as any,
+        unlockType: "SCORE_THRESHOLD" as any,
+        unlockTargetId: "exam1",
+        examPassingScore: 75,
+      });
+
+      expect(prisma.lesson.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            lockStatus: "LOCKED",
+            unlockType: "SCORE_THRESHOLD",
+            unlockTargetId: "exam1",
+            examPassingScore: 75,
+            assignmentPassingScore: null,
+          }),
+        }),
+      );
+    });
+
+    it("keeps the lock status the caller explicitly chose", async () => {
+      prisma.exam.findFirst.mockResolvedValue({
+        id: "exam1",
+        lesson: { section: { courseId: "c1" } },
+      });
+
+      await service.createLesson(tenantId, "sec1", {
+        title: "Preview",
+        type: "VIDEO" as any,
+        unlockType: "PASS_EXAM" as any,
+        unlockTargetId: "exam1",
+        lockStatus: "UNLOCKED" as any,
+      });
+
+      expect(prisma.lesson.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ lockStatus: "UNLOCKED" }),
+        }),
+      );
+    });
+
+    it("clears a stale target when the rule is removed", async () => {
+      prisma.lesson.findFirst.mockResolvedValue({
+        id: "l1",
+        section: { courseId: "c1" },
+      });
+      prisma.lesson.update.mockResolvedValue({ id: "l1" });
+
+      await service.updateLesson(tenantId, "l1", {
+        unlockType: "NONE" as any,
+      });
+
+      expect(prisma.lesson.update).toHaveBeenCalledWith({
+        where: { id: "l1" },
+        data: expect.objectContaining({
+          unlockType: "NONE",
+          unlockTargetId: null,
+          assignmentPassingScore: null,
+          examPassingScore: null,
+        }),
+      });
+    });
+
+    it("rejects an invalid lockStatus on update", async () => {
+      prisma.lesson.findFirst.mockResolvedValue({
+        id: "l1",
+        section: { courseId: "c1" },
+      });
+
+      await expect(
+        service.updateLesson(tenantId, "l1", {
+          lockStatus: "MAYBE" as any,
+        }),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 

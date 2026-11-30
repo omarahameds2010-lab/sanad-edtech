@@ -36,7 +36,7 @@ interface AuthContextValue extends AuthState {
   login: (
     phone: string,
     password: string,
-    options?: { demo?: boolean },
+    options?: { demo?: boolean; tenantSlug?: string },
   ) => Promise<import("./api").LoginResult>;
   applySession: (result: import("./api").LoginResult) => void;
   logout: () => void;
@@ -87,8 +87,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const login = useCallback(
-    async (phone: string, password: string, options?: { demo?: boolean }) => {
-      const result = await api.login(phone, password);
+    async (
+      phone: string,
+      password: string,
+      options?: { demo?: boolean; tenantSlug?: string },
+    ) => {
+      const result = await api.login(phone, password, {
+        tenantSlug: options?.tenantSlug,
+      });
       adopt(result.accessToken, result.user, Boolean(options?.demo));
       return result;
     },
