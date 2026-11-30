@@ -1,10 +1,32 @@
-# Current State — 23 November 2026
+# Current State — 30 November 2026
 
 > **This is the canonical snapshot for the repository.** If another document disagrees with this file, this file wins. The Sprint 2 paid-checkout release was deployed on 14 November 2026; the live deployment was rechecked on 15-24 November 2026 after the Cloudflare quick tunnel changed several times. On 16 November 2026 the local API runtime was switched to the non-owner `app_user` role, so PostgreSQL RLS now enforces isolation locally (verified by the RLS isolation suite, the voucher checkout, and a signed Paymob webhook round trip). On 17 November 2026 a real tenant-scoped teacher analytics workspace replaced the old `/teacher/analytics` redirect. On 18 November 2026 a delayed Bull worker was added to expire abandoned exam attempts server-side. On 19 November 2026 rate-limit counters moved to Redis, and the clean demo state was restored after removing a test enrollment and a test exam attempt. On 20 November 2026 the transactional outbox gained a disabled-by-default delivery sweep (migration #9) with a tenant-ID directory, HMAC-signed HTTP delivery, retries, and dead letters; it was proven against a local sink. On 22 November 2026 it gained a tenant-scoped, ADMIN-only dead-letter list/retry API with audit logging. On 23 November 2026 an optional payload-free dead-letter alert webhook was added (HMAC-signed, idle unless both alert variables are set). The 16 November preflight passed **10/10**; the authenticated smoke passed **8/8** after the RLS activation was committed, and again **8/8** after the Redis rate limiting was deployed. The outbox release was pushed on 22 November 2026; the live authenticated smoke passed **8/8** and the demo doctor passed **10/10** after the Vercel redeploy. The dead-letter admin release was re-verified on 22 November 2026 with API **412/412**, outbox e2e **5/5**, live smoke **8/8**, and doctor **10/10**. On 23 November 2026 the quick tunnel changed again; the watchdog synced the fallback (`f50bc35`), and live smoke **8/8** plus doctor **10/10** passed after the redeploy; the alerting increment re-ran the API suite at **416/416** (46 suites) and outbox e2e **5/5**. On 24 November 2026 the tunnel restarted to `surgical-mask-arrangements-trivia`; the fallback was updated in the alerting release, Vercel redeployed, live health returned **200**, authenticated smoke passed **8/8**, demo doctor passed **10/10**, and the live dead-letter route returned **403** for a teacher and **401** anonymously.
 >
 > Historical reports keep their original date and evidence. They are not silently rewritten; they carry a banner pointing here.
 
-## Release
+## Current release — 30 November 2026
+
+| Item | Value |
+| --- | --- |
+| Live health | `/api/health` → **200**, database **up** (verified 30 November 2026) |
+| Web runtime | `e39fc8d` Ahmed Gamal teacher space + `0004242` tunnel fallback sync; 28-page production build passed |
+| Live teacher spaces | `/teachers/ahmed-gamal` **200**; `/teachers/saleh-hussein` **200** |
+| Ahmed courses | 4 real API-backed free courses (`arabic-2-bacc-term`, `arabic-2-bacc-month`, `arabic-1-sec-term`, `arabic-1-sec-month`); 2×2 grid; each has 2 lessons and 1 diagnostic exam |
+| Ahmed account | Teacher `مستر أحمد جمال`, ACTIVE. The real phone is stored only in the gitignored `apps/api/.env` (`AHMED_TEACHER_PHONE`), and the real password only in `AHMED_TEACHER_PASSWORD`; neither is in this repository. A live login returned **200** with role `TEACHER`. |
+| Local demo database | 1 tenant (`sanad-demo`), 3 users, 7 published courses (3 Salih + 4 Ahmed), 3 active enrollments, 1 video, 5 exams, 1 assignment, 1 voucher, paid `arabic-3-prep` unenrolled, 0 orders/payments |
+| Supabase (prepared) | Project `cqptxjpckpqtjbqzefnj`; 9/9 migrations, 44 tables, 138 policies on 43 RLS tables; `app_user` has LOGIN / no SUPERUSER / no BYPASSRLS; demo seed (1 tenant, 3 users, 7 published courses, 1 enrollment); RLS isolation e2e **5/5** |
+| Live runtime | Still the local compiled API on `:3002` through the quick tunnel. Supabase is prepared but is **not** the live database; hosted API cutover and PC-off remain pending. |
+| Current tunnel | `https://lyrics-following-preparation-namespace.trycloudflare.com` (committed in `apps/web/next.config.mjs`) |
+
+The 502 was caused by Vercel still baking the previous tunnel fallback; `0004242` synced the current URL. The Ahmed space uses the existing `sanad-demo` tenant; no new tenant was created. The four courses are free until Omar supplies real prices. The professional photo is deferred and the monogram «أ» is intentional. The seed reads `AHMED_TEACHER_PHONE` / `AHMED_TEACHER_PASSWORD` from the local env and updates the existing Ahmed user by name/role, so resets do not create a duplicate account.
+
+### Teacher account (Ahmed)
+
+| Role | Phone | Credential |
+| --- | --- | --- |
+| Teacher — `مستر أحمد جمال` | In local `apps/api/.env` only (`AHMED_TEACHER_PHONE`) | In local `apps/api/.env` only (`AHMED_TEACHER_PASSWORD`); never commit either |
+
+## Release — historical snapshot (23 November 2026)
 
 | Item | Value |
 | --- | --- |

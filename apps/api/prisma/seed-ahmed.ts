@@ -10,6 +10,7 @@
  * never with the runtime app_user URL.
  */
 
+import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import * as argon2 from "argon2";
 
@@ -26,10 +27,12 @@ const prisma = new PrismaClient({
 });
 
 const TENANT_SLUG = "sanad-demo";
-const TEACHER_PHONE = "01000000003";
+const TEACHER_PHONE = process.env.AHMED_TEACHER_PHONE ?? "01000000003";
 const TEACHER_NAME = "مستر أحمد جمال";
 const TEACHER_PASSWORD =
-  process.env.DEMO_AHMED_PASSWORD ?? "Ahmed-Arabic#2026";
+  process.env.AHMED_TEACHER_PASSWORD ??
+  process.env.DEMO_AHMED_PASSWORD ??
+  "Ahmed-Arabic#2026";
 
 interface CourseSeed {
   slug: string;
@@ -125,25 +128,41 @@ async function main() {
   }
 
   const teacherPasswordHash = await argon2.hash(TEACHER_PASSWORD);
-  const teacher = await prisma.user.upsert({
-    where: {
-      tenantId_phone: { tenantId: tenant.id, phone: TEACHER_PHONE },
-    },
-    update: {
-      name: TEACHER_NAME,
-      passwordHash: teacherPasswordHash,
-      role: "TEACHER",
-      status: "ACTIVE",
-    },
-    create: {
-      tenantId: tenant.id,
-      role: "TEACHER",
-      name: TEACHER_NAME,
-      phone: TEACHER_PHONE,
-      passwordHash: teacherPasswordHash,
-      status: "ACTIVE",
-    },
-  });
+  const existingTeacher =
+    (await prisma.user.findFirst({
+      where: {
+        tenantId: tenant.id,
+        role: "TEACHER",
+        name: TEACHER_NAME,
+      },
+    })) ??
+    (await prisma.user.findUnique({
+      where: {
+        tenantId_phone: { tenantId: tenant.id, phone: TEACHER_PHONE },
+      },
+    }));
+
+  const teacher = existingTeacher
+    ? await prisma.user.update({
+        where: { id: existingTeacher.id },
+        data: {
+          name: TEACHER_NAME,
+          phone: TEACHER_PHONE,
+          passwordHash: teacherPasswordHash,
+          role: "TEACHER",
+          status: "ACTIVE",
+        },
+      })
+    : await prisma.user.create({
+        data: {
+          tenantId: tenant.id,
+          role: "TEACHER",
+          name: TEACHER_NAME,
+          phone: TEACHER_PHONE,
+          passwordHash: teacherPasswordHash,
+          status: "ACTIVE",
+        },
+      });
 
   for (const def of COURSES) {
     const existing = await prisma.course.findUnique({

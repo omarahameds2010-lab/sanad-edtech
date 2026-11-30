@@ -1,10 +1,24 @@
-# Status — 24 November 2026
+# Status — 30 November 2026
 
 > Canonical detail lives in [`CURRENT-STATE.md`](CURRENT-STATE.md). This page is the short dashboard: what is live, what is proven, and what is still missing.
 >
-> Re-verified 23-24 November 2026 after the quick tunnel changed: live smoke **8/8** and `pnpm demo:doctor` **10/10** on both days; the fallback was re-synced on 24 November after the alerting release.
+> 30 November 2026: the live 502 was fixed by syncing the current tunnel fallback; the Ahmed Gamal teacher space and four courses are live; Ahmed's real account is set; Supabase is prepared with 9/9 migrations and RLS **5/5**; the live API is still the local `:3002` runtime.
 
-## Release
+## Current release — 30 November 2026
+
+| Item | Value |
+| --- | --- |
+| Production branch | `main` |
+| Web runtime | `e39fc8d` Ahmed Gamal space + `0004242` tunnel fallback; 28-page production build passed |
+| Live health | `/api/health` → **200**, database **up** |
+| Teacher spaces | `/teachers/ahmed-gamal` **200**; `/teachers/saleh-hussein` **200** |
+| Ahmed account | Teacher `مستر أحمد جمال`, ACTIVE; real phone/password only in gitignored `apps/api/.env`, never committed |
+| Demo database | Local: 1 tenant, 3 users, 7 published courses (3 Salih + 4 Ahmed), 3 active enrollments, 1 video, 5 exams, 1 assignment, 1 voucher, paid course unenrolled, 0 orders/payments |
+| Supabase (prepared) | Project `cqptxjpckpqtjbqzefnj`: 9/9 migrations, 44 tables, 138 policies, 43 RLS tables; `app_user` LOGIN / no SUPERUSER / no BYPASSRLS; demo seed (1 tenant, 3 users, 7 published courses, 1 enrollment); RLS e2e **5/5** |
+| Live runtime | Local compiled NestJS API on `:3002` through the quick tunnel; Supabase is prepared but not the live database. Hosted API cutover / PC-off remains pending. |
+| Current tunnel | `https://lyrics-following-preparation-namespace.trycloudflare.com` (in `apps/web/next.config.mjs`) |
+
+## Release — historical snapshot (24 November 2026)
 
 | Item | Value |
 | --- | --- |
@@ -100,7 +114,7 @@ Production retake smoke passed **31/31**; the demo assignment is set to `maxAtte
 
 | Priority | Gap | What “done” means |
 | --- | --- | --- |
-| P1 | Hosted RLS activation | Local demo runs as `app_user` with RLS active. If the API is redeployed, point its `DATABASE_URL` at `app_user`, omit `MIGRATION_DATABASE_URL` from the runtime, and re-run RLS e2e 5/5. Railway is retired. |
+| P1 | Hosted RLS activation | Local runtime and the prepared Supabase DB both use `app_user` with RLS active (Supabase e2e **5/5**). The remaining closure is a hosted API that uses `SUPABASE_APP_URL` as `DATABASE_URL`, keeps the owner/migration URL off the host, and re-runs RLS e2e 5/5. Railway is retired. |
 | P1 | Stable demo tunnel | ngrok static domain or pinned `API_PROXY_TARGET`; URL survives a reboot without a fallback commit/redeploy (autostart is installed and the quick-tunnel sync is tested) |
 | P1 | External outbox delivery | Phase 1 and the ADMIN-only dead-letter list/retry API are implemented locally; the remaining closure is a real external receiver recording signed events, plus dead-letter alerting. See [`OUTBOX-DELIVERY.md`](OUTBOX-DELIVERY.md) |
 | P1 | Real Bunny webhook round trip | The route exists and is unit-tested (HMAC, tenant scope, transactional update). Closure requires a configured Bunny library/key and one signed provider callback that flips a video to READY. |
@@ -116,7 +130,9 @@ Production retake smoke passed **31/31**; the demo assignment is set to `maxAtte
 
 ## What is not a current claim
 
-- RLS is active on the local demo runtime (`app_user`); the retired Railway runtime is not migrated, so do not claim hosted RLS enforcement.
+- RLS is active on the local demo runtime (`app_user`) and the prepared Supabase DB (e2e **5/5**). The live platform still uses the local API through the tunnel, so do not claim the hosted API is active or that the live site is running on Supabase yet.
+- Ahmed's four courses are free until real prices are supplied; the professional photo is deferred and the monogram is intentional.
+- Ahmed's real password is stored only in the gitignored local `apps/api/.env`; it must never be committed or copied into documentation.
 - The transactional outbox is Phase 1 and local-only; it is disabled unless both `OUTBOX_WEBHOOK_URL` and `OUTBOX_WEBHOOK_SECRET` are set. Only a local HTTP-sink proof exists; external delivery is not live-proven. The optional payload-free alert webhook has its own `OUTBOX_ALERT_WEBHOOK_URL` + `OUTBOX_ALERT_WEBHOOK_SECRET` pair and is local-sink-proven only.
 - Two Bull processors exist (`exam-expiry` and the opt-in `outbox-dispatch` sweep); there is no reconciliation worker. Dead letters can be listed and requeued through the ADMIN-only API; the payload-free HMAC alert webhook is implemented, but there is no dead-letter UI or external alert target.
 - The video webhook route exists and is unit-tested; a real Bunny callback is not yet recorded.
