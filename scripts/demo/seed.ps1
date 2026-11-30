@@ -49,4 +49,6 @@ if ($Paid) {
   }
 }
 
+& (Join-Path $PSScriptRoot "seed-ahmed.ps1")
+
 Write-Host "[demo] Demo seed is ready." -ForegroundColor Green

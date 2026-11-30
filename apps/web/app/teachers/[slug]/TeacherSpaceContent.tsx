@@ -14,6 +14,12 @@ import {
 } from "@/app/components/editorial/EditorialCourseCard";
 import { api } from "@/app/lib/api";
 import { countWord, durationLabel, priceLabel } from "@/app/lib/format";
+import {
+  AHMED_COURSES,
+  AHMED_SPACE,
+  SALEH_COURSES,
+} from "./teacher-space-data";
+import styles from "./teacher-space.module.css";
 
 /* ------------------------------------------------------------------
    The Teacher Space — content layer (client).
@@ -24,12 +30,6 @@ import { countWord, durationLabel, priceLabel } from "@/app/lib/format";
    ------------------------------------------------------------------ */
 
 const CONTENT_TYPES = new Set(["VIDEO", "PDF", "RESOURCE", "LIVE"]);
-
-const SPACE_COURSES = [
-  { slug: "arabic-1-prep", numeral: "١", full: true },
-  { slug: "arabic-2-prep", numeral: "٢", full: false },
-  { slug: "arabic-3-prep", numeral: "٣", full: false },
-] as const;
 
 interface CourseMeta {
   title: string;
@@ -68,10 +68,18 @@ function FeatureIcon({ name }: { name: string }) {
   }
 }
 
-export default function TeacherSpaceContent() {
+export default function TeacherSpaceContent({
+  teacherSlug = "saleh-hussein",
+}: {
+  teacherSlug?: string;
+}) {
   const { t, lang } = useLang();
-  const space = t.teacherSpace;
-  const teacher = t.teacherSpaces.teachers[0];
+  const isAhmed = teacherSlug === "ahmed-gamal";
+  const teacher =
+    t.teacherSpaces.teachers.find((x) => x.slug === teacherSlug) ??
+    t.teacherSpaces.teachers[0];
+  const space = isAhmed ? AHMED_SPACE[lang] : t.teacherSpace;
+  const courses = isAhmed ? AHMED_COURSES : SALEH_COURSES;
   const arrow = lang === "ar" ? "←" : "→";
 
   const [metas, setMetas] = useState<Record<string, CourseMeta> | null>(null);
@@ -79,10 +87,12 @@ export default function TeacherSpaceContent() {
 
   useEffect(() => {
     let cancelled = false;
+    setMetas(null);
+    setFailed(false);
     (async () => {
       try {
         const structures = await Promise.all(
-          SPACE_COURSES.map((c) => api.getCourseStructureBySlug(c.slug)),
+          courses.map((c) => api.getCourseStructureBySlug(c.slug)),
         );
         if (cancelled) return;
         const map: Record<string, CourseMeta> = {};
@@ -107,12 +117,12 @@ export default function TeacherSpaceContent() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [courses]);
 
   const greeting = lang === "ar" ? `مساحة ${teacher.name}` : teacher.name;
 
   return (
-    <main className="ts-page">
+    <main className={`ts-page${isAhmed ? ` ${styles.ahmed}` : ""}`}>
       <Reveal>
         <section className="ts-hero" aria-label={greeting}>
           <Parallax className="ts-hero-aurora" speed={0.1} />
@@ -123,40 +133,81 @@ export default function TeacherSpaceContent() {
             fill="none"
             aria-hidden
           >
-            <path
-              d="M28 236 C 120 118, 208 268, 300 148 S 468 38, 512 148"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-            <path
-              d="M60 278 C 150 188, 240 300, 330 208 S 468 150, 508 214"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              opacity="0.7"
-            />
-            <path
-              d="M120 96 C 180 38, 262 38, 302 92"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              opacity="0.8"
-            />
-            <circle cx="318" cy="106" r="4" fill="currentColor" />
-            <circle cx="341" cy="122" r="3" fill="currentColor" opacity="0.7" />
-            <circle
-              cx="150"
-              cy="148"
-              r="3.5"
-              fill="currentColor"
-              opacity="0.8"
-            />
+            {isAhmed ? (
+              <>
+                <path
+                  d="M70 250 C 140 70, 380 70, 450 250"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M160 250 L260 70 L360 250"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  opacity="0.75"
+                />
+                <path
+                  d="M110 210 C 180 150, 340 150, 410 210"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  opacity="0.6"
+                />
+                <circle cx="260" cy="96" r="4" fill="currentColor" />
+                <circle
+                  cx="260"
+                  cy="132"
+                  r="2.5"
+                  fill="currentColor"
+                  opacity="0.7"
+                />
+              </>
+            ) : (
+              <>
+                <path
+                  d="M28 236 C 120 118, 208 268, 300 148 S 468 38, 512 148"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M60 278 C 150 188, 240 300, 330 208 S 468 150, 508 214"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  opacity="0.7"
+                />
+                <path
+                  d="M120 96 C 180 38, 262 38, 302 92"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  opacity="0.8"
+                />
+                <circle cx="318" cy="106" r="4" fill="currentColor" />
+                <circle
+                  cx="341"
+                  cy="122"
+                  r="3"
+                  fill="currentColor"
+                  opacity="0.7"
+                />
+                <circle
+                  cx="150"
+                  cy="148"
+                  r="3.5"
+                  fill="currentColor"
+                  opacity="0.8"
+                />
+              </>
+            )}
           </svg>
 
           <div className="ts-hero-id">
             <div className="ts-avatar" aria-hidden>
-              ع
+              {isAhmed ? "أ" : "ع"}
             </div>
             <div className="ts-hero-name">
               <div className="ts-chips">
@@ -184,13 +235,16 @@ export default function TeacherSpaceContent() {
           <div className="ts-hero-ctas">
             <Magnetic maxPx={2}>
               <Link
-                href="/courses/arabic-1-prep"
+                href={space.ctaPrimaryHref ?? "/courses/arabic-1-prep"}
                 className="ts-btn ts-btn-primary"
               >
                 {space.ctaPrimary}
               </Link>
             </Magnetic>
-            <a href="#courses" className="ts-btn ts-btn-secondary">
+            <a
+              href={space.ctaSecondaryHref ?? "#courses"}
+              className="ts-btn ts-btn-secondary"
+            >
               {space.ctaSecondary}
             </a>
           </div>
@@ -210,12 +264,15 @@ export default function TeacherSpaceContent() {
           <p className="lp-lead">{space.coursesSection.lead}</p>
         </Reveal>
 
-        <div className="ed-bento" style={{ marginTop: 36 }}>
+        <div
+          className={isAhmed ? styles.courseGrid : "ed-bento"}
+          style={{ marginTop: 36 }}
+        >
           {metas === null && !failed
-            ? SPACE_COURSES.map((c) => (
+            ? courses.map((c) => (
                 <EditorialCourseCardSkeleton key={c.slug} />
               ))
-            : SPACE_COURSES.map((c, index) => {
+            : courses.map((c, index) => {
                 const courseCopy = space.courses.find((x) => x.slug === c.slug);
                 const meta = metas?.[c.slug];
                 const price = meta
@@ -316,7 +373,10 @@ export default function TeacherSpaceContent() {
       <p className="ts-footer-note">{space.footerNote}</p>
 
       <div className="ts-mobile-cta">
-        <Link href="/login" className="ts-btn ts-btn-primary">
+        <Link
+          href={space.mobileCtaHref ?? "/login"}
+          className="ts-btn ts-btn-primary"
+        >
           {space.mobileCta}
         </Link>
       </div>

@@ -1,0 +1,136 @@
+/* Mr. Ahmed Gamal's space — a warmer, senior register on the same
+   teacher-space shell. Scoped to this page only; Salih's emerald
+   space is untouched. */
+
+.courseGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: stretch;
+}
+
+.courseGrid > * {
+  min-width: 0;
+  display: block;
+  height: 100%;
+}
+
+.ahmed :global(.ts-hero) {
+  background:
+    radial-gradient(
+      900px circle at 100% 0%,
+      rgba(217, 160, 102, 0.12),
+      transparent 55%
+    ),
+    linear-gradient(135deg, #1a1110 0%, #120f0e 55%, #2a1714 100%);
+  border-color: rgba(217, 160, 102, 0.2);
+}
+
+.ahmed :global(.ts-hero-aurora) {
+  background:
+    radial-gradient(
+      620px circle at 92% 2%,
+      rgba(217, 160, 102, 0.12),
+      transparent 62%
+    ),
+    radial-gradient(
+      1100px circle at 88% -10%,
+      rgba(140, 63, 43, 0.18),
+      transparent 72%
+    );
+}
+
+.ahmed :global(.ts-hero-motif) {
+  color: #d9a066;
+  opacity: 0.09;
+}
+
+.ahmed :global(.ts-avatar) {
+  color: #e7b87a;
+  background: linear-gradient(
+    160deg,
+    rgba(217, 160, 102, 0.14),
+    rgba(140, 63, 43, 0.12)
+  );
+  border-color: rgba(217, 160, 102, 0.28);
+  box-shadow: 0 20px 50px -24px rgba(217, 160, 102, 0.45);
+}
+
+.ahmed :global(.ts-chip) {
+  border-color: rgba(217, 160, 102, 0.22);
+}
+
+.ahmed :global(.ts-chip:hover) {
+  border-color: rgba(217, 160, 102, 0.42);
+}
+
+.ahmed :global(.ts-tagline) {
+  color: #e7d9c8;
+}
+
+.ahmed :global(.ts-triad-item svg) {
+  stroke: #b06a3f;
+}
+
+.ahmed :global(.lp-eyebrow) {
+  color: #8c3f2b;
+}
+
+.ahmed :global(.ts-btn-primary) {
+  background: #8c3f2b;
+}
+
+.ahmed :global(.ts-btn-primary):hover {
+  box-shadow:
+    0 0 0 5px rgba(140, 63, 43, 0.18),
+    0 14px 34px -14px rgba(140, 63, 43, 0.6);
+}
+
+.ahmed :global(.ts-final) {
+  background:
+    radial-gradient(
+      620px circle at 50% 0%,
+      rgba(217, 160, 102, 0.12),
+      transparent 62%
+    ),
+    linear-gradient(145deg, #1a1110 0%, #120f0e 68%, #2a1714 100%);
+  border: 1px solid rgba(217, 160, 102, 0.18);
+}
+
+.ahmed :global(.ed-cover-aurora) {
+  background:
+    radial-gradient(
+      420px circle at 88% 8%,
+      rgba(217, 160, 102, 0.18),
+      transparent 62%
+    ),
+    radial-gradient(
+      520px circle at 4% 100%,
+      rgba(140, 63, 43, 0.24),
+      transparent 60%
+    );
+}
+
+.ahmed :global(.ed-cover-numeral) {
+  color: rgba(217, 160, 102, 0.14);
+}
+
+.ahmed :global(.ed-badge-solid),
+.ahmed :global(.ed-btn-solid) {
+  background: #8c3f2b;
+}
+
+.ahmed :global(.ed-card):hover :global(.ed-btn-solid) {
+  background: #a24c36;
+}
+
+.ahmed :global(.ed-note) {
+  color: #8c3f2b;
+  background: #f7e9e3;
+}
+
+@media (max-width: 880px) {
+  .courseGrid {
+    grid-template-columns: 1fr;
+  }
+}

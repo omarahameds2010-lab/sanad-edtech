@@ -177,7 +177,7 @@ if ($dockerOk) {
   $vouchers = Get-DbScalar "SELECT count(*) FROM vouchers;"
   $redemptions = Get-DbScalar "SELECT count(*) FROM voucher_redemptions;"
   $dbDetail = "published=$published enrollments=$enrollments paid=$paid orders=$orders payments=$payments vouchers=$vouchers redemptions=$redemptions"
-  $dbOk = ($published -eq "3" -and $enrollments -eq "1" -and $paid -eq "0" -and $orders -eq "0" -and $payments -eq "0" -and $vouchers -eq "1" -and $redemptions -eq "0")
+  $dbOk = ($published -eq "7" -and $enrollments -eq "1" -and $paid -eq "0" -and $orders -eq "0" -and $payments -eq "0" -and $vouchers -eq "1" -and $redemptions -eq "0")
 }
 Write-Check "Demo database state" $dbOk $dbDetail
 

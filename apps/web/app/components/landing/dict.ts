@@ -48,7 +48,9 @@ export interface Dict {
       name: string;
       focus: string;
       tagline: string;
-      motif: "orbit" | "grid" | "ink";
+      stage: string;
+      coursesCount: number;
+      motif: "orbit" | "grid" | "ink" | "manuscript";
       accent: string;
       accentSoft: string;
     }[];
@@ -239,6 +241,8 @@ export interface Dict {
     focus: string[];
     ctaPrimary: string;
     ctaSecondary: string;
+    ctaPrimaryHref?: string;
+    ctaSecondaryHref?: string;
     coursesSection: {
       eyebrow: string;
       title: string;
@@ -256,6 +260,7 @@ export interface Dict {
     final: { title: string; body: string; login: string; browse: string };
     footerNote: string;
     mobileCta: string;
+    mobileCtaHref?: string;
   };
   catalog: {
     eyebrow: string;
@@ -374,11 +379,24 @@ export const dict: Record<Lang, Dict> = {
     teacherSpaces: {
       eyebrow: "مساحات المدرسين",
       title: "اختر مدرسك. وابدأ من مساحته التعليمية.",
-      lead: "لكل مدرس مساحته وأسلوبه داخل نفس النظام الأساسي. نبدأ بمساحة الأستاذ صالح حسين — «جوكر اللغة العربية» — بكورساته الثلاثة للمرحلة الإعدادية: نحو وبلاغة ونصوص، ومسار تعليمي واضح.",
+      lead: "لكل مدرس مساحته وأسلوبه داخل نفس النظام الأساسي. نبدأ بمساحة مستر أحمد جمال — اللغة العربية للمرحلة الثانوية — بأربعة مسارات: ترم وشهر لتانية بكالوريا، وترم وشهر لأولى ثانوي. وبعدها مساحة الأستاذ صالح حسين للمرحلة الإعدادية.",
       all: "تصفح كل المساحات التعليمية",
       previewNote: "مساحة حقيقية داخل المنصة.",
       enter: "استكشف المساحة التعليمية",
       teachers: [
+        {
+          slug: "ahmed-gamal",
+          subject: "اللغة العربية",
+          name: "مستر أحمد جمال",
+          focus: "نحو · بلاغة · نصوص · تدريب امتحانات",
+          tagline:
+            "«اللغة العربية مش حفظ… فهم، تدريب، ودرجة.» — مسارات ترم وشهر لتانية بكالوريا وأولى ثانوي.",
+          stage: "المرحلة الثانوية",
+          coursesCount: 4,
+          motif: "manuscript",
+          accent: "#8C3F2B",
+          accentSoft: "#F7E9E3",
+        },
         {
           slug: "saleh-hussein",
           subject: "اللغة العربية",
@@ -386,6 +404,8 @@ export const dict: Record<Lang, Dict> = {
           focus: "نحو · بلاغة · نصوص",
           tagline:
             "«جوكر اللغة العربية»: شرح يوصل القاعدة، وتدريب يكشف نقاط التحسين قبل الامتحان.",
+          stage: "المرحلة الإعدادية",
+          coursesCount: 3,
           motif: "ink",
           accent: "#047857",
           accentSoft: "#ecfdf5",
@@ -948,11 +968,24 @@ export const dict: Record<Lang, Dict> = {
     teacherSpaces: {
       eyebrow: "Teacher spaces",
       title: "Pick your teacher. Start from their space.",
-      lead: "Every teacher gets their own space and style on the same core system. We start with Mr. Saleh Hussein's space — “the Joker of Arabic” — and his three prep-grade courses: grammar, rhetoric and texts on one clear learning path.",
+      lead: "Every teacher gets their own space and style on the same core system. We start with Mr. Ahmed Gamal — Arabic for the secondary stage — with four tracks: term and month for 2nd Baccalaureate, and term and month for 1st Secondary. Then Mr. Saleh Hussein's prep-stage space.",
       all: "Explore all teaching spaces",
       previewNote: "A real space inside the platform.",
       enter: "Explore the teaching space",
       teachers: [
+        {
+          slug: "ahmed-gamal",
+          subject: "Arabic",
+          name: "Mr. Ahmed Gamal",
+          focus: "Grammar · Rhetoric · Texts · Exam practice",
+          tagline:
+            "“Arabic isn't memorization — it's understanding, practice, and the mark.” Term and month tracks for 2nd Baccalaureate and 1st Secondary.",
+          stage: "Secondary stage",
+          coursesCount: 4,
+          motif: "manuscript",
+          accent: "#8C3F2B",
+          accentSoft: "#F7E9E3",
+        },
         {
           slug: "saleh-hussein",
           subject: "Arabic",
@@ -960,6 +993,8 @@ export const dict: Record<Lang, Dict> = {
           focus: "Grammar · Rhetoric · Texts",
           tagline:
             "The Joker of Arabic: explanations that land, and practice that reveals what to improve before the exam.",
+          stage: "Prep stage",
+          coursesCount: 3,
           motif: "ink",
           accent: "#047857",
           accentSoft: "#ecfdf5",

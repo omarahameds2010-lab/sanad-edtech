@@ -135,6 +135,8 @@ if ($LASTEXITCODE -ne 0) {
   throw "Paid demo seed failed. Restore the backup in backups/ if needed."
 }
 
+& (Join-Path $PSScriptRoot "seed-ahmed.ps1")
+
 # Verify the exact demo invariants. Keep this in sync with demo:doctor.
 $verifySql = @"
 SELECT
@@ -169,10 +171,10 @@ try {
 $line = (($raw | Out-String).Trim())
 $parts = @($line -split "\|")
 $expected = @(
-  "8",  # migrations
+  "9",  # migrations
   "1",  # tenant (sanad-demo preserved)
-  "2",  # users
-  "3",  # published courses
+  "3",  # users (Saleh, demo student, Ahmed)
+  "7",  # published courses (3 prep + 4 secondary)
   "1",  # enrollments
   "1",  # free enrollment
   "0",  # paid enrollment
@@ -210,7 +212,7 @@ if ($errors.Count -gt 0) {
 }
 
 Write-Host "[demo] Destructive reset complete. Demo state verified:" -ForegroundColor Green
-Write-Host "  3 published courses, 2 users, 1 free enrollment; paid course unenrolled;" -ForegroundColor Green
-Write-Host "  1 voucher, 0 orders/payments/redemptions; 8 migrations." -ForegroundColor Green
+Write-Host "  7 published courses, 3 users, 1 free enrollment; paid course unenrolled;" -ForegroundColor Green
+Write-Host "  1 voucher, 0 orders/payments/redemptions; 9 migrations." -ForegroundColor Green
 Write-Host "[demo] Sessions were invalidated; use the one-click demo login again." -ForegroundColor DarkGray
 exit 0

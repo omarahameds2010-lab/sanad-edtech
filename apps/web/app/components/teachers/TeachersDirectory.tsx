@@ -6,13 +6,13 @@ import { useLang } from "@/app/components/landing/i18n";
 import TeacherCard from "@/app/components/TeacherCard";
 import { countWord } from "@/app/lib/format";
 
-/* «منصات المعلمين» — the platform directory: one real teacher platform so
-   far, plus the “your platform next?” invitation. Bilingual (AR/EN). */
+/* «منصات المعلمين» — the platform directory: every real teacher space,
+   plus the “your platform next?” invitation. Bilingual (AR/EN). */
 
 export default function TeachersDirectory() {
   const { t, lang } = useLang();
   const page = t.teachersPage;
-  const teacher = t.teacherSpaces.teachers[0];
+  const teachers = t.teacherSpaces.teachers;
   const arrow = lang === "ar" ? "←" : "→";
 
   return (
@@ -22,18 +22,21 @@ export default function TeachersDirectory() {
       <p className="lp-lead">{page.lead}</p>
 
       <div className="tp-grid">
-        <TeacherCard
-          slug={teacher.slug}
-          subject={teacher.subject}
-          teacherName={teacher.name}
-          focusAreas={teacher.focus}
-          tagline={teacher.tagline}
-          stage={t.teacherSpace.stage}
-          openLabel={page.openEnrollment}
-          meta={countWord(3, lang, "course")}
-          enter={page.enter}
-          arrow={arrow}
-        />
+        {teachers.map((teacher) => (
+          <TeacherCard
+            key={teacher.slug}
+            slug={teacher.slug}
+            subject={teacher.subject}
+            teacherName={teacher.name}
+            focusAreas={teacher.focus}
+            tagline={teacher.tagline}
+            stage={teacher.stage}
+            openLabel={page.openEnrollment}
+            meta={countWord(teacher.coursesCount, lang, "course")}
+            enter={page.enter}
+            arrow={arrow}
+          />
+        ))}
 
         <Link href="/signup" className="ts-note-dashed">
           <span

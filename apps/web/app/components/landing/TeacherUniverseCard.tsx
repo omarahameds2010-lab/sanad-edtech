@@ -9,7 +9,7 @@ interface UniverseTeacher {
   name: string;
   focus: string;
   tagline: string;
-  motif: "orbit" | "grid" | "ink";
+  motif: "orbit" | "grid" | "ink" | "manuscript";
   accent: string;
   accentSoft: string;
 }
@@ -18,12 +18,14 @@ const glow: Record<string, string> = {
   orbit: "#22D3EE",
   grid: "#818CF8",
   ink: "#34D399",
+  manuscript: "#D9A066",
 };
 
 const avatarLetter: Record<string, string> = {
   orbit: "λ",
   grid: "π",
   ink: "ع",
+  manuscript: "أ",
 };
 
 export default function TeacherUniverseCard({

@@ -64,8 +64,7 @@ export default function TeacherSpaces() {
             aria-label={active.name}
             style={{
               marginTop: 20,
-              background:
-                "linear-gradient(160deg, rgba(20, 23, 28, 0.96) 0%, rgba(11, 13, 16, 0.98) 60%, rgba(4, 60, 46, 0.22) 130%)",
+              background: `linear-gradient(160deg, rgba(20, 23, 28, 0.96) 0%, rgba(11, 13, 16, 0.98) 60%, ${active.accent}22 130%)`,
               border: "1px solid rgba(255, 255, 255, 0.1)",
               borderRadius: 32,
               padding: "clamp(24px, 5vw, 56px)",
