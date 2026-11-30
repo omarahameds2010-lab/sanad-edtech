@@ -8,6 +8,7 @@ import { studentDict } from "./i18n";
 import {
   api,
   type AssignmentListItem,
+  type CourseProgressSummary,
   type AssignmentSubmissionSummary,
   type EnrollmentItem,
   type ExamListItem,
@@ -38,11 +39,11 @@ import {
   EmptyCourses,
   FeedbackCard,
   PassportCard,
-  ProgressOrbit,
   ResumeCard,
   SignalChart,
   StatStrip,
 } from "./components/command-center/widgets";
+import ProgressRing from "./components/command-center/ProgressRing";
 import SiteFooter from "@/app/components/landing/SiteFooter";
 
 interface DashData {
@@ -51,6 +52,7 @@ interface DashData {
   assignments: AssignmentListItem[];
   publicCourses: PublicCourseCard[];
   progressionByCourse: Record<string, ProgressionItem[]>;
+  progressByCourse: Record<string, CourseProgressSummary>;
   attemptsByExam: Record<string, StudentAttemptSummary[]>;
   submissionsByAssignment: Record<string, AssignmentSubmissionSummary[]>;
 }
@@ -86,6 +88,9 @@ export default function StudentDashboard() {
         const progSettled = await Promise.allSettled(
           enr.map((e) => api.getStudentProgression(token, e.course.id)),
         );
+        const progressSettled = await Promise.allSettled(
+          enr.map((e) => api.getCourseProgress(token, e.course.id)),
+        );
         const attemptsSettled = await Promise.allSettled(
           exm.map((e) => api.getMyAttempts(token, e.id)),
         );
@@ -99,6 +104,13 @@ export default function StudentDashboard() {
           const enrollment = enr[i];
           if (s.status === "fulfilled" && enrollment) {
             progressionByCourse[enrollment.course.id] = s.value.progression;
+          }
+        });
+        const progressByCourse: Record<string, CourseProgressSummary> = {};
+        progressSettled.forEach((s, i) => {
+          const enrollment = enr[i];
+          if (s.status === "fulfilled" && enrollment) {
+            progressByCourse[enrollment.course.id] = s.value;
           }
         });
         const attemptsByExam: Record<string, StudentAttemptSummary[]> = {};
@@ -125,6 +137,7 @@ export default function StudentDashboard() {
           assignments: asg,
           publicCourses: publics,
           progressionByCourse,
+          progressByCourse,
           attemptsByExam,
           submissionsByAssignment,
         });
@@ -147,6 +160,7 @@ export default function StudentDashboard() {
       assignments,
       publicCourses,
       progressionByCourse,
+      progressByCourse,
       attemptsByExam,
       submissionsByAssignment,
     } = data;
@@ -162,6 +176,43 @@ export default function StudentDashboard() {
       (sum, c) => sum + countOpenContent(c.items),
       0,
     );
+
+    // Server-derived lesson completion for `ProgressRing`; never infer
+    // completion from `lockStatus`, which only describes access.
+    const progressByCourseRows = courses.map((c) => {
+      const serverProgress = progressByCourse[c.courseId];
+      const total = Math.max(0, serverProgress?.totalLessons ?? c.items.length);
+      const completed = Math.max(
+        0,
+        Math.min(total, serverProgress?.completedLessons ?? 0),
+      );
+      const openNotCompletedRaw = c.items.filter(
+        (i) => i.lockStatus !== "LOCKED",
+      ).length;
+      const openNotCompleted = Math.max(
+        0,
+        Math.min(openNotCompletedRaw - completed, total - completed),
+      );
+      return {
+        total,
+        completed,
+        openNotCompleted,
+        locked: Math.max(0, total - completed - openNotCompleted),
+      };
+    });
+    const progressTotal = progressByCourseRows.reduce(
+      (sum, row) => sum + row.total,
+      0,
+    );
+    const progressCompleted = progressByCourseRows.reduce(
+      (sum, row) => sum + row.completed,
+      0,
+    );
+    const progressOpenNotCompleted = progressByCourseRows.reduce(
+      (sum, row) => sum + row.openNotCompleted,
+      0,
+    );
+
     const submissionsCount =
       Object.values(attemptsByExam).reduce((n, rows) => n + rows.length, 0) +
       Object.values(submissionsByAssignment).reduce(
@@ -265,6 +316,9 @@ export default function StudentDashboard() {
     return {
       overall,
       openContent,
+      progressTotal,
+      progressCompleted,
+      progressOpenNotCompleted,
       submissionsCount,
       dayBuckets,
       badges,
@@ -356,13 +410,13 @@ export default function StudentDashboard() {
 
         {hasCourses ? (
           <>
-            <section className="cc-card cc-orbit">
-              <h2 className="cc-card-title">{copy.dashboard.overallTitle}</h2>
-              <ProgressOrbit
-                percent={derived.overall}
-                note={copy.dashboard.orbitNote}
-              />
-            </section>
+            <ProgressRing
+              className="cc-card cc-orbit"
+              completed={derived.progressCompleted}
+              open={derived.progressOpenNotCompleted}
+              total={derived.progressTotal}
+              locale={lang}
+            />
 
             <section className="cc-card cc-stats">
               <StatStrip

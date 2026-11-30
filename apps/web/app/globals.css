@@ -682,6 +682,10 @@ a:hover {
   display: flex;
   flex-direction: column;
 }
+.cc-card.cc-orbit {
+  /* ProgressRing uses drop-shadow on the ring; don't clip it. */
+  overflow: visible;
+}
 .cc-orbit-wrap {
   position: relative;
   flex: 1;

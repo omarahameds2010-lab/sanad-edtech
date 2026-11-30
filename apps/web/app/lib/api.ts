@@ -832,6 +832,17 @@ export interface CourseProgression {
   progression: ProgressionItem[];
 }
 
+/** Server-derived lesson completion for one enrolled course. */
+export interface CourseProgressSummary {
+  courseId: string;
+  totalLessons: number;
+  completedLessons: number;
+  progressPercent: number;
+  totalWatchedSeconds: number;
+  completed: boolean;
+  lastActivityAt: string | null;
+}
+
 export interface TeacherStudent {
   id: string;
   name: string;
@@ -1480,6 +1491,12 @@ export const api = {
     apiFetch<CourseProgression>(`/api/v1/progression/courses/${courseId}`, {
       token,
     }),
+
+  getCourseProgress: (token: string, courseId: string) =>
+    apiFetch<CourseProgressSummary>(
+      `/api/v1/student/courses/${courseId}/progress`,
+      { token },
+    ),
 
   createExam: (token: string, lessonId: string, input: CreateExamInput) =>
     apiFetch<CreatedExam>(`/api/v1/exams/lessons/${lessonId}/exams`, {
