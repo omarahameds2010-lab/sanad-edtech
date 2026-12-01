@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { CoursesService } from "./courses.service";
 import { TeacherCoursesController } from "./courses.controller";
 import { PublicCoursesController } from "./courses.controller";
+import { PublicCatalogController } from "./public-catalog.controller";
 import { StudentCoursesController } from "./courses.controller";
 import { SectionsController } from "./courses.controller";
 import { TeacherLessonsController } from "./courses.controller";
@@ -40,6 +41,7 @@ import { ResourcesModule } from "./resources/resources.module";
   controllers: [
     TeacherCoursesController,
     PublicCoursesController,
+    PublicCatalogController,
     StudentCoursesController,
     SectionsController,
     TeacherLessonsController,

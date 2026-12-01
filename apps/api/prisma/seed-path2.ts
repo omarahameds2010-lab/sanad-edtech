@@ -161,6 +161,7 @@ async function main() {
         data: {
           title: def.title,
           grade: def.grade,
+          subject: "arabic",
           description: def.description,
           teacherId: teacher.id,
           status: "PUBLISHED",
@@ -174,6 +175,7 @@ async function main() {
         title: def.title,
         slug: def.slug,
         grade: def.grade,
+        subject: "arabic",
         description: def.description,
         language: "ar",
         price: "0",

@@ -6,11 +6,103 @@ import {
   ForbiddenException,
 } from "@nestjs/common";
 import { PrismaService } from "../tenants/prisma.service";
-import { runWithTenantId } from "../../common/prisma/tenant-context";
+import { applyTenantContext, runWithTenantId } from "../../common/prisma/tenant-context";
 import { CreateCourseRequest } from "./dto/create-course.dto";
 import { UpdateCourseRequest } from "./dto/create-course.dto";
 import { CourseStatus } from "@prisma/client";
 import { Prisma } from "@prisma/client";
+
+const CATALOG_CONTENT_TYPES = new Set(["VIDEO", "PDF", "RESOURCE", "LIVE"]);
+
+const CATALOG_SQL = `
+SELECT
+  c."id", c."title", c."slug", c."description", c."shortDescription", c."thumbnailUrl",
+  c."level", c."language", c."grade", c."subject", c."term",
+  c."price", c."currency", c."createdAt", c."status"::text AS status, c."visibility",
+  CASE WHEN u."id" IS NULL THEN NULL ELSE jsonb_build_object('id', u."id", 'name', u."name") END AS teacher,
+  COALESCE((
+    SELECT jsonb_agg(sec ORDER BY sec."orderIndex")
+    FROM (
+      SELECT
+        s."id", s."title", s."orderIndex",
+        COALESCE((
+          SELECT jsonb_agg(
+            jsonb_build_object(
+              'id', l."id",
+              'title', l."title",
+              'type', l."type"::text,
+              'duration', l."duration",
+              'orderIndex', l."orderIndex",
+              'lockStatus', l."lockStatus"::text,
+              'unlockType', l."unlockType"::text,
+              'isFree', l."isFree"
+            )
+            ORDER BY l."orderIndex"
+          )
+          FROM public."lessons" l
+          WHERE l."sectionId" = s."id"
+            AND l."tenantId" = c."tenantId"
+            AND l."status" = 'PUBLISHED'
+        ), '[]'::jsonb) AS lessons
+      FROM public."sections" s
+      WHERE s."courseId" = c."id" AND s."tenantId" = c."tenantId"
+    ) sec
+  ), '[]'::jsonb) AS sections
+FROM public."courses" c
+LEFT JOIN public."users" u ON u."id" = c."teacherId" AND u."tenantId" = c."tenantId"
+WHERE c."tenantId" = $1 AND c."status" = 'PUBLISHED' AND c."visibility" = 'PUBLIC'
+ORDER BY c."createdAt" DESC
+`;
+
+export interface CatalogLessonRow {
+  id: string;
+  title: string;
+  type: string;
+  duration: number | null;
+  orderIndex: number;
+  lockStatus: string;
+  unlockType: string;
+  isFree: boolean;
+}
+
+export interface CatalogSectionRow {
+  id: string;
+  title: string;
+  orderIndex: number;
+  lessons: CatalogLessonRow[];
+}
+
+export interface CatalogCourseRow {
+  id: string;
+  title: string;
+  slug: string;
+  description: string | null;
+  shortDescription: string | null;
+  thumbnailUrl: string | null;
+  level: string | null;
+  language: string;
+  grade: string | null;
+  subject: string | null;
+  term: string | null;
+  price: number | string;
+  currency: string;
+  createdAt: Date | string;
+  status: string;
+  visibility: string;
+  teacher: { id: string; name: string } | null;
+  sections: CatalogSectionRow[];
+}
+
+function facetCounts(values: Array<string | null | undefined>) {
+  const counts = new Map<string, number>();
+  for (const value of values) {
+    if (!value) continue;
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
+}
 
 const courseSelect = {
   id: true,
@@ -25,6 +117,8 @@ const courseSelect = {
   price: true,
   currency: true,
   grade: true,
+  subject: true,
+  term: true,
   status: true,
   publishedAt: true,
   createdAt: true,
@@ -81,6 +175,8 @@ const courseListSelect = {
   currency: true,
   status: true,
   grade: true,
+  subject: true,
+  term: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -97,6 +193,9 @@ const coursePublicSelect = {
   language: true,
   price: true,
   currency: true,
+  grade: true,
+  subject: true,
+  term: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -138,6 +237,8 @@ export class CoursesService {
         price: input.price ?? 0,
         currency: input.currency || "EGP",
         grade: input.grade ?? null,
+        subject: input.subject ?? null,
+        term: input.term ?? null,
         status: CourseStatus.DRAFT,
       },
     });
@@ -236,6 +337,8 @@ export class CoursesService {
         price: input.price,
         currency: input.currency,
         grade: input.grade,
+        subject: input.subject,
+        term: input.term,
       },
     });
 
@@ -406,10 +509,13 @@ export class CoursesService {
         visibility: true,
         level: true,
         language: true,
+        grade: true,
+        subject: true,
+        term: true,
         price: true,
         currency: true,
         teacher: {
-          select: { name: true },
+          select: { id: true, name: true },
         },
       },
     });
@@ -421,6 +527,114 @@ export class CoursesService {
     }
 
     return { courses, nextCursor };
+  }
+
+  /**
+   * Cross-tenant public catalog for /courses.
+   *
+   * The shared web app is a single origin that hosts many teacher spaces, so
+   * the host tenant's list is not the platform catalog. This method reads the
+   * active-tenant directory through the existing SECURITY DEFINER helper and
+   * re-enters each tenant's RLS scope before reading its PUBLIC + PUBLISHED
+   * courses. Only catalog fields are returned; sections are used to compute
+   * real counts and duration and are then dropped.
+   */
+  async getPublicCatalog() {
+    const tenantRows = await this.prisma.$queryRaw<
+      Array<{ tenant_id: string }>
+    >`SELECT tenant_id FROM app_list_active_tenant_ids()`;
+    const tenantIds = [
+      ...new Set(
+        tenantRows
+          .map((row) => row.tenant_id)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+
+    if (tenantIds.length === 0) {
+      return {
+        courses: [],
+        total: 0,
+        facets: {
+          subjects: [],
+          grades: [],
+          terms: [],
+          levels: [],
+          languages: [],
+          teachers: [],
+          prices: { free: 0, paid: 0 },
+        },
+      };
+    }
+
+    // Raw SQL inside the explicit transaction avoids re-entering the
+    // tenant-injection proxy. `set_config(..., true)` is transaction-local and
+    // applies to every raw RLS-checked subquery. Only public catalog columns
+    // are returned; nested lesson content is used only to compute counts.
+    const batches = await Promise.all(
+      tenantIds.map((tenantId) =>
+        this.prisma.$transaction(async (tx) => {
+          await applyTenantContext(tx, tenantId);
+          return (await tx.$queryRawUnsafe(CATALOG_SQL, tenantId)) as CatalogCourseRow[];
+        }),
+      ),
+    );
+
+    const courses = batches.flat().map((course) => {
+      const lessons = course.sections.flatMap((section) => section.lessons);
+      const contentLessons = lessons.filter((lesson) => CATALOG_CONTENT_TYPES.has(lesson.type));
+      const seconds = contentLessons.reduce((sum, lesson) => sum + (lesson.duration ?? 0), 0);
+      const createdAt = course.createdAt instanceof Date ? course.createdAt : new Date(course.createdAt);
+      return {
+        id: course.id,
+        title: course.title,
+        slug: course.slug,
+        shortDescription: course.shortDescription,
+        description: course.description,
+        status: course.status,
+        visibility: course.visibility,
+        thumbnailUrl: course.thumbnailUrl,
+        level: course.level,
+        language: course.language,
+        grade: course.grade,
+        subject: course.subject,
+        term: course.term,
+        price: course.price,
+        currency: course.currency,
+        teacher: course.teacher,
+        lessonsCount: contentLessons.length,
+        examsCount: lessons.filter((lesson) => lesson.type === "EXAM" || lesson.type === "QUIZ").length,
+        assignmentsCount: lessons.filter((lesson) => lesson.type === "ASSIGNMENT").length,
+        durationMin: seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : 0,
+        sections: course.sections,
+        createdAt,
+      };
+    });
+
+    courses.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id));
+
+    const teacherCounts = new Map<string, { id: string; name: string; count: number }>();
+    for (const course of courses) {
+      if (!course.teacher) continue;
+      const current = teacherCounts.get(course.teacher.id);
+      if (current) current.count += 1;
+      else teacherCounts.set(course.teacher.id, { id: course.teacher.id, name: course.teacher.name, count: 1 });
+    }
+
+    const free = courses.filter((course) => Number(course.price) <= 0).length;
+    return {
+      courses,
+      total: courses.length,
+      facets: {
+        subjects: facetCounts(courses.map((course) => course.subject)),
+        grades: facetCounts(courses.map((course) => course.grade)),
+        terms: facetCounts(courses.map((course) => course.term)),
+        levels: facetCounts(courses.map((course) => course.level)),
+        languages: facetCounts(courses.map((course) => course.language)),
+        teachers: [...teacherCounts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+        prices: { free, paid: courses.length - free },
+      },
+    };
   }
 
   async getCoursePreview(tenantId: string, slug: string) {
@@ -488,6 +702,36 @@ export class CoursesService {
    * additionally requires an ACTIVE enrollment and exposes lock states.
    */
   async getCourseStructureBySlug(tenantId: string, slug: string) {
+    // Reuse the explicit-RLS raw catalog read. This avoids nested tenant
+    // proxy transactions when a public course belongs to another active
+    // tenant on a shared domain.
+    const catalog = await this.getPublicCatalog();
+    const course = catalog.courses.find((item) => item.slug === slug);
+    if (!course) throw new NotFoundException("Course not found");
+    return {
+      course: {
+        id: course.id,
+        title: course.title,
+        slug: course.slug,
+        shortDescription: course.shortDescription,
+        description: course.description,
+        thumbnailUrl: course.thumbnailUrl,
+        visibility: course.visibility,
+        level: course.level,
+        language: course.language,
+        grade: course.grade,
+        subject: course.subject,
+        term: course.term,
+        price: course.price,
+        currency: course.currency,
+        status: course.status,
+        teacher: course.teacher ?? { name: "" },
+      },
+      sections: course.sections ?? [],
+    };
+  }
+
+  async getCourseStructureBySlugLegacy(tenantId: string, slug: string) {
     // Prefer the request tenant. For shared public landing domains, fall back
     // only to another ACTIVE tenant's PUBLIC + PUBLISHED course. The structure
     // is then read inside that course's own RLS tenant scope; no tenant-private
@@ -555,10 +799,13 @@ export class CoursesService {
         visibility: true,
         level: true,
         language: true,
+        grade: true,
+        subject: true,
+        term: true,
         price: true,
         currency: true,
         status: true,
-        teacher: { select: { name: true } },
+        teacher: { select: { id: true, name: true } },
       },
     });
     if (!course) {

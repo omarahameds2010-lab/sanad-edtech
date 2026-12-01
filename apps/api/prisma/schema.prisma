@@ -228,6 +228,8 @@ model Course {
   level            String?
   language         String       @default("ar")
   grade            String?
+  subject          String?
+  term             String?
   price            Decimal      @db.Decimal(10, 2)
   currency         String       @default("EGP")
   status           CourseStatus @default(DRAFT)
@@ -247,6 +249,8 @@ model Course {
   @@index([status])
   @@index([tenantId, status])
   @@index([tenantId, createdAt])
+  @@index([tenantId, subject])
+  @@index([tenantId, term])
   @@map("courses")
 }
 

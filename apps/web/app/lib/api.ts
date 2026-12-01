@@ -694,10 +694,13 @@ export interface CourseStructure {
     visibility: string;
     level: string | null;
     language: string;
+    grade?: string | null;
+    subject?: string | null;
+    term?: string | null;
     price: number | string;
     currency: string;
     status: string;
-    teacher: { name: string };
+    teacher: { id?: string; name: string };
   };
   sections: StructureSection[];
 }
@@ -960,6 +963,66 @@ export interface NextLessonRef {
   type: string;
 }
 
+export interface PublicCatalogTeacher {
+  id: string;
+  name: string;
+}
+
+export interface PublicCatalogCourse {
+  id: string;
+  title: string;
+  slug: string;
+  shortDescription: string | null;
+  thumbnailUrl: string | null;
+  level: string | null;
+  language: string;
+  grade: string | null;
+  subject: string | null;
+  term: string | null;
+  price: number | string;
+  currency: string;
+  teacher: PublicCatalogTeacher | null;
+  /** Published content lessons (VIDEO/PDF/RESOURCE/LIVE). */
+  lessonsCount: number;
+  /** Published EXAM/QUIZ lessons. */
+  examsCount: number;
+  /** Published ASSIGNMENT lessons. */
+  assignmentsCount: number;
+  /** Sum of published content duration, seconds → minutes, rounded. */
+  durationMin: number;
+  createdAt: string;
+  /** Optional full public structure; present on the cross-tenant catalog. */
+  description?: string | null;
+  status?: string;
+  visibility?: string;
+  sections?: StructureSection[];
+}
+
+export interface CatalogFacetValue {
+  value: string;
+  count: number;
+}
+
+export interface CatalogTeacherFacet extends PublicCatalogTeacher {
+  count: number;
+}
+
+export interface PublicCatalogFacets {
+  subjects: CatalogFacetValue[];
+  grades: CatalogFacetValue[];
+  terms: CatalogFacetValue[];
+  levels: CatalogFacetValue[];
+  languages: CatalogFacetValue[];
+  teachers: CatalogTeacherFacet[];
+  prices: { free: number; paid: number };
+}
+
+export interface PublicCatalog {
+  courses: PublicCatalogCourse[];
+  facets: PublicCatalogFacets;
+  total: number;
+}
+
 export interface PublicCourseCard {
   id: string;
   title: string;
@@ -969,9 +1032,12 @@ export interface PublicCourseCard {
   visibility: string;
   level: string | null;
   language: string;
+  grade?: string | null;
+  subject?: string | null;
+  term?: string | null;
   price: number | string;
   currency: string;
-  teacher: { name: string };
+  teacher: { id?: string; name: string };
 }
 
 export interface LessonVideo {
@@ -1354,6 +1420,9 @@ export const api = {
 
   getCourseStructureBySlug: (slug: string) =>
     apiFetch<CourseStructure>(`/api/v1/public/courses/${slug}/structure`),
+
+  /** Cross-tenant public catalog for /courses. */
+  getPublicCatalog: () => apiFetch<PublicCatalog>(`/api/v1/public/catalog`),
 
   listPublicCourses: (search?: string) =>
     apiFetch<PublicCourseCard[]>(

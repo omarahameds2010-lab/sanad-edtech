@@ -77,6 +77,25 @@ export class CreateCourseRequest {
   @IsString()
   @MaxLength(30)
   grade?: string | null;
+
+  @ApiPropertyOptional({
+    example: "arabic",
+    description:
+      "Public subject key (arabic | mathematics | science | physics | chemistry | biology | english | computer-science)",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  subject?: string | null;
+
+  @ApiPropertyOptional({
+    example: "term-1",
+    description: "Optional academic term key (term-1 | term-2 | month)",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  term?: string | null;
 }
 
 export class UpdateCourseRequest {
@@ -151,4 +170,23 @@ export class UpdateCourseRequest {
   @IsString()
   @MaxLength(30)
   grade?: string | null;
+
+  @ApiPropertyOptional({
+    example: "arabic",
+    description:
+      "Public subject key (arabic | mathematics | science | physics | chemistry | biology | english | computer-science)",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  subject?: string | null;
+
+  @ApiPropertyOptional({
+    example: "term-1",
+    description: "Optional academic term key (term-1 | term-2 | month)",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  term?: string | null;
 }
