@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/app/components/landing/i18n";
@@ -50,6 +50,7 @@ export default function SignupPage() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [role, setRole] = useState<"STUDENT" | "TEACHER">("STUDENT");
+  const [tenantSlug, setTenantSlug] = useState<string | undefined>();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -57,6 +58,25 @@ export default function SignupPage() {
   const [pending, setPending] = useState(false);
   const [welcome, setWelcome] = useState<LoginResult["user"] | null>(null);
   const [par, setPar] = useState({ x: 0, y: 0 });
+
+  // A teacher page links here with ?tenant=ahmed-gamal. The hint only chooses
+  // the public space; the API still resolves (and validates) the slug.
+  useEffect(() => {
+    const slug = new URLSearchParams(window.location.search)
+      .get("tenant")
+      ?.trim();
+    if (!slug) return;
+    setTenantSlug(slug);
+    setRole("STUDENT");
+  }, []);
+
+  const spaceTeacher = tenantSlug
+    ? t.teacherSpaces.teachers.find(
+        (teacher) =>
+          teacher.slug === tenantSlug ||
+          (tenantSlug === "sanad-demo" && teacher.slug === "saleh-hussein"),
+      )
+    : undefined;
 
   function handleBrandMove(e: React.MouseEvent<HTMLElement>) {
     if (
@@ -99,6 +119,7 @@ export default function SignupPage() {
         phone: phone.trim(),
         password,
         role,
+        ...(tenantSlug ? { tenantSlug } : {}),
       });
       applySession(result);
       setWelcome(result.user);
@@ -270,58 +291,84 @@ export default function SignupPage() {
                   pointerEvents: step === 0 ? "auto" : "none",
                 }}
               >
-                <div
-                  role="group"
-                  aria-label={S.role}
-                  style={{
-                    position: "relative",
-                    display: "flex",
-                    gap: 0,
-                    padding: 4,
-                    marginBottom: 16,
-                    borderRadius: 999,
-                    border: "1px solid var(--paper-200)",
-                    background: "rgba(250, 247, 242, 0.55)",
-                  }}
-                >
-                  {/* sliding glass indicator */}
-                  <span
-                    aria-hidden
+                {tenantSlug ? (
+                  <div
                     style={{
-                      position: "absolute",
-                      top: 4,
-                      bottom: 4,
-                      insetInlineStart: isTeacher ? "calc(50% + 0px)" : "4px",
-                      width: "calc(50% - 4px)",
-                      borderRadius: 999,
-                      background: isTeacher ? "#4F46E5" : "var(--tenant-accent)",
-                      transition: "inset-inline-start 300ms cubic-bezier(.34, 1.2, .64, 1), background 300ms ease",
+                      display: "flex",
+                      flexWrap: "wrap",
+                      alignItems: "baseline",
+                      gap: 6,
+                      padding: "12px 14px",
+                      marginBottom: 16,
+                      borderRadius: 14,
+                      border: "1px solid var(--paper-200)",
+                      background: "rgba(250, 247, 242, 0.55)",
+                      fontSize: 14,
+                      color: "var(--ink-700)",
                     }}
-                  />
-                  {(["STUDENT", "TEACHER"] as const).map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => setRole(r)}
-                      aria-pressed={role === r}
+                  >
+                    <span>{S.joiningSpace}</span>
+                    <strong>{spaceTeacher?.name ?? tenantSlug}</strong>
+                  </div>
+                ) : (
+                  <div
+                    role="group"
+                    aria-label={S.role}
+                    style={{
+                      position: "relative",
+                      display: "flex",
+                      gap: 0,
+                      padding: 4,
+                      marginBottom: 16,
+                      borderRadius: 999,
+                      border: "1px solid var(--paper-200)",
+                      background: "rgba(250, 247, 242, 0.55)",
+                    }}
+                  >
+                    {/* sliding glass indicator */}
+                    <span
+                      aria-hidden
                       style={{
-                        flex: 1,
-                        position: "relative",
-                        zIndex: 1,
-                        padding: "10px",
+                        position: "absolute",
+                        top: 4,
+                        bottom: 4,
+                        insetInlineStart: isTeacher
+                          ? "calc(50% + 0px)"
+                          : "4px",
+                        width: "calc(50% - 4px)",
                         borderRadius: 999,
-                        border: "none",
-                        background: "transparent",
-                        fontWeight: 800,
-                        cursor: "pointer",
-                        color: role === r ? "#ffffff" : "var(--ink-700)",
-                        transition: "color 250ms ease",
+                        background: isTeacher
+                          ? "#4F46E5"
+                          : "var(--tenant-accent)",
+                        transition:
+                          "inset-inline-start 300ms cubic-bezier(.34, 1.2, .64, 1), background 300ms ease",
                       }}
-                    >
-                      {r === "STUDENT" ? S.roleStudent : S.roleTeacher}
-                    </button>
-                  ))}
-                </div>
+                    />
+                    {(["STUDENT", "TEACHER"] as const).map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => setRole(r)}
+                        aria-pressed={role === r}
+                        style={{
+                          flex: 1,
+                          position: "relative",
+                          zIndex: 1,
+                          padding: "10px",
+                          borderRadius: 999,
+                          border: "none",
+                          background: "transparent",
+                          fontWeight: 800,
+                          cursor: "pointer",
+                          color: role === r ? "#ffffff" : "var(--ink-700)",
+                          transition: "color 250ms ease",
+                        }}
+                      >
+                        {r === "STUDENT" ? S.roleStudent : S.roleTeacher}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 <div className="lp-float" style={{ marginBottom: 16 }}>
                   <input

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/app/lib/auth";
@@ -41,19 +41,22 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [welcome, setWelcome] = useState<LoginResult["user"] | null>(null);
+  const [tenantSlug, setTenantSlug] = useState<string | undefined>();
   const L = t.login;
   const D = t.demo;
+
+  useEffect(() => {
+    setTenantSlug(
+      new URLSearchParams(window.location.search).get("tenant")?.trim() ||
+        undefined,
+    );
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setPending(true);
     try {
-      const tenantSlug =
-        typeof window !== "undefined"
-          ? (new URLSearchParams(window.location.search).get("tenant") ??
-            undefined)
-          : undefined;
       const result = await login(phone.trim(), password, { tenantSlug });
       // Show the receipt in place of the form; it continues to the dashboard
       // on its own (or immediately via the primary button).
@@ -259,7 +262,14 @@ export default function LoginPage() {
 
           <p style={{ marginTop: 20, fontSize: 13, color: "var(--text-muted)", textAlign: "center", lineHeight: 1.8 }}>
             {L.signupPrompt}{" "}
-            <Link href="/signup" style={{ fontWeight: 700 }}>
+            <Link
+              href={
+                tenantSlug
+                  ? `/signup?tenant=${encodeURIComponent(tenantSlug)}`
+                  : "/signup"
+              }
+              style={{ fontWeight: 700 }}
+            >
               {L.signupLink}
             </Link>
             <br />

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LanguageSwitcher, useLang } from "./i18n";
 import Logo from "./Logo";
@@ -11,6 +12,7 @@ import LogoutDialog from "@/app/components/LogoutDialog";
 export default function SiteHeader() {
   const { t } = useLang();
   const { token, role } = useAuth();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -23,6 +25,21 @@ export default function SiteHeader() {
   }, []);
 
   const signedIn = Boolean(token);
+  // Keep the header's auth actions inside the teacher space the visitor is
+  // browsing. The API still resolves the public slug server-side.
+  const tenantHint =
+    pathname === "/teachers/ahmed-gamal"
+      ? "ahmed-gamal"
+      : pathname === "/teachers/saleh-hussein"
+        ? "sanad-demo"
+        : null;
+  const signupHref = tenantHint
+    ? `/signup?tenant=${encodeURIComponent(tenantHint)}`
+    : "/signup";
+  const loginHref =
+    pathname === "/teachers/ahmed-gamal"
+      ? "/login?tenant=ahmed-gamal"
+      : "/login";
   const links = [
     { href: "/demo", label: t.header.demo },
     { href: "/courses", label: t.header.courses },
@@ -116,7 +133,7 @@ export default function SiteHeader() {
             ) : (
               <>
                 <Link
-                  href="/signup"
+                  href={signupHref}
                   onClick={() => setOpen(false)}
                   className="lp-btn lp-btn-ghost"
                   style={{ padding: "8px 20px", fontSize: 14 }}
@@ -124,7 +141,7 @@ export default function SiteHeader() {
                   {t.header.signup}
                 </Link>
                 <Link
-                  href="/login"
+                  href={loginHref}
                   onClick={() => setOpen(false)}
                   className="lp-btn lp-btn-primary"
                   style={{ padding: "8px 20px", fontSize: 14 }}

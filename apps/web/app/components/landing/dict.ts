@@ -207,6 +207,7 @@ export interface Dict {
     role: string;
     roleStudent: string;
     roleTeacher: string;
+    joiningSpace: string;
     next: string;
     back: string;
     phone: string;
@@ -258,7 +259,13 @@ export interface Dict {
       title: string;
       body: string;
     }[];
-    final: { title: string; body: string; login: string; browse: string };
+    final: {
+      title: string;
+      body: string;
+      login: string;
+      signup: string;
+      browse: string;
+    };
     footerNote: string;
     mobileCta: string;
     mobileCtaHref?: string;
@@ -759,6 +766,7 @@ export const dict: Record<Lang, Dict> = {
       role: "أنا",
       roleStudent: "طالب",
       roleTeacher: "مدرس",
+      joiningSpace: "أنت بتسجل في مساحة",
       next: "المتابعة",
       back: "رجوع",
       phone: "رقم الموبايل",
@@ -849,6 +857,7 @@ export const dict: Record<Lang, Dict> = {
         title: "جاهز تبدأ رحلتك؟",
         body: "سجّل دخولك وادخل كورس الأول الإعدادي — والمسار هيوديك خطوة بخطوة.",
         login: "تسجيل الدخول",
+        signup: "تسجيل طالب جديد",
         browse: "تصفح الكورسات",
       },
       footerNote: "الأستاذ صالح حسين · منصة تعليمية على سند",
@@ -1358,6 +1367,7 @@ export const dict: Record<Lang, Dict> = {
       role: "I am a",
       roleStudent: "Student",
       roleTeacher: "Teacher",
+      joiningSpace: "You're joining",
       next: "Continue",
       back: "Back",
       phone: "Phone number",
@@ -1451,6 +1461,7 @@ export const dict: Record<Lang, Dict> = {
         title: "Ready to start your journey?",
         body: "Log in and start the first-prep course — the path takes you step by step.",
         login: "Log in",
+        signup: "Create a student account",
         browse: "Browse courses",
       },
       footerNote: "Mr. Saleh Hussein · a teaching platform on Sanad",

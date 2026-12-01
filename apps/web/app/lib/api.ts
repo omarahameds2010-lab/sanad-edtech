@@ -349,6 +349,8 @@ export interface RegisterInput {
   password: string;
   role?: "STUDENT" | "TEACHER";
   grade?: string;
+  /** Public teacher-space slug (e.g. ahmed-gamal) on a shared domain. */
+  tenantSlug?: string;
 }
 
 /** "/teacher" for teachers, "/student" for everyone else. */

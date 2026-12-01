@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import * as argon2 from "argon2";
 import { AuthService } from "./auth.service";
+import { getTenantId } from "../../common/prisma/tenant-context";
 
 /**
  * Tests are behavioural: they drive the service through a stateful in-memory
@@ -95,8 +96,14 @@ function createFakePrisma() {
   };
 
   const prisma: any = {
-    // Prisma raw-tag helper used by the security-definer refresh-tenant lookup.
-    $queryRaw: jest.fn(async () => [{ tenant_id: "t1" }]),
+    // Prisma raw-tag helper used by the security-definer tenant lookups.
+    $queryRaw: jest.fn(async (strings: any, ...values: any[]) => {
+      const sql = Array.isArray(strings) ? strings.join("?") : String(strings);
+      if (sql.includes("app_resolve_tenant_by_slug")) {
+        return values[0] === "ahmed-gamal" ? [{ id: "t2" }] : [];
+      }
+      return [{ tenant_id: "t1" }];
+    }),
     session: {
       ...sessionStore,
       findMany: jest.fn(async ({ where, orderBy }: any = {}) => {
@@ -185,6 +192,59 @@ describe("AuthService", () => {
       );
       expect(result.tokens.accessToken).toBe("access-token");
       expect(result.user.id).toBe("u1");
+    });
+
+    it("registers a student into the requested teacher-space tenant", async () => {
+      let observedTenantId: string | undefined;
+      usersService.create.mockImplementation(async () => {
+        observedTenantId = getTenantId();
+        return {
+          id: "u2",
+          tenantId: "t2",
+          role: "STUDENT",
+          name: "طالب أحمد",
+        };
+      });
+
+      const result = await service.register("t1", {
+        name: "طالب أحمد",
+        phone: "01012345678",
+        password: "password123",
+        tenantSlug: "ahmed-gamal",
+      });
+
+      expect(usersService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: "t2", role: "STUDENT" }),
+      );
+      // The INSERT must run inside the selected tenant's RLS scope, not the
+      // shared Host tenant that opened the request.
+      expect(observedTenantId).toBe("t2");
+      expect(result.user.id).toBe("u2");
+    });
+
+    it("rejects an unknown tenant slug before creating a user", async () => {
+      await expect(
+        service.register("t1", {
+          name: "x",
+          phone: "01012345678",
+          password: "password123",
+          tenantSlug: "missing-space",
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(usersService.create).not.toHaveBeenCalled();
+    });
+
+    it("does not let a teacher self-register into another teacher's space", async () => {
+      await expect(
+        service.register("t1", {
+          name: "x",
+          phone: "01012345678",
+          password: "password123",
+          role: "TEACHER",
+          tenantSlug: "ahmed-gamal",
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(usersService.create).not.toHaveBeenCalled();
     });
 
     it("rejects privileged roles", async () => {

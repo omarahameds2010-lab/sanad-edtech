@@ -27,6 +27,19 @@ export class RegisterDto {
   @IsIn(["STUDENT", "TEACHER"])
   role?: "STUDENT" | "TEACHER";
 
+  /**
+   * Public teacher-space slug for shared domains. The API resolves it through
+   * `app_resolve_tenant_by_slug()` and only honours it for student accounts;
+   * the body can never select an arbitrary tenant id.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+    message: "tenantSlug must be a lowercase slug",
+  })
+  tenantSlug?: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(50)

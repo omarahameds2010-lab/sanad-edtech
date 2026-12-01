@@ -147,9 +147,12 @@ export class AuthService {
   }
 
   /**
-   * Public self-registration. Tenant always comes from the Host header
-   * (middleware) â€” never from the client body. Only STUDENT/TEACHER
-   * self-register; privileged roles are created out-of-band.
+   * Public self-registration.
+   *
+   * The request Host is still the default tenant. A shared login domain can
+   * also carry an explicit public teacher-space slug (`?tenant=ahmed-gamal`);
+   * that slug is resolved through the SECURITY DEFINER helper and may only
+   * enrol STUDENT accounts, never an arbitrary tenantId from the body.
    */
   async register(
     tenantId: string,
@@ -159,6 +162,7 @@ export class AuthService {
       password: string;
       role?: string;
       grade?: string;
+      tenantSlug?: string;
       deviceFingerprint?: string;
     },
   ) {
@@ -169,14 +173,35 @@ export class AuthService {
       );
     }
 
-    const user = await this.usersService.create({
-      tenantId,
-      role,
-      name: dto.name.trim(),
-      phone: dto.phone,
-      password: dto.password,
-      grade: dto.grade,
-    });
+    let targetTenantId = tenantId;
+    if (dto.tenantSlug) {
+      if (role !== "STUDENT") {
+        throw new BadRequestException(
+          "tenantSlug is only supported for student registration",
+        );
+      }
+
+      const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM app_resolve_tenant_by_slug(${dto.tenantSlug})
+      `;
+      if (!rows[0]?.id) {
+        throw new BadRequestException("TENANT_NOT_FOUND");
+      }
+      targetTenantId = rows[0].id;
+    }
+
+    // The middleware opened the request in the Host tenant. Re-enter the
+    // selected tenant before the INSERT so RLS writes the correct tenantId.
+    const user = await runWithTenantId(targetTenantId, () =>
+      this.usersService.create({
+        tenantId: targetTenantId,
+        role,
+        name: dto.name.trim(),
+        phone: dto.phone,
+        password: dto.password,
+        grade: dto.grade,
+      }),
+    );
 
     return this.login(user, dto.deviceFingerprint);
   }

@@ -124,6 +124,9 @@ export default function TeacherSpaceContent({
   // the API which teacher space to verify credentials against; account
   // verification still decides the actual tenant.
   const loginHref = isAhmed ? "/login?tenant=ahmed-gamal" : "/login";
+  const signupHref = isAhmed
+    ? "/signup?tenant=ahmed-gamal"
+    : "/signup?tenant=sanad-demo";
 
   return (
     <main className={`ts-page${isAhmed ? ` ${styles.ahmed}` : ""}`}>
@@ -367,6 +370,9 @@ export default function TeacherSpaceContent({
                 {space.final.login}
               </Link>
             </Magnetic>
+            <Link href={signupHref} className="ts-btn ts-btn-secondary">
+              {space.final.signup}
+            </Link>
             <Link href="/courses" className="ts-btn ts-btn-secondary">
               {space.final.browse}
             </Link>
