@@ -32,7 +32,7 @@ export const AHMED_SPACE: Record<Lang, TeacherSpaceCopy> = {
     ctaPrimary: "استكشف المسارات",
     ctaSecondary: "تسجيل الدخول",
     ctaPrimaryHref: "#courses",
-    ctaSecondaryHref: "/login",
+    ctaSecondaryHref: "/login?tenant=ahmed-gamal",
     coursesSection: {
       eyebrow: "مسارات المستر أحمد جمال",
       title: "ترم كامل أو شهر مكثف — اختار اللي يناسبك.",
@@ -101,7 +101,7 @@ export const AHMED_SPACE: Record<Lang, TeacherSpaceCopy> = {
     ctaPrimary: "Explore the tracks",
     ctaSecondary: "Log in",
     ctaPrimaryHref: "#courses",
-    ctaSecondaryHref: "/login",
+    ctaSecondaryHref: "/login?tenant=ahmed-gamal",
     coursesSection: {
       eyebrow: "Mr. Ahmed Gamal's tracks",
       title: "A full term or an intensive month — pick your pace.",
