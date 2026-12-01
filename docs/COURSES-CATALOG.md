@@ -18,7 +18,7 @@ Public read model (`apps/api/src/modules/courses/public-catalog.controller.ts` +
 - `GET /api/v1/public/catalog`
 - Cross-**tenant**, read-only, returns only `PUBLIC + PUBLISHED` courses from `ACTIVE`/`GRACE_PERIOD` tenants.
 - Safe fields only: `id,title,slug,shortDescription,description,thumbnailUrl,visibility,level,language,grade,subject,term,price,currency,status,createdAt,teacher{id,name}`.
-- Real aggregates from published lessons: `lessonsCount`, `examsCount`, `assignmentsCount`, `durationMin`, `sections` (public structure; **not** lesson body, video URLs, answers, or server-withheld content).
+- Real aggregates from published lessons: `lessonsCount`, `examsCount`, `durationMin`, `sections` (public structure; **not** lesson body, video URLs, answers, or server-withheld content).
 - `total` + server-computed `facets`: `subjects,grades,terms,levels,languages,teachers,prices`. Because the current catalog response is complete (not paginated), counts are accurate; a future paginated API must compute facets server-side.
 - Existing `GET /api/v1/public/courses` (host tenant) is unchanged; existing `GET /api/v1/public/courses/:slug/structure` remains and now also returns `subject/grade/term`. `getCourseStructureBySlug` reuses the explicit-RLS raw read so shared-domain Ahmed/Salih links work; `getCourseStructureForStudent` is unchanged and still requires `ACTIVE` enrollment.
 
@@ -47,8 +47,8 @@ Enroll/paid CTA still uses the **existing** `POST /api/v1/enrollments/courses/:c
 | Language | `language` | chip/filter only when useful; raw value fallback |
 | Lessons | `lessonsCount` | hidden when 0 |
 | Duration | `durationMin` | hidden when 0; uses real `Lesson.duration` seconds summed and rounded to minutes |
-| Exams | `examsCount` | no exam count shown; SANAD rule strip requires **both** `assignmentsCount>0 && examsCount>0` for non-enrolled illustration |
-| Assignments | `assignmentsCount` | no assignment count shown; no rule claim without it |
+| Exams | `examsCount` | no exam count shown; SANAD rule strip shown only when published exams exist; no hidden per-step claim |
+| Assignments | `CourseStructure` `ASSIGNMENT` lessons / SANAD progression | no assignment count shown; no fake per-step wiring |
 | Price/Free | `price`, `currency`; free = numeric price ≤ 0 | uses `Intl`/repo `priceLabel`; paid filter hidden unless both free and paid exist |
 | Enrollment | `getMyEnrollments` `ACTIVE` | guest mode; no personal data in public payload |
 | Progress / next state | `getCourseProgress.progressPercent/completed` + `getStudentProgression` `isUnlocked/isAvailable/isLocked` | no ring/next lesson without authenticated data; next = first server-open item, otherwise locked |
@@ -107,7 +107,7 @@ Functional only: ≤3px hover, pressed, focus-visible, simple fade/slide drawer,
 - **Teacher authoring:** wire `subject`, `term`, `grade`, `level`, `language` into teacher create/edit UI; validate registry keys; optional `avatarUrl` (not added to `users`; generated initials used). DB DTO already accepts `subject/term`.
 - **Taxonomy quality:** canonical grade keys + `stage`; canonical `term-1/term-2`; populate `term`, `level`, `language`, `subject` for every published course; no title inference. `science`, `biology`, etc. have no data yet.
 - **`nextLessonState` aggregate:** optional precomputed per-user next state; currently separate progression request + first server-open item.
-- **Assignment/exam step metadata:** explicit `examAtEveryStep`/per-step linkage; currently `assignmentsCount` + `examsCount`, not a guarantee of every-step wiring. Current SANAD rule copy remains; strip gated on both counts.
+- **Assignment/exam step metadata:** explicit `examAtEveryStep`/per-step linkage; currently the static rule is only gated on `examsCount>0`, not a guarantee of every-step wiring. Current SANAD rule copy remains.
 - **Search semantics:** accent-folding, teacher id/subject server search if moved server-side; current pure `.toLocaleLowerCase` contains on a complete list.
 - **Accessibility/perf measurement:** real WCAG 2.2 AA audit + keyboard SR matrix + 360/768/1024/1440 RTL/LTR screenshot matrix + Core Web Vitals. Build/tests pass; **CWV and full device matrix are NOT measured**. Production hydration re-test after final build; guest `401 /api/auth/refresh` is normal and already caught.
 - **Unrelated observation only:** landing-page `#subjects` CTA appears clipped behind cards; not fixed (out of scope).

@@ -116,7 +116,6 @@ export function QuickViewDrawer({ slug }: { slug: string }) {
   const subject = subjectMeta(course?.subject ?? null);
   const subjectName = subjectLabel(course?.subject ?? null, lang);
   const lessons = data?.sections.flatMap((s) => s.lessons) ?? [];
-  const hasAssignment = lessons.some((l) => l.type === "ASSIGNMENT");
   const hasExam = lessons.some((l) => l.type === "EXAM" || l.type === "QUIZ");
   const titleId = `cat-drawer-title-${slug}`;
 
@@ -155,7 +154,7 @@ export function QuickViewDrawer({ slug }: { slug: string }) {
               <div><dt>{copy.lessonsCount}</dt><dd>{lessons.length.toLocaleString(lang === "ar" ? "ar-EG" : "en")}</dd></div>
             </dl>
 
-            {hasAssignment && hasExam ? <ol className="cat-rule-steps"><li>{copy.ruleAssignment} → {copy.ruleExam}</li><li>{copy.ruleExam} → {copy.ruleNext}</li></ol> : null}
+            {hasExam ? <ol className="cat-rule-steps"><li>{copy.ruleAssignment} → {copy.ruleExam}</li><li>{copy.ruleExam} → {copy.ruleNext}</li></ol> : null}
 
             <section className="cat-outline" aria-labelledby={`${titleId}-outline`}>
               <h3 id={`${titleId}-outline`}>{copy.lessonOutline}</h3>

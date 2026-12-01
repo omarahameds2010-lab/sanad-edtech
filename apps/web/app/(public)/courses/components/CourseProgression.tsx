@@ -11,11 +11,9 @@ export interface CardProgress {
 
 export function CourseProgression({
   examsCount,
-  assignmentsCount = 0,
   enrolled,
 }: {
   examsCount: number;
-  assignmentsCount?: number;
   enrolled?: CardProgress | null;
 }) {
   const { lang } = useLang();
@@ -39,8 +37,8 @@ export function CourseProgression({
   }
 
   // Static, labeled illustration of the real rule; shown only when the course
-  // actually has published assignment + exam lessons. Nothing is claimed per-student.
-  if (assignmentsCount <= 0 || examsCount <= 0) {
+  // actually has published exams. Nothing is claimed per-student.
+  if (examsCount <= 0) {
     return (
       <div className="cat-progression cat-progression-empty" aria-label={copy.progressionLabel}>
         <span>{copy.noExams}</span>

@@ -604,7 +604,6 @@ export class CoursesService {
         teacher: course.teacher,
         lessonsCount: contentLessons.length,
         examsCount: lessons.filter((lesson) => lesson.type === "EXAM" || lesson.type === "QUIZ").length,
-        assignmentsCount: lessons.filter((lesson) => lesson.type === "ASSIGNMENT").length,
         durationMin: seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : 0,
         sections: course.sections,
         createdAt,

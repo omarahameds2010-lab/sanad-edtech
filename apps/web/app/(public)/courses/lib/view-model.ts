@@ -20,7 +20,6 @@ export interface CourseCardViewModel {
   priceLabel: string | null;
   lessonsCount: number;
   examsCount: number;
-  assignmentsCount: number;
   durationMin: number;
   durationLabel: string | null;
   href: string;
@@ -57,7 +56,6 @@ export function toCourseCardViewModel(
     priceLabel: isFree ? null : priceLabel(course.price, course.currency, lang),
     lessonsCount: course.lessonsCount,
     examsCount: course.examsCount,
-    assignmentsCount: course.assignmentsCount ?? 0,
     durationMin,
     durationLabel: durationMin > 0 ? durationLabel(durationMin * 60, lang) : null,
     href: `/courses/${course.slug}`,

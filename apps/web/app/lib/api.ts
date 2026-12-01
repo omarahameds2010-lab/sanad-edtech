@@ -986,8 +986,6 @@ export interface PublicCatalogCourse {
   lessonsCount: number;
   /** Published EXAM/QUIZ lessons. */
   examsCount: number;
-  /** Published ASSIGNMENT lessons. */
-  assignmentsCount: number;
   /** Sum of published content duration, seconds → minutes, rounded. */
   durationMin: number;
   createdAt: string;

@@ -62,7 +62,7 @@ export function CourseCard({
           </p>
         ) : null}
         {meta.length > 0 ? <p className="cat-card-meta">{meta.join(" · ")}</p> : null}
-        <CourseProgression examsCount={vm.examsCount} assignmentsCount={vm.assignmentsCount} enrolled={enrolled} />
+        <CourseProgression examsCount={vm.examsCount} enrolled={enrolled} />
         <div className="cat-card-foot">
           <span className="cat-price">
             {enrolled ? <span className="cat-enrolled-label">{copy.enrolled}</span> : vm.isFree ? copy.free : vm.priceLabel}
