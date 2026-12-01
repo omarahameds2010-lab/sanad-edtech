@@ -871,7 +871,7 @@ export const dict: Record<Lang, Dict> = {
         signup: "تسجيل طالب جديد",
         browse: "تصفح الكورسات",
       },
-      footerNote: "الأستاذ صالح حسين · منصة تعليمية على سند",
+      footerNote: "الأستاذ صالح حسين · مساحة تعليمية على سند",
       mobileCta: "تسجيل الدخول",
     },
     catalog: {

@@ -8,6 +8,8 @@ import {
   Reveal,
 } from "../../components/landing/interactive";
 import { useLang } from "../../components/landing/i18n";
+import { useAuth } from "@/app/lib/auth";
+import { landingForRole } from "@/app/lib/api";
 import {
   EditorialCourseCard,
   EditorialCourseCardSkeleton,
@@ -74,6 +76,9 @@ export default function TeacherSpaceContent({
   teacherSlug?: string;
 }) {
   const { t, lang } = useLang();
+  const { token, role } = useAuth();
+  const signedIn = Boolean(token);
+  const dashboardHref = landingForRole(role);
   const isAhmed = teacherSlug === "ahmed-gamal";
   const teacher =
     t.teacherSpaces.teachers.find((x) => x.slug === teacherSlug) ??
@@ -127,6 +132,11 @@ export default function TeacherSpaceContent({
   const signupHref = isAhmed
     ? "/signup?tenant=ahmed-gamal"
     : "/signup?tenant=sanad-demo";
+  const isLoginHref = (href?: string) => Boolean(href?.startsWith("/login"));
+  const heroSecondaryHref = space.ctaSecondaryHref ?? "#courses";
+  const heroSecondaryIsLogin = isLoginHref(heroSecondaryHref) || heroSecondaryHref === loginHref;
+  const mobileHref = space.mobileCtaHref ?? loginHref;
+  const mobileIsLogin = isLoginHref(mobileHref) || mobileHref === loginHref;
 
   return (
     <main className={`ts-page${isAhmed ? ` ${styles.ahmed}` : ""}`}>
@@ -249,10 +259,16 @@ export default function TeacherSpaceContent({
               </Link>
             </Magnetic>
             <a
-              href={space.ctaSecondaryHref ?? "#courses"}
+              href={
+                signedIn && heroSecondaryIsLogin
+                  ? dashboardHref
+                  : heroSecondaryHref
+              }
               className="ts-btn ts-btn-secondary"
             >
-              {space.ctaSecondary}
+              {signedIn && heroSecondaryIsLogin
+                ? t.header.dashboard
+                : space.ctaSecondary}
             </a>
           </div>
         </section>
@@ -366,13 +382,21 @@ export default function TeacherSpaceContent({
           <p>{space.final.body}</p>
           <div className="ts-final-ctas">
             <Magnetic maxPx={2}>
-              <Link href={loginHref} className="ts-btn ts-btn-primary">
-                {space.final.login}
-              </Link>
+              {signedIn ? (
+                <Link href={dashboardHref} className="ts-btn ts-btn-primary">
+                  {t.header.dashboard}
+                </Link>
+              ) : (
+                <Link href={loginHref} className="ts-btn ts-btn-primary">
+                  {space.final.login}
+                </Link>
+              )}
             </Magnetic>
-            <Link href={signupHref} className="ts-btn ts-btn-secondary">
-              {space.final.signup}
-            </Link>
+            {!signedIn ? (
+              <Link href={signupHref} className="ts-btn ts-btn-secondary">
+                {space.final.signup}
+              </Link>
+            ) : null}
             <Link href="/courses" className="ts-btn ts-btn-secondary">
               {space.final.browse}
             </Link>
@@ -384,10 +408,10 @@ export default function TeacherSpaceContent({
 
       <div className="ts-mobile-cta">
         <Link
-          href={space.mobileCtaHref ?? loginHref}
+          href={signedIn && mobileIsLogin ? dashboardHref : mobileHref}
           className="ts-btn ts-btn-primary"
         >
-          {space.mobileCta}
+          {signedIn && mobileIsLogin ? t.header.dashboard : space.mobileCta}
         </Link>
       </div>
     </main>

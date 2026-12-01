@@ -3472,6 +3472,10 @@ textarea.sc-input {
   }
   .ts-mobile-cta {
     display: flex;
+    justify-content: center;
+    align-items: center;
+    direction: inherit;
+    text-align: center;
     position: fixed;
     bottom: 0;
     left: 0;
@@ -3485,6 +3489,11 @@ textarea.sc-input {
   }
   .ts-mobile-cta .ts-btn {
     width: 100%;
+    max-width: none;
+    margin-inline: 0;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
   }
   .ts-page {
     padding-bottom: 110px;

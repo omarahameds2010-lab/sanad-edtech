@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import TeacherSpaceContent from "./TeacherSpaceContent";
+import SiteFooter from "@/app/components/landing/SiteFooter";
 
 const SPACES: Record<
   string,
@@ -43,5 +44,10 @@ export default async function TeacherSpacePage({
   const { slug } = await params;
   if (!SPACES[slug]) notFound();
 
-  return <TeacherSpaceContent teacherSlug={slug} />;
+  return (
+    <>
+      <TeacherSpaceContent teacherSlug={slug} />
+      <SiteFooter />
+    </>
+  );
 }
