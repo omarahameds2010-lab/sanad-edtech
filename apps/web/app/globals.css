@@ -5417,6 +5417,15 @@ textarea.sc-input {
   color: var(--ink-700);
   text-decoration: none;
 }
+.lp-footer-nav button {
+  position: relative;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: var(--ink-700);
+  cursor: pointer;
+}
 .lp-footer-nav a::after {
   content: "";
   position: absolute;
@@ -5608,6 +5617,12 @@ html[dir="rtl"] .lp-maker:focus-visible .lp-maker-arrow {
   color: rgba(244, 244, 246, 0.72);
 }
 .lp-footer--dark .lp-footer-nav a:hover {
+  color: #f4f4f6;
+}
+.lp-footer--dark .lp-footer-nav button {
+  color: rgba(244, 244, 246, 0.72);
+}
+.lp-footer--dark .lp-footer-nav button:hover {
   color: #f4f4f6;
 }
 .lp-footer--dark .lp-footer-tagline {

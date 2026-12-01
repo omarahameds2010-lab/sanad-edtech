@@ -1,8 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import Logo from "./Logo";
 import { useLang } from "./i18n";
+import { useAuth } from "@/app/lib/auth";
+import { landingForRole } from "@/app/lib/api";
+import LogoutDialog from "@/app/components/LogoutDialog";
 
 /** The developer credit — one place, so the link never drifts. */
 export const LINKEDIN_URL = "https://www.linkedin.com/in/omar-ahmed-7b97613b1/";
@@ -27,6 +31,12 @@ export default function SiteFooter({
 }) {
   const { t, lang } = useLang();
   const isAr = lang === "ar";
+  // Mirror SiteHeader: token + role drive identical auth UI. AuthProvider
+  // restores the session on mount; SiteHeader uses the same fields.
+  const { token, role } = useAuth();
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const signedIn = Boolean(token);
+  const dashboardHref = landingForRole(role);
 
   return (
     <footer
@@ -44,7 +54,20 @@ export default function SiteFooter({
             >
               <Link href="/courses">{t.footer.courses}</Link>
               <Link href="/teachers">{t.footer.teachers}</Link>
-              <Link href="/login">{t.footer.login}</Link>
+              {signedIn ? (
+                <>
+                  <Link href={dashboardHref}>{t.header.dashboard}</Link>
+                  <button
+                    type="button"
+                    className="lp-footer-logout"
+                    onClick={() => setLogoutOpen(true)}
+                  >
+                    {t.header.logout}
+                  </button>
+                </>
+              ) : (
+                <Link href="/login">{t.footer.login}</Link>
+              )}
             </nav>
             <p className="lp-footer-tagline">{t.footer.tagline}</p>
           </div>
@@ -90,6 +113,7 @@ export default function SiteFooter({
           </p>
         </div>
       </div>
+      <LogoutDialog open={logoutOpen} onClose={() => setLogoutOpen(false)} />
     </footer>
   );
 }
