@@ -51,6 +51,7 @@ export default function SignupPage() {
   const [lastName, setLastName] = useState("");
   const [role, setRole] = useState<"STUDENT" | "TEACHER">("STUDENT");
   const [tenantSlug, setTenantSlug] = useState<string | undefined>();
+  const [lockedTenant, setLockedTenant] = useState(false);
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -67,14 +68,13 @@ export default function SignupPage() {
       ?.trim();
     if (!slug) return;
     setTenantSlug(slug);
+    setLockedTenant(true);
     setRole("STUDENT");
   }, []);
 
   const spaceTeacher = tenantSlug
     ? t.teacherSpaces.teachers.find(
-        (teacher) =>
-          teacher.slug === tenantSlug ||
-          (tenantSlug === "sanad-demo" && teacher.slug === "saleh-hussein"),
+        (teacher) => teacher.tenantSlug === tenantSlug,
       )
     : undefined;
 
@@ -98,12 +98,21 @@ export default function SignupPage() {
       setError(S.requiredNames);
       return;
     }
+    if (role === "STUDENT" && !tenantSlug) {
+      setError(S.chooseSpaceError);
+      return;
+    }
     setStep(1);
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (role === "STUDENT" && !tenantSlug) {
+      setError(S.chooseSpaceError);
+      setStep(0);
+      return;
+    }
     if (!isValidEgyptianPhone(phone)) {
       setError(S.invalidPhone);
       return;
@@ -291,7 +300,7 @@ export default function SignupPage() {
                   pointerEvents: step === 0 ? "auto" : "none",
                 }}
               >
-                {tenantSlug ? (
+                {lockedTenant ? (
                   <div
                     style={{
                       display: "flex",
@@ -348,7 +357,10 @@ export default function SignupPage() {
                       <button
                         key={r}
                         type="button"
-                        onClick={() => setRole(r)}
+                        onClick={() => {
+                          setRole(r);
+                          if (r === "TEACHER") setTenantSlug(undefined);
+                        }}
                         aria-pressed={role === r}
                         style={{
                           flex: 1,
@@ -367,6 +379,59 @@ export default function SignupPage() {
                         {r === "STUDENT" ? S.roleStudent : S.roleTeacher}
                       </button>
                     ))}
+                  </div>
+                )}
+
+                {!lockedTenant && !isTeacher && (
+                  <div style={{ marginBottom: 16 }}>
+                    <label
+                      htmlFor="signup-space"
+                      style={{
+                        display: "block",
+                        marginBottom: 6,
+                        fontSize: 12,
+                        fontWeight: 800,
+                        color: "var(--ink-700)",
+                      }}
+                    >
+                      {S.chooseSpace}
+                    </label>
+                    <select
+                      id="signup-space"
+                      value={tenantSlug ?? ""}
+                      onChange={(e) =>
+                        setTenantSlug(e.target.value || undefined)
+                      }
+                      style={{
+                        width: "100%",
+                        padding: "12px 14px",
+                        borderRadius: 12,
+                        border: "1px solid var(--paper-200)",
+                        background: "rgba(250, 247, 242, 0.55)",
+                        color: "var(--ink-900)",
+                        fontWeight: 700,
+                      }}
+                    >
+                      <option value="">{S.chooseSpacePlaceholder}</option>
+                      {t.teacherSpaces.teachers.map((teacher) => (
+                        <option
+                          key={teacher.tenantSlug}
+                          value={teacher.tenantSlug}
+                        >
+                          {teacher.name}
+                        </option>
+                      ))}
+                    </select>
+                    <p
+                      style={{
+                        margin: "6px 2px 0",
+                        fontSize: 12,
+                        color: "var(--text-muted)",
+                        lineHeight: 1.7,
+                      }}
+                    >
+                      {S.chooseSpaceHint}
+                    </p>
                   </div>
                 )}
 

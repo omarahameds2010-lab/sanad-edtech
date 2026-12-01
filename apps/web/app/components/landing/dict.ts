@@ -45,6 +45,7 @@ export interface Dict {
     enter: string;
     teachers: {
       slug: string;
+      tenantSlug: string;
       subject: string;
       name: string;
       focus: string;
@@ -208,6 +209,10 @@ export interface Dict {
     roleStudent: string;
     roleTeacher: string;
     joiningSpace: string;
+    chooseSpace: string;
+    chooseSpaceHint: string;
+    chooseSpacePlaceholder: string;
+    chooseSpaceError: string;
     next: string;
     back: string;
     phone: string;
@@ -395,6 +400,7 @@ export const dict: Record<Lang, Dict> = {
       teachers: [
         {
           slug: "ahmed-gamal",
+          tenantSlug: "ahmed-gamal",
           subject: "اللغة العربية",
           name: "مستر أحمد جمال",
           focus: "نحو · بلاغة · نصوص · تدريب امتحانات",
@@ -408,6 +414,7 @@ export const dict: Record<Lang, Dict> = {
         },
         {
           slug: "saleh-hussein",
+          tenantSlug: "sanad-demo",
           subject: "اللغة العربية",
           name: "الأستاذ صالح حسين",
           focus: "نحو · بلاغة · نصوص",
@@ -767,6 +774,10 @@ export const dict: Record<Lang, Dict> = {
       roleStudent: "طالب",
       roleTeacher: "مدرس",
       joiningSpace: "أنت بتسجل في مساحة",
+      chooseSpace: "مساحتك التعليمية",
+      chooseSpaceHint: "اختار مساحة المدرس اللي عايز تنضم لها.",
+      chooseSpacePlaceholder: "اختر مساحة المدرس",
+      chooseSpaceError: "اختر مساحة المدرس الأول",
       next: "المتابعة",
       back: "رجوع",
       phone: "رقم الموبايل",
@@ -987,6 +998,7 @@ export const dict: Record<Lang, Dict> = {
       teachers: [
         {
           slug: "ahmed-gamal",
+          tenantSlug: "ahmed-gamal",
           subject: "Arabic",
           name: "Mr. Ahmed Gamal",
           focus: "Grammar · Rhetoric · Texts · Exam practice",
@@ -1000,6 +1012,7 @@ export const dict: Record<Lang, Dict> = {
         },
         {
           slug: "saleh-hussein",
+          tenantSlug: "sanad-demo",
           subject: "Arabic",
           name: "Mr. Saleh Hussein",
           focus: "Grammar · Rhetoric · Texts",
@@ -1368,6 +1381,10 @@ export const dict: Record<Lang, Dict> = {
       roleStudent: "Student",
       roleTeacher: "Teacher",
       joiningSpace: "You're joining",
+      chooseSpace: "Your teaching space",
+      chooseSpaceHint: "Pick the teacher space you want to join.",
+      chooseSpacePlaceholder: "Choose a teacher space",
+      chooseSpaceError: "Choose your teacher space first",
       next: "Continue",
       back: "Back",
       phone: "Phone number",
