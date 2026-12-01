@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   RATING_DISTRIBUTION_MIN_COUNT,
+  TESTIMONIALS_COLLAPSE_MIN_COUNT,
   ratingDistribution,
   summarizeRatings,
+  testimonialCardSpan,
   testimonials,
   type RatingsInput,
 } from "./testimonials";
@@ -58,13 +60,18 @@ describe("ratingDistribution", () => {
 });
 
 describe("testimonials data", () => {
-  it("has the first three real testimonials, each explicitly rated 5/5; no invented fields", () => {
-    expect(testimonials).toHaveLength(3);
-    expect(testimonials.map((t) => t.author)).toEqual(["عمر", "نور", "حمزه"]);
+  it("keeps early students, adds the four new supplied voices, updates Hamza, and marks everyone 5/5", () => {
+    const authors = testimonials.map((t) => t.author);
+    expect(authors).toEqual(expect.arrayContaining(["عمر", "نور", "حمزة أشرف", "مالك", "مصطفى ياسر", "محمد طارق"]));
+    expect(testimonials.find((t) => t.id === "hamza")?.text).toContain("التصحيح الذكي للمقالي");
+    expect(new Set(testimonials.map((t) => t.id)).size).toBe(testimonials.length);
+    expect(new Set(testimonials.map((t) => t.order)).size).toBe(testimonials.length);
+
     for (const t of testimonials) {
       expect(t.text.trim().length).toBeGreaterThan(0);
       expect(t.rating).toBe(5);
       expect(Number.isInteger(t.rating)).toBe(true);
+      expect(Number.isInteger(t.order)).toBe(true);
       expect("role" in t).toBe(false);
       expect("avatar" in t).toBe(false);
       expect("date" in t).toBe(false);
@@ -72,6 +79,19 @@ describe("testimonials data", () => {
   });
 
   it("summarizes the real current data without a hardcoded number", () => {
-    expect(summarizeRatings(testimonials)).toEqual({ average: 5, count: 3 });
+    expect(summarizeRatings(testimonials)).toEqual({ average: 5, count: testimonials.length });
+  });
+
+  it("keeps Show all threshold at >9 and star distribution threshold at >=10", () => {
+    expect(TESTIMONIALS_COLLAPSE_MIN_COUNT).toBe(9);
+    expect(RATING_DISTRIBUTION_MIN_COUNT).toBe(10);
+  });
+
+  it("derives card span from real text length on a 12-column grid", () => {
+    expect(testimonialCardSpan("")).toBe(3);
+    expect(testimonialCardSpan("ما شاء الله")).toBe(3);
+    expect(testimonialCardSpan("x".repeat(600))).toBe(12);
+    expect(testimonialCardSpan("x".repeat(1200))).toBe(12);
+    expect(testimonialCardSpan("x".repeat(300))).toBeGreaterThan(3);
   });
 });

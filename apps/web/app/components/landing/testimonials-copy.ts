@@ -10,6 +10,8 @@ const ar = {
   outOf: "من 5",
   bucketLabel: "{rating} نجوم",
   readOnly: "تقييمات للقراءة فقط",
+  showAll: "عرض الكل / Show all",
+  scrollableListLabel: "قائمة آراء الطلاب",
 };
 
 const en: typeof ar = {
@@ -22,6 +24,8 @@ const en: typeof ar = {
   outOf: "out of 5",
   bucketLabel: "{rating} stars",
   readOnly: "Read-only ratings",
+  showAll: "عرض الكل / Show all",
+  scrollableListLabel: "Student testimonials",
 };
 
 export const testimonialsCopy = { ar, en } as const;

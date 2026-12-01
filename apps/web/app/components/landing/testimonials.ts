@@ -8,26 +8,52 @@ export interface Testimonial {
   author: string;
   /** Optional integer 1–5 rating supplied by that student. */
   rating?: Rating;
+  /** Manual ordering field; lower numbers render first. */
+  order: number;
 }
 
-/** First three real student testimonials, supplied with explicit 5/5 ratings. */
+/** Real student testimonials; supplied words are preserved and each has an explicit 5/5 rating. */
 export const testimonials: readonly Testimonial[] = [
   {
     id: "omar",
+    order: 1,
     text: "المنصة رائعة و مفيدة و متميزة و ألوانها واضحة و system are distictive  و مفيدة للطلاب و المدرسين 🤩🤯",
     author: "عمر",
     rating: 5,
   },
   {
     id: "nour",
+    order: 2,
     text: "بجد حبيت فكرة المنصة وطريقة تنظيمها \nواضح إن فيه اهتمام بتقديم تجربة تعليمية متكاملة تجمع بين الدروس والواجبات والاختبارات في مكان واحد وخصوصًا فكرة التقييم الذكي للإجابات مع الاحتفاظ بدور المدرس في المراجعة والاعتماد\n كمان التصميم بسيط ومريح والتنقل بين الأقسام واضحفكرة جميلة ومفيدة جدًا لطلاب الثانوية العامة وبالتوفيق في تطوير سند وتحقيق انتشار أكبر",
     author: "نور",
     rating: 5,
   },
   {
     id: "hamza",
-    text: "ما شاء الله شغل عال\nكله بيرفكت مفيش تعديل",
-    author: "حمزه",
+    order: 3,
+    text: "المنصة جميلة جدًا للأمانة وسهلة التعامل، والتصميم والألوان ما شاء الله شغل عالي. وفكرة التصحيح الذكي للمقالي مع مراجعة المدرس فكرة حلوة جدًا، هتساعدني مش بس أعرف الإجابة دي غلط أو صح، كمان هعرف أنا غلطت في إيه ومحتاج أركز في إيه وأنا بذاكر الدرس.",
+    author: "حمزة أشرف",
+    rating: 5,
+  },
+  {
+    id: "makl",
+    order: 4,
+    text: "المنصة ممتازة جدًا ومفيش اختلاف عن بقية المنصات، بجد حلوة أوي، وأنا اخترت مدرس وجربت أحضر معاه والمنصة جميلة جدًا.",
+    author: "مالك",
+    rating: 5,
+  },
+  {
+    id: "mustafa-yasser",
+    order: 5,
+    text: "المنصة بجد جميلة جدًا ما شاء الله، وتجربة الاستخدام وتصميم الواجهة (UI/UX) تحفة جدًا، تسلم إيدك.",
+    author: "مصطفى ياسر",
+    rating: 5,
+  },
+  {
+    id: "mohamed-tariq",
+    order: 6,
+    text: "بسم الله ما شاء الله، المنصة شكلها وتصميمها كويس جدًا، والخط المستخدم فيها وكل حاجة منظمة ومريحة جدًا.",
+    author: "محمد طارق",
     rating: 5,
   },
 ];
@@ -40,6 +66,20 @@ export interface RatingSummary {
 }
 
 export type RatingsInput = ReadonlyArray<{ rating?: number | null } | Pick<Testimonial, "rating">>;
+
+/** Hide extras behind "Show all" only above this many real testimonials. */
+export const TESTIMONIALS_COLLAPSE_MIN_COUNT = 9;
+
+/** 12-column grid; card width is derived from real text length, clamped to readable spans. */
+export const TESTIMONIAL_MIN_SPAN = 3;
+export const TESTIMONIAL_MAX_SPAN = 12;
+export const TESTIMONIAL_FULL_WIDTH_LENGTH = 600;
+
+export function testimonialCardSpan(text: string): number {
+  const length = Array.from(text.replace(/\s/g, "")).length;
+  const span = Math.ceil((length / TESTIMONIAL_FULL_WIDTH_LENGTH) * TESTIMONIAL_MAX_SPAN);
+  return Math.min(TESTIMONIAL_MAX_SPAN, Math.max(TESTIMONIAL_MIN_SPAN, span));
+}
 
 function isValidRating(value: unknown): value is Rating {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;

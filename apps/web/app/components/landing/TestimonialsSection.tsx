@@ -1,10 +1,20 @@
 "use client";
 
+import { useState, type KeyboardEvent } from "react";
 import { useLang } from "./i18n";
 import { RatingStars } from "./RatingStars";
-import { RATING_DISTRIBUTION_MIN_COUNT, ratingDistribution, summarizeRatings, testimonials } from "./testimonials";
+import {
+  RATING_DISTRIBUTION_MIN_COUNT,
+  TESTIMONIALS_COLLAPSE_MIN_COUNT,
+  ratingDistribution,
+  summarizeRatings,
+  testimonialCardSpan,
+  testimonials,
+} from "./testimonials";
 import { formatCount, formatRating, replaceCount, testimonialsCopyFor } from "./testimonials-copy";
 import styles from "./Testimonials.module.css";
+
+const SCROLL_STEP = 280;
 
 export default function Testimonials() {
   const { lang } = useLang();
@@ -12,8 +22,35 @@ export default function Testimonials() {
   const summary = summarizeRatings(testimonials);
   const distribution = ratingDistribution(testimonials);
   const showDistribution = summary.count >= RATING_DISTRIBUTION_MIN_COUNT;
+  const orderedTestimonials = [...testimonials].sort((a, b) => a.order - b.order);
+  const [expanded, setExpanded] = useState(false);
+  const collapsed = !expanded && orderedTestimonials.length > TESTIMONIALS_COLLAPSE_MIN_COUNT;
 
   if (testimonials.length === 0) return null;
+
+  function handleGridKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const list = event.currentTarget;
+
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      list.scrollBy({
+        left: event.key === "ArrowLeft" ? -SCROLL_STEP : SCROLL_STEP,
+        behavior: "smooth",
+      });
+      return;
+    }
+
+    if (event.key === "Home") {
+      event.preventDefault();
+      list.scrollTo({ left: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (event.key === "End") {
+      event.preventDefault();
+      list.scrollTo({ left: list.scrollWidth, behavior: "smooth" });
+    }
+  }
 
   return (
     <section className={styles.section} aria-labelledby="testimonials-title" dir={lang === "ar" ? "rtl" : "ltr"}>
@@ -58,9 +95,21 @@ export default function Testimonials() {
           </div>
         ) : null}
 
-        <div className={styles.grid} role="list">
-          {testimonials.map((testimonial) => (
-            <article key={testimonial.id} className={styles.card} role="listitem">
+        <div
+          id="testimonials-list"
+          className={`${styles.grid} ${collapsed ? styles.collapsed : styles.expanded}`}
+          role="list"
+          aria-label={copy.scrollableListLabel}
+          tabIndex={0}
+          onKeyDown={handleGridKeyDown}
+        >
+          {orderedTestimonials.map((testimonial) => (
+            <article
+              key={testimonial.id}
+              className={styles.card}
+              role="listitem"
+              style={{ order: testimonial.order, gridColumn: `span ${testimonialCardSpan(testimonial.text)}` }}
+            >
               {typeof testimonial.rating === "number" ? (
                 <div className={styles.cardRating}>
                   <RatingStars value={testimonial.rating} lang={lang} size={18} />
@@ -76,6 +125,20 @@ export default function Testimonials() {
             </article>
           ))}
         </div>
+
+        {!expanded && orderedTestimonials.length > TESTIMONIALS_COLLAPSE_MIN_COUNT ? (
+          <div className={styles.showAllWrap}>
+            <button
+              type="button"
+              className={styles.showAll}
+              aria-expanded={false}
+              aria-controls="testimonials-list"
+              onClick={() => setExpanded(true)}
+            >
+              {copy.showAll}
+            </button>
+          </div>
+        ) : null}
       </div>
     </section>
   );
