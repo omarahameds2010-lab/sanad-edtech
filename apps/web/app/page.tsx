@@ -3,6 +3,7 @@ import SiteHeader from "./components/landing/SiteHeader";
 import Hero from "./components/landing/Hero";
 import JourneyMap from "./components/landing/JourneyMap";
 import TrustStrip from "./components/landing/TrustStrip";
+import TestimonialsSection from "./components/landing/TestimonialsSection";
 import TeacherSpaces from "./components/landing/TeacherSpaces";
 import Subjects from "./components/landing/Subjects";
 import HowItWorks from "./components/landing/HowItWorks";
@@ -26,6 +27,7 @@ export default function Home() {
         <Hero />
         <JourneyMap />
         <TrustStrip />
+        <TestimonialsSection />
         <TeacherSpaces />
         <Subjects />
         <HowItWorks />
