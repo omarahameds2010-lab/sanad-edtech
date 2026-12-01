@@ -554,7 +554,14 @@ export default function SignupPage() {
 
           <p style={{ marginTop: 20, fontSize: 13, color: "var(--text-muted)", textAlign: "center" }}>
             {S.haveAccount}{" "}
-            <Link href="/login" style={{ fontWeight: 700 }}>
+            <Link
+              href={
+                tenantSlug
+                  ? `/login?tenant=${encodeURIComponent(tenantSlug)}`
+                  : "/login"
+              }
+              style={{ fontWeight: 700 }}
+            >
               {S.loginLink}
             </Link>
           </p>
