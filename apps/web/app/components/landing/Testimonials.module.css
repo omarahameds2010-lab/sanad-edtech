@@ -135,7 +135,7 @@
   font-size: 15px;
   line-height: 1.85;
   color: var(--ink-700, #2a2f37);
-  white-space: pre-line;
+  white-space: pre-wrap;
 }
 
 .author {
