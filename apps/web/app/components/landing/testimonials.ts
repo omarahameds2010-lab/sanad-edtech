@@ -70,15 +70,123 @@ export type RatingsInput = ReadonlyArray<{ rating?: number | null } | Pick<Testi
 /** Hide extras behind "Show all" only above this many real testimonials. */
 export const TESTIMONIALS_COLLAPSE_MIN_COUNT = 9;
 
-/** 12-column grid; card width is derived from real text length, clamped to readable spans. */
+/** 12-column grid; real text length controls columns only, never grid rows. */
+export const TESTIMONIAL_GRID_COLUMNS = 12;
 export const TESTIMONIAL_MIN_SPAN = 3;
-export const TESTIMONIAL_MAX_SPAN = 12;
-export const TESTIMONIAL_FULL_WIDTH_LENGTH = 600;
+export const TESTIMONIAL_MAX_SPAN = 6;
+export const TESTIMONIAL_ROW_MAX_CARDS = 3;
+export const TESTIMONIAL_LONG_CARD_LENGTH = 450;
 
-export function testimonialCardSpan(text: string): number {
-  const length = Array.from(text.replace(/\s/g, "")).length;
-  const span = Math.ceil((length / TESTIMONIAL_FULL_WIDTH_LENGTH) * TESTIMONIAL_MAX_SPAN);
-  return Math.min(TESTIMONIAL_MAX_SPAN, Math.max(TESTIMONIAL_MIN_SPAN, span));
+export interface TestimonialGridCard {
+  testimonial: Testimonial;
+  span: number;
+}
+
+export type TestimonialGridRow = TestimonialGridCard[];
+
+function testimonialLength(text: string): number {
+  return Array.from(text.replace(/\s/g, "")).length;
+}
+
+function isVeryLongTestimonial(testimonial: Testimonial): boolean {
+  return testimonialLength(testimonial.text) >= TESTIMONIAL_LONG_CARD_LENGTH;
+}
+
+function clampSpan(value: number): number {
+  return Math.min(TESTIMONIAL_MAX_SPAN, Math.max(TESTIMONIAL_MIN_SPAN, value));
+}
+
+function spansForRow(row: readonly Testimonial[]): number[] {
+  const count = row.length;
+  const min = TESTIMONIAL_MIN_SPAN;
+  const max = TESTIMONIAL_MAX_SPAN;
+  const total = TESTIMONIAL_GRID_COLUMNS;
+  const extra = total - count * min;
+  const weights = row.map((testimonial) => Math.max(1, testimonialLength(testimonial.text)));
+  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+  const raw = weights.map((weight) => min + (weight / totalWeight) * extra);
+  const spans = raw.map((value) => clampSpan(Math.floor(value)));
+  let sum = spans.reduce((acc, value) => acc + value, 0);
+
+  while (sum < total) {
+    let best = -1;
+    let bestScore = Number.NEGATIVE_INFINITY;
+    for (let i = 0; i < spans.length; i += 1) {
+      if (spans[i] >= max) continue;
+      const score = raw[i] - spans[i];
+      if (score > bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    }
+    if (best === -1) break;
+    spans[best] += 1;
+    sum += 1;
+  }
+
+  while (sum > total) {
+    let best = -1;
+    let bestScore = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < spans.length; i += 1) {
+      if (spans[i] <= min) continue;
+      const score = raw[i] - spans[i];
+      if (score < bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    }
+    if (best === -1) break;
+    spans[best] -= 1;
+    sum -= 1;
+  }
+
+  return spans;
+}
+
+function packRow(row: readonly Testimonial[]): TestimonialGridRow {
+  const spans = spansForRow(row);
+  return row.map((testimonial, index) => ({ testimonial, span: spans[index] }));
+}
+
+/**
+ * Greedy row packing: up to 3 cards per row, or 2 when a card is very long.
+ * Every row gets exactly 12 columns, min 3 / max 6 per card. Rows stay `auto`.
+ */
+export function testimonialRows(items: readonly Testimonial[]): TestimonialGridRow[] {
+  const ordered = [...items].sort((a, b) => a.order - b.order);
+  const rawRows: Testimonial[][] = [];
+  let current: Testimonial[] = [];
+
+  for (const testimonial of ordered) {
+    const maxPerRow = current.some(isVeryLongTestimonial) || isVeryLongTestimonial(testimonial)
+      ? 2
+      : TESTIMONIAL_ROW_MAX_CARDS;
+
+    if (current.length >= maxPerRow) {
+      rawRows.push(current);
+      current = [];
+    }
+
+    current.push(testimonial);
+  }
+
+  if (current.length > 0) rawRows.push(current);
+
+  // Rebalance a trailing singleton so every row can fill exactly 12 columns.
+  if (rawRows.length >= 2 && rawRows[rawRows.length - 1].length === 1) {
+    const last = rawRows[rawRows.length - 1];
+    const prev = rawRows[rawRows.length - 2];
+    const moved = prev.pop()!;
+    last.unshift(moved);
+
+    if (prev.length === 1) {
+      const rest = prev.pop()!;
+      last.unshift(rest);
+      rawRows.splice(rawRows.length - 2, 1);
+    }
+  }
+
+  return rawRows.map(packRow);
 }
 
 function isValidRating(value: unknown): value is Rating {

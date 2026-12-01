@@ -8,7 +8,7 @@ import {
   TESTIMONIALS_COLLAPSE_MIN_COUNT,
   ratingDistribution,
   summarizeRatings,
-  testimonialCardSpan,
+  testimonialRows,
   testimonials,
 } from "./testimonials";
 import { formatCount, formatRating, replaceCount, testimonialsCopyFor } from "./testimonials-copy";
@@ -23,6 +23,7 @@ export default function Testimonials() {
   const distribution = ratingDistribution(testimonials);
   const showDistribution = summary.count >= RATING_DISTRIBUTION_MIN_COUNT;
   const orderedTestimonials = [...testimonials].sort((a, b) => a.order - b.order);
+  const testimonialGridRows = testimonialRows(orderedTestimonials);
   const [expanded, setExpanded] = useState(false);
   const collapsed = !expanded && orderedTestimonials.length > TESTIMONIALS_COLLAPSE_MIN_COUNT;
 
@@ -103,12 +104,12 @@ export default function Testimonials() {
           tabIndex={0}
           onKeyDown={handleGridKeyDown}
         >
-          {orderedTestimonials.map((testimonial) => (
+          {testimonialGridRows.flat().map(({ testimonial, span }) => (
             <article
               key={testimonial.id}
               className={styles.card}
               role="listitem"
-              style={{ order: testimonial.order, gridColumn: `span ${testimonialCardSpan(testimonial.text)}` }}
+              style={{ order: testimonial.order, gridColumn: `span ${span}` }}
             >
               {typeof testimonial.rating === "number" ? (
                 <div className={styles.cardRating}>
@@ -118,10 +119,10 @@ export default function Testimonials() {
                   </span>
                 </div>
               ) : null}
-              <blockquote className={styles.quote}>
+              <blockquote className={styles.quote} dir="auto">
                 <p>{testimonial.text}</p>
               </blockquote>
-              <figcaption className={styles.author}>{testimonial.author}</figcaption>
+              <figcaption className={styles.author} dir="auto">{testimonial.author}</figcaption>
             </article>
           ))}
         </div>

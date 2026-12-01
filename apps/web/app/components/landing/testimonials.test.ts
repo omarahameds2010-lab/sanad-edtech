@@ -4,7 +4,7 @@ import {
   TESTIMONIALS_COLLAPSE_MIN_COUNT,
   ratingDistribution,
   summarizeRatings,
-  testimonialCardSpan,
+  testimonialRows,
   testimonials,
   type RatingsInput,
 } from "./testimonials";
@@ -87,11 +87,34 @@ describe("testimonials data", () => {
     expect(RATING_DISTRIBUTION_MIN_COUNT).toBe(10);
   });
 
-  it("derives card span from real text length on a 12-column grid", () => {
-    expect(testimonialCardSpan("")).toBe(3);
-    expect(testimonialCardSpan("ما شاء الله")).toBe(3);
-    expect(testimonialCardSpan("x".repeat(600))).toBe(12);
-    expect(testimonialCardSpan("x".repeat(1200))).toBe(12);
-    expect(testimonialCardSpan("x".repeat(300))).toBeGreaterThan(3);
+  it("packs greedy rows on a 12-column grid; length controls columns only, rows stay auto", () => {
+    const rows = testimonialRows(testimonials);
+
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.length).toBeGreaterThanOrEqual(2);
+      expect(row.length).toBeLessThanOrEqual(3);
+      expect(row.reduce((sum, card) => sum + card.span, 0)).toBe(12);
+      for (const card of row) {
+        expect(card.span).toBeGreaterThanOrEqual(3);
+        expect(card.span).toBeLessThanOrEqual(6);
+      }
+    }
+
+    const equalThree = testimonialRows([
+      { id: "a", order: 1, author: "a", text: "x".repeat(100), rating: 5 },
+      { id: "b", order: 2, author: "b", text: "x".repeat(100), rating: 5 },
+      { id: "c", order: 3, author: "c", text: "x".repeat(100), rating: 5 },
+    ]);
+    expect(equalThree).toHaveLength(1);
+    expect(equalThree[0].map((card) => card.span)).toEqual([4, 4, 4]);
+
+    const longShortShort = testimonialRows([
+      { id: "long", order: 1, author: "long", text: "x".repeat(500), rating: 5 },
+      { id: "s1", order: 2, author: "s1", text: "short", rating: 5 },
+      { id: "s2", order: 3, author: "s2", text: "short", rating: 5 },
+    ]);
+    expect(longShortShort[0].reduce((sum, card) => sum + card.span, 0)).toBe(12);
+    expect(longShortShort[0].find((card) => card.testimonial.id === "long")?.span).toBe(6);
   });
 });
