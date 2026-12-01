@@ -418,14 +418,23 @@ describe("ExamsService", () => {
   });
 
   describe("gradeExamAttempt", () => {
-    it("throws ConflictException when already graded", async () => {
+    it("allows re-grading an already graded attempt and updates score", async () => {
       prisma.examAttempt.findFirst.mockResolvedValue({
         id: "at1",
         status: "GRADED",
+        exam: { passingScore: 60 },
+        studentId: "student1",
+        examId: "e1",
       });
+      prisma.examAttempt.update.mockResolvedValue({ id: "at1", status: "GRADED", score: 80 });
+      progressionService.handleCompleteExam.mockResolvedValue({ unlocked: 0, lessonIds: [] });
+
       await expect(
         service.gradeExamAttempt(tenantId, "at1", "t1", { score: 80 }),
-      ).rejects.toThrow(ConflictException);
+      ).resolves.toMatchObject({ id: "at1", score: 80 });
+      expect(prisma.examAttempt.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ score: 80, passed: true }) }),
+      );
     });
 
     it("computes passed from passingScore", async () => {

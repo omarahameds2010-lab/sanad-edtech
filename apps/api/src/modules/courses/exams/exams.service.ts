@@ -313,9 +313,12 @@ export class ExamsService {
     if (!attempt) {
       throw new NotFoundException("Attempt not found");
     }
-    if (attempt.status === AttemptStatus.GRADED) {
-      throw new ConflictException("Attempt already graded");
+    if (attempt.status === AttemptStatus.IN_PROGRESS) {
+      throw new ConflictException("Attempt has not been submitted yet");
     }
+    // A graded attempt can be safely re-graded by a teacher in the same tenant
+    // (score/feedback are updated, progression is idempotent). No cross-tenant
+    // read is possible: findFirst is tenantId-scoped + RLS.
     if (dto.score < 0 || dto.score > 100) {
       throw new BadRequestException("Score must be between 0 and 100");
     }
@@ -806,7 +809,14 @@ export class ExamsService {
     examId: string,
     filters: { status?: AttemptStatus; cursor?: string; limit?: number },
   ) {
-    const where: Prisma.ExamAttemptWhereInput = { examId, tenantId };
+    const where: Prisma.ExamAttemptWhereInput = {
+      examId,
+      tenantId,
+      // Only submitted/timed-out/graded attempts are teacher review work;
+      // in-progress and cancelled attempts never enter the grading queue.
+      status: { notIn: [AttemptStatus.IN_PROGRESS, AttemptStatus.CANCELLED] },
+      submittedAt: { not: null },
+    };
     if (filters.status) where.status = filters.status;
 
     const limit = filters.limit ?? 20;

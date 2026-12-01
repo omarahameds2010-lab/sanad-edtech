@@ -26,6 +26,7 @@ import type {
   PendingRow,
   PendingSummary,
 } from "./components/dashboard/types";
+import { failedPending, readPendingQueues as readPendingQueuesShared } from "./lib/pending-queue";
 import {
   AlertIcon,
   AssignmentsIcon,
@@ -63,15 +64,9 @@ interface DashboardData {
   pending: PendingSummary;
 }
 
-const failedPending = (): PendingSummary => ({
-  rows: [],
-  total: null,
-  capped: false,
-  failed: true,
-  byExam: {},
-});
+// `failedPending` + pending-query logic are shared in ./lib/pending-queue.
 
-async function readPendingQueues(
+async function readPendingQueuesLegacy(
   token: string,
   assignments: AssignmentListItem[],
   exams: ExamListItem[],
@@ -157,6 +152,7 @@ async function readPendingQueues(
     capped,
     failed,
     byExam,
+    byAssignment: {},
   };
 }
 
@@ -272,7 +268,7 @@ export default function TeacherDashboard() {
 
       const pending =
         assignments && exams
-          ? await readPendingQueues(token, assignments, exams)
+          ? await readPendingQueuesShared(token, assignments, exams)
           : failedPending();
 
       if (cancelled) return;

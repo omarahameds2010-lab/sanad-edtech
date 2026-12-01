@@ -234,6 +234,30 @@ describe("AuthService", () => {
       expect(usersService.create).not.toHaveBeenCalled();
     });
 
+    it("creates a brand-new independent tenant for a self-registered teacher", async () => {
+      (fake.prisma.$queryRaw as jest.Mock).mockResolvedValueOnce([{ id: "new-teacher-tenant" }]);
+      let observedTenantId: string | undefined;
+      usersService.create.mockImplementation(async () => {
+        observedTenantId = getTenantId();
+        return { id: "teacher1", tenantId: "new-teacher-tenant", role: "TEACHER", name: "مدرس جديد" };
+      });
+
+      const result = await service.register("sanad-demo", {
+        name: "مدرس جديد",
+        phone: "01012345678",
+        password: "password123",
+        role: "TEACHER",
+      });
+
+      expect(usersService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: "new-teacher-tenant", role: "TEACHER" }),
+      );
+      expect(usersService.create).not.toHaveBeenCalledWith(expect.objectContaining({ tenantId: "sanad-demo" }));
+      expect(usersService.create).not.toHaveBeenCalledWith(expect.objectContaining({ tenantId: "ahmed-gamal" }));
+      expect(observedTenantId).toBe("new-teacher-tenant");
+      expect(result.user.role).toBe("TEACHER");
+    });
+
     it("does not let a teacher self-register into another teacher's space", async () => {
       await expect(
         service.register("t1", {

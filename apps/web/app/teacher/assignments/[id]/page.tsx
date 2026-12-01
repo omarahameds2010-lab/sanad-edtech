@@ -100,9 +100,9 @@ export default function TeacherAssignmentGradingPage({
         score: numeric,
         feedback: feedback.trim() === "" ? undefined : feedback.trim(),
       });
-      setScore("");
-      setFeedback("");
       await reload();
+      setScore(String(numeric));
+      setFeedback(feedback.trim());
       setNotice("تم حفظ الدرجة بنجاح");
     } catch (e) {
       setNotice(e instanceof ApiError ? e.message : "تعذر حفظ الدرجة");
@@ -339,6 +339,8 @@ export default function TeacherAssignmentGradingPage({
                       <button
                         onClick={() => {
                           setSelectedId(sub.id);
+                          setScore(sub.score === null || sub.score === undefined ? "" : String(sub.score));
+                          setFeedback(sub.feedback ?? "");
                           setNotice(null);
                         }}
                         style={{ padding: "4px 12px", fontSize: 12 }}
@@ -445,7 +447,7 @@ export default function TeacherAssignmentGradingPage({
                   marginBottom: "var(--space-sm)",
                 }}
               >
-                {grading ? "جاري الحفظ…" : "حفظ الدرجة"}
+                {grading ? "جاري الحفظ…" : selected.status === "GRADED" ? "تعديل التقييم" : "حفظ الدرجة"}
               </button>
               <button
                 onClick={() => {

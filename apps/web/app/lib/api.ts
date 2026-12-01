@@ -396,6 +396,7 @@ export interface UserProfile {
   name: string;
   role: string;
   grade: string | null;
+  phone?: string | null;
 }
 
 export interface OrderListItem {

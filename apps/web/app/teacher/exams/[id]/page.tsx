@@ -89,9 +89,9 @@ export default function TeacherExamGradingPage({
         score: numeric,
         feedback: feedback.trim() === "" ? undefined : feedback.trim(),
       });
-      setScore("");
-      setFeedback("");
       await reload();
+      setScore(String(numeric));
+      setFeedback(feedback.trim());
       setNotice("تم حفظ الدرجة بنجاح");
     } catch (e) {
       setNotice(e instanceof ApiError ? e.message : "تعذر حفظ الدرجة");
@@ -269,11 +269,13 @@ export default function TeacherExamGradingPage({
                       <button
                         onClick={() => {
                           setSelectedId(att.id);
+                          setScore(att.score === null || att.score === undefined ? "" : String(att.score));
+                          setFeedback("");
                           setNotice(null);
                         }}
                         style={{ padding: "4px 12px", fontSize: 12 }}
                       >
-                        تصحيح
+                        تعديل التقييم
                       </button>
                     </td>
                   </tr>
@@ -391,7 +393,7 @@ export default function TeacherExamGradingPage({
                   marginBottom: "var(--space-sm)",
                 }}
               >
-                {grading ? "جاري الحفظ…" : "حفظ الدرجة"}
+                {grading ? "جاري الحفظ…" : selected.status === "GRADED" ? "تعديل التقييم" : "حفظ الدرجة"}
               </button>
               <button
                 onClick={() => {

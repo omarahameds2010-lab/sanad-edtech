@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/app/lib/auth";
 import { api, ApiError, type ExamListItem } from "@/app/lib/api";
+import { readPendingQueues } from "../lib/pending-queue";
 import {
   AssessmentCard,
   AssessmentEmpty,
@@ -39,33 +40,13 @@ async function fetchPendingSummary(
   token: string,
   exams: ExamListItem[],
 ): Promise<PendingSummary> {
-  let failed = false;
-  let capped = false;
-
-  // There is no aggregate endpoint yet; each exam's grading queue is the only
-  // honest source for ungraded work. Fetch in parallel and fail soft so the
-  // list itself still renders if one queue is unavailable.
-  const entries = await Promise.all(
-    exams.map(async (exam) => {
-      try {
-        const [submitted, timedOut] = await Promise.all([
-          api.getGradingQueue(token, exam.id, "SUBMITTED", 100),
-          api.getGradingQueue(token, exam.id, "TIMED_OUT", 100),
-        ]);
-        if (submitted.nextCursor || timedOut.nextCursor) capped = true;
-        return [exam.id, submitted.attempts.length + timedOut.attempts.length] as const;
-      } catch {
-        failed = true;
-        return [exam.id, 0] as const;
-      }
-    }),
-  );
-
+  // Shared with /teacher: same backend queries, published-only filter, statuses.
+  const summary = await readPendingQueues(token, [], exams);
   return {
-    byId: Object.fromEntries(entries),
-    total: entries.reduce((sum, [, count]) => sum + count, 0),
-    capped,
-    failed,
+    byId: summary.byExam,
+    total: summary.total ?? 0,
+    capped: summary.capped,
+    failed: summary.failed,
   };
 }
 

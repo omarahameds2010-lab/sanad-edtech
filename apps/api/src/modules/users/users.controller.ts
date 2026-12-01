@@ -23,6 +23,7 @@ export class UsersController {
       name: user.name,
       role: user.role,
       grade: user.grade,
+      phone: user.phone,
     };
   }
 

@@ -60,12 +60,19 @@ export default function SignupPage() {
   const [welcome, setWelcome] = useState<LoginResult["user"] | null>(null);
   const [par, setPar] = useState({ x: 0, y: 0 });
 
-  // A teacher page links here with ?tenant=ahmed-gamal. The hint only chooses
-  // the public space; the API still resolves (and validates) the slug.
+  // Teacher CTAs use ?role=teacher. A teacher space `?tenant=` hint is only
+  // honoured for STUDENT accounts; a new teacher always receives an independent tenant.
   useEffect(() => {
-    const slug = new URLSearchParams(window.location.search)
-      .get("tenant")
-      ?.trim();
+    const params = new URLSearchParams(window.location.search);
+    const requestedRole = params.get("role")?.toLowerCase();
+    const slug = params.get("tenant")?.trim();
+    if (requestedRole === "teacher") {
+      setRole("TEACHER");
+      setTenantSlug(undefined);
+      setLockedTenant(false);
+      return;
+    }
+    if (requestedRole === "student") setRole("STUDENT");
     if (!slug) return;
     setTenantSlug(slug);
     setLockedTenant(true);
@@ -128,7 +135,7 @@ export default function SignupPage() {
         phone: phone.trim(),
         password,
         role,
-        ...(tenantSlug ? { tenantSlug } : {}),
+        ...(role === "STUDENT" && tenantSlug ? { tenantSlug } : {}),
       });
       applySession(result);
       setWelcome(result.user);

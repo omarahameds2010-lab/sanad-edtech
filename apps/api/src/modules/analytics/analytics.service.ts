@@ -148,7 +148,11 @@ export class AnalyticsService {
       }),
       this.prisma.assignmentSubmission.groupBy({
         by: ["status"],
-        where: { tenantId, submittedAt: { not: null } },
+        where: {
+          tenantId,
+          submittedAt: { not: null },
+          assignment: { status: "PUBLISHED" },
+        },
         _count: true,
         _avg: { score: true },
       }),
@@ -163,6 +167,8 @@ export class AnalyticsService {
               AttemptStatus.TIMED_OUT,
             ],
           },
+          exam: { status: "PUBLISHED" },
+          submittedAt: { not: null },
         },
         _count: true,
         _avg: { score: true },

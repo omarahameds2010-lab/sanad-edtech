@@ -20,6 +20,8 @@ export interface PendingSummary {
   capped: boolean;
   failed: boolean;
   byExam: Record<string, number>;
+  /** Pending submissions per assignment. */
+  byAssignment: Record<string, number>;
 }
 
 export interface LiveExamRow {

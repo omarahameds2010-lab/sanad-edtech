@@ -38,7 +38,7 @@ export default function TeachersDirectory() {
           />
         ))}
 
-        <Link href="/signup" className="ts-note-dashed">
+        <Link href="/signup?role=teacher" className="ts-note-dashed">
           <span
             style={{
               alignSelf: "flex-start",

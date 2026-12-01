@@ -3,21 +3,24 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/app/lib/auth";
-import { api, ApiError, type CurrentTenant } from "@/app/lib/api";
+import { api, type CurrentTenant, type UserProfile } from "@/app/lib/api";
 import LogoutButton from "@/app/components/LogoutButton";
 
 export default function TeacherSettingsPage() {
   const { token, userName } = useAuth();
   const [tenant, setTenant] = useState<CurrentTenant | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token) return;
-    api
-      .getCurrentTenant(token)
-      .then(setTenant)
-      .catch((e) =>
-        setError(e instanceof ApiError ? e.message : "تعذر تحميل الإعدادات"),
+    Promise.allSettled([api.getCurrentTenant(token), api.getProfile(token)])
+      .then(([tenantResult, profileResult]) => {
+        if (tenantResult.status === "fulfilled") setTenant(tenantResult.value);
+        if (profileResult.status === "fulfilled") setProfile(profileResult.value);
+      })
+      .catch(() =>
+        setError("تعذر تحميل الإعدادات"),
       );
   }, [token]);
 
@@ -70,8 +73,18 @@ export default function TeacherSettingsPage() {
         }}
       >
         <h2 style={{ margin: "0 0 var(--space-sm)", fontSize: 18 }}>
-          تسجيل الخروج
+          تسجيل الدخول / الجلسة
         </h2>
+        <dl style={{ display: "grid", gap: 8, margin: "0 0 var(--space-md)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+            <dt style={{ color: "var(--text-muted)" }}>اسم المدرس</dt>
+            <dd style={{ margin: 0, fontWeight: 700 }}>{profile?.name ?? userName ?? "حسابك"}</dd>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+            <dt style={{ color: "var(--text-muted)" }}>رقم الموبايل</dt>
+            <dd style={{ margin: 0, fontWeight: 700, direction: "ltr" }}>{profile?.phone ?? "غير متوفر"}</dd>
+          </div>
+        </dl>
         <p
           style={{
             margin: "0 0 var(--space-md)",
@@ -80,11 +93,7 @@ export default function TeacherSettingsPage() {
             lineHeight: 1.8,
           }}
         >
-          مسجّل دخول كـ{" "}
-          <strong style={{ color: "var(--ink-950)" }}>
-            {userName ?? "حسابك"}
-          </strong>
-          {"."} لو خلصت شغلك، اقفل الجلسة بأمان.
+          لو خلصت شغلك، اقفل الجلسة بأمان.
         </p>
         <LogoutButton />
       </div>

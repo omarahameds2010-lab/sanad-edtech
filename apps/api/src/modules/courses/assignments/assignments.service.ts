@@ -249,9 +249,8 @@ export class AssignmentsService {
     if (submission.status === SubmissionStatus.IN_PROGRESS) {
       throw new ConflictException("Attempt has not been submitted yet");
     }
-    if (submission.status === SubmissionStatus.GRADED) {
-      throw new ConflictException("Submission already graded");
-    }
+    // A graded submission can be safely re-graded by a teacher in the same
+    // tenant; score/feedback are updated and progression remains idempotent.
     if (dto.score < 0 || dto.score > 100) {
       throw new BadRequestException("Score must be between 0 and 100");
     }

@@ -574,14 +574,22 @@ describe("AssignmentsService", () => {
   });
 
   describe("gradeSubmission", () => {
-    it("throws ConflictException when already graded", async () => {
+    it("allows re-grading an already graded submission and updates score", async () => {
       prisma.assignmentSubmission.findFirst.mockResolvedValue({
         id: "s1",
         status: "GRADED",
+        studentId: "student1",
+        assignmentId: "a1",
       });
+      prisma.assignmentSubmission.update.mockResolvedValue({ id: "s1", status: "GRADED", score: 80 });
+      progressionService.handleCompleteAssignment.mockResolvedValue({ unlocked: 0, lessonIds: [] });
+
       await expect(
         service.gradeSubmission(tenantId, "s1", "t1", { score: 80 }),
-      ).rejects.toThrow(ConflictException);
+      ).resolves.toMatchObject({ id: "s1", score: 80 });
+      expect(prisma.assignmentSubmission.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ score: 80 }) }),
+      );
     });
 
     it("throws BadRequestException when score out of range", async () => {

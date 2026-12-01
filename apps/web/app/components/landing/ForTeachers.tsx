@@ -41,7 +41,7 @@ export default function ForTeachers() {
               </ul>
               <div style={{ marginTop: 28 }}>
                 <Magnetic>
-                  <Link href="/teachers" className="lp-btn lp-btn-primary">
+                  <Link href="/signup?role=teacher" className="lp-btn lp-btn-primary">
                     {t.forTeachers.cta}
                   </Link>
                 </Magnetic>

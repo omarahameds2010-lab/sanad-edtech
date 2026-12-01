@@ -10,8 +10,26 @@ import { UsersService } from "../users/users.service";
 import { PrismaService } from "../tenants/prisma.service";
 import { runWithTenantId } from "../../common/prisma/tenant-context";
 
-/** 256 bits of CSPRNG entropy, URL-safe. Never derived from time or Math.random. */
 const REFRESH_TOKEN_BYTES = 32;
+
+/** Safe lowercase slug for a brand-new teacher tenant. */
+function slugifyTenantPart(value: string): string {
+  return value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+}
+
+/** No hidden Unicode; random UUID is only for collision retry, not sole identity. */
+function teacherTenantSlug(name: string, phone: string, attempt = 0): string {
+  const namePart = slugifyTenantPart(name);
+  const phonePart = phone.replace(/\D/g, "");
+  const base = `teacher-${namePart || "space"}-${phonePart || "no-phone"}`.slice(0, 72);
+  return attempt === 0 ? base : `${base}-${randomUUID().slice(0, 8)}`.slice(0, 100);
+}
 
 /**
  * Absolute session lifetime. One study week. Deliberately NOT extended on
@@ -149,10 +167,11 @@ export class AuthService {
   /**
    * Public self-registration.
    *
-   * The request Host is still the default tenant. A shared login domain can
-   * also carry an explicit public teacher-space slug (`?tenant=ahmed-gamal`);
-   * that slug is resolved through the SECURITY DEFINER helper and may only
-   * enrol STUDENT accounts, never an arbitrary tenantId from the body.
+   * A self-registered TEACHER always receives a NEW, EMPTY, independent tenant
+   * (never the request Host tenant and never `sanad-demo`/`ahmed-gamal`). A
+   * `tenantSlug` is never honored for teachers. Students may use the existing
+   * SECURITY DEFINER `app_resolve_tenant_by_slug` to choose a public teacher
+   * space; no arbitrary tenantId from the body is accepted.
    */
   async register(
     tenantId: string,
@@ -173,14 +192,22 @@ export class AuthService {
       );
     }
 
+    const name = dto.name.trim();
+    const phone = dto.phone.trim();
     let targetTenantId = tenantId;
-    if (dto.tenantSlug) {
-      if (role !== "STUDENT") {
+
+    if (role === "TEACHER") {
+      if (dto.tenantSlug) {
         throw new BadRequestException(
           "tenantSlug is only supported for student registration",
         );
       }
-
+      // `app_create_tenant_for_teacher` is SECURITY DEFINER because app_user
+      // has no INSERT privilege on `tenants` under FORCE RLS. It creates only
+      // an empty tenant and returns its id. `runWithTenantId(newId)` then
+      // satisfies the users INSERT policy for exactly this new tenant.
+      targetTenantId = await this.createDedicatedTeacherTenant(name, phone);
+    } else if (dto.tenantSlug) {
       const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM app_resolve_tenant_by_slug(${dto.tenantSlug})
       `;
@@ -190,20 +217,37 @@ export class AuthService {
       targetTenantId = rows[0].id;
     }
 
-    // The middleware opened the request in the Host tenant. Re-enter the
-    // selected tenant before the INSERT so RLS writes the correct tenantId.
+    // Re-enter the selected/new tenant before the INSERT so RLS writes it.
     const user = await runWithTenantId(targetTenantId, () =>
       this.usersService.create({
         tenantId: targetTenantId,
         role,
-        name: dto.name.trim(),
-        phone: dto.phone,
+        name,
+        phone,
         password: dto.password,
         grade: dto.grade,
       }),
     );
 
     return this.login(user, dto.deviceFingerprint);
+  }
+
+  /** Create one empty independent teacher tenant; retry slug collisions safely. */
+  private async createDedicatedTeacherTenant(name: string, phone: string): Promise<string> {
+    const tenantName = `مساحة ${name}`;
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const slug = teacherTenantSlug(name, phone, attempt);
+        const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+          SELECT app_create_tenant_for_teacher(${tenantName}, ${slug}) AS id
+        `;
+        if (rows[0]?.id) return rows[0].id;
+      } catch (error) {
+        lastError = error; // e.g. unique slug race; retry with a random suffix
+      }
+    }
+    throw lastError ?? new BadRequestException("Could not create teacher tenant");
   }
 
   async login(
