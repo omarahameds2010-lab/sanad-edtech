@@ -94,6 +94,23 @@ describe("testimonials data", () => {
     expect(mustafa?.school?.en).toBe("El-Saeedia Secondary School");
   });
 
+  it("has natural English quote + author versions for all seven testimonials", () => {
+    expect(testimonials).toHaveLength(7);
+    for (const item of testimonials) {
+      expect(item.textEn?.trim().length).toBeGreaterThan(0);
+      expect(item.author.en?.trim().length).toBeGreaterThan(0);
+    }
+    expect(testimonials.find((t) => t.id === "hamza")?.author.en).toBe("Hamza Ashraf");
+    expect(testimonials.find((t) => t.id === "makl")?.author.en).toBe("Malek");
+    expect(testimonials.find((t) => t.id === "mohamed-tariq")?.author.en).toBe("Mohamed Tarek");
+  });
+
+  it("removes Nour's closing promotional sentence from Arabic + English", () => {
+    const nour = testimonials.find((t) => t.id === "nour");
+    expect(nour?.text).not.toContain("والتوفيق في تطوير سند وتحقيق انتشار أكبر");
+    expect(nour?.textEn).not.toContain("Best wishes");
+  });
+
   it("adds Abdulrahman Mohamed with Arabic/English name, stage, text, and 5/5", () => {
     const item = testimonials.find((t) => t.id === "abdulrahman-mohamed");
     expect(item?.author.ar).toBe("عبد الرحمن محمد");
