@@ -122,7 +122,16 @@ export default function Testimonials() {
               <blockquote className={styles.quote} dir="auto">
                 <p>{testimonial.text}</p>
               </blockquote>
-              <figcaption className={styles.author} dir="auto">{testimonial.author}</figcaption>
+              <figcaption className={styles.author} dir="auto">
+                <span className={styles.authorName}>
+                  {lang === "ar" ? testimonial.author.ar : testimonial.author.en ?? testimonial.author.ar}
+                </span>
+                {(lang === "ar" ? testimonial.school?.ar : testimonial.school?.en) ? (
+                  <span className={styles.authorSchool}>
+                    {lang === "ar" ? testimonial.school?.ar : testimonial.school?.en}
+                  </span>
+                ) : null}
+              </figcaption>
             </article>
           ))}
         </div>

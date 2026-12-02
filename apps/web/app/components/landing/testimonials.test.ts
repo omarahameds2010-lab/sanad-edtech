@@ -61,8 +61,8 @@ describe("ratingDistribution", () => {
 
 describe("testimonials data", () => {
   it("keeps early students, adds the four new supplied voices, updates Hamza, and marks everyone 5/5", () => {
-    const authors = testimonials.map((t) => t.author);
-    expect(authors).toEqual(expect.arrayContaining(["عمر", "نور", "حمزة أشرف", "مالك", "مصطفى ياسر", "محمد طارق"]));
+    const authors = testimonials.map((t) => t.author.ar);
+    expect(authors).toEqual(expect.arrayContaining(["عمر أمين", "نور محمد", "حمزة أشرف", "مالك", "مصطفى ياسر", "محمد طارق"]));
     expect(testimonials.find((t) => t.id === "hamza")?.text).toContain("التصحيح الذكي للمقالي");
     expect(new Set(testimonials.map((t) => t.id)).size).toBe(testimonials.length);
     expect(new Set(testimonials.map((t) => t.order)).size).toBe(testimonials.length);
@@ -76,6 +76,22 @@ describe("testimonials data", () => {
       expect("avatar" in t).toBe(false);
       expect("date" in t).toBe(false);
     }
+  });
+
+  it("shows requested Arabic/English author names and optional school clearly", () => {
+    const omar = testimonials.find((t) => t.id === "omar");
+    expect(omar?.author.ar).toBe("عمر أمين");
+    expect(omar?.author.en).toBe("Omar Amin");
+
+    const nour = testimonials.find((t) => t.id === "nour");
+    expect(nour?.author.ar).toBe("نور محمد");
+    expect(nour?.author.en).toBe("Nour Mohamed");
+
+    const mustafa = testimonials.find((t) => t.id === "mustafa-yasser");
+    expect(mustafa?.author.ar).toBe("مصطفى ياسر");
+    expect(mustafa?.author.en).toBe("Mostafa Yasser");
+    expect(mustafa?.school?.ar).toBe("مدرسة السعيدية الثانوية");
+    expect(mustafa?.school?.en).toBe("El-Saeedia Secondary School");
   });
 
   it("summarizes the real current data without a hardcoded number", () => {
@@ -102,17 +118,17 @@ describe("testimonials data", () => {
     }
 
     const equalThree = testimonialRows([
-      { id: "a", order: 1, author: "a", text: "x".repeat(100), rating: 5 },
-      { id: "b", order: 2, author: "b", text: "x".repeat(100), rating: 5 },
-      { id: "c", order: 3, author: "c", text: "x".repeat(100), rating: 5 },
+      { id: "a", order: 1, author: { ar: "a" }, text: "x".repeat(100), rating: 5 },
+      { id: "b", order: 2, author: { ar: "b" }, text: "x".repeat(100), rating: 5 },
+      { id: "c", order: 3, author: { ar: "c" }, text: "x".repeat(100), rating: 5 },
     ]);
     expect(equalThree).toHaveLength(1);
     expect(equalThree[0].map((card) => card.span)).toEqual([4, 4, 4]);
 
     const longShortShort = testimonialRows([
-      { id: "long", order: 1, author: "long", text: "x".repeat(500), rating: 5 },
-      { id: "s1", order: 2, author: "s1", text: "short", rating: 5 },
-      { id: "s2", order: 3, author: "s2", text: "short", rating: 5 },
+      { id: "long", order: 1, author: { ar: "long" }, text: "x".repeat(500), rating: 5 },
+      { id: "s1", order: 2, author: { ar: "s1" }, text: "short", rating: 5 },
+      { id: "s2", order: 3, author: { ar: "s2" }, text: "short", rating: 5 },
     ]);
     expect(longShortShort[0].reduce((sum, card) => sum + card.span, 0)).toBe(12);
     expect(longShortShort[0].find((card) => card.testimonial.id === "long")?.span).toBe(6);

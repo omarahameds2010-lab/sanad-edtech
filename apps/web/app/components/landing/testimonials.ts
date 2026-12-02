@@ -1,11 +1,25 @@
 export type Rating = 1 | 2 | 3 | 4 | 5;
 
+export interface TestimonialAuthor {
+  /** Real name in Arabic as supplied. */
+  ar: string;
+  /** English version when supplied; otherwise render the Arabic name. */
+  en?: string;
+}
+
+export interface TestimonialSchool {
+  ar?: string;
+  en?: string;
+}
+
 export interface Testimonial {
   id: string;
   /** Real testimonial text; do not "fix" student wording. */
   text: string;
-  /** Real author name as supplied; no invented role/avatar/date. */
-  author: string;
+  /** Real author name in Arabic + English; no invented role/avatar/date. */
+  author: TestimonialAuthor;
+  /** Optional subtitle/school shown elegantly next to or under the name. */
+  school?: TestimonialSchool;
   /** Optional integer 1–5 rating supplied by that student. */
   rating?: Rating;
   /** Manual ordering field; lower numbers render first. */
@@ -18,42 +32,43 @@ export const testimonials: readonly Testimonial[] = [
     id: "omar",
     order: 1,
     text: "المنصة رائعة و مفيدة و متميزة و ألوانها واضحة و system are distictive  و مفيدة للطلاب و المدرسين 🤩🤯",
-    author: "عمر",
+    author: { ar: "عمر أمين", en: "Omar Amin" },
     rating: 5,
   },
   {
     id: "nour",
     order: 2,
     text: "بجد حبيت فكرة المنصة وطريقة تنظيمها \nواضح إن فيه اهتمام بتقديم تجربة تعليمية متكاملة تجمع بين الدروس والواجبات والاختبارات في مكان واحد وخصوصًا فكرة التقييم الذكي للإجابات مع الاحتفاظ بدور المدرس في المراجعة والاعتماد\n كمان التصميم بسيط ومريح والتنقل بين الأقسام واضحفكرة جميلة ومفيدة جدًا لطلاب الثانوية العامة وبالتوفيق في تطوير سند وتحقيق انتشار أكبر",
-    author: "نور",
+    author: { ar: "نور محمد", en: "Nour Mohamed" },
     rating: 5,
   },
   {
     id: "hamza",
     order: 3,
     text: "المنصة جميلة جدًا للأمانة وسهلة التعامل، والتصميم والألوان ما شاء الله شغل عالي. وفكرة التصحيح الذكي للمقالي مع مراجعة المدرس فكرة حلوة جدًا، هتساعدني مش بس أعرف الإجابة دي غلط أو صح، كمان هعرف أنا غلطت في إيه ومحتاج أركز في إيه وأنا بذاكر الدرس.",
-    author: "حمزة أشرف",
+    author: { ar: "حمزة أشرف" },
     rating: 5,
   },
   {
     id: "makl",
     order: 4,
     text: "المنصة ممتازة جدًا ومفيش اختلاف عن بقية المنصات، بجد حلوة أوي، وأنا اخترت مدرس وجربت أحضر معاه والمنصة جميلة جدًا.",
-    author: "مالك",
+    author: { ar: "مالك" },
     rating: 5,
   },
   {
     id: "mustafa-yasser",
     order: 5,
     text: "المنصة بجد جميلة جدًا ما شاء الله، وتجربة الاستخدام وتصميم الواجهة (UI/UX) تحفة جدًا، تسلم إيدك.",
-    author: "مصطفى ياسر",
+    author: { ar: "مصطفى ياسر", en: "Mostafa Yasser" },
+    school: { ar: "مدرسة السعيدية الثانوية", en: "El-Saeedia Secondary School" },
     rating: 5,
   },
   {
     id: "mohamed-tariq",
     order: 6,
     text: "بسم الله ما شاء الله، المنصة شكلها وتصميمها كويس جدًا، والخط المستخدم فيها وكل حاجة منظمة ومريحة جدًا.",
-    author: "محمد طارق",
+    author: { ar: "محمد طارق" },
     rating: 5,
   },
 ];
