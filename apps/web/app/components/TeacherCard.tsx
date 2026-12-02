@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import Image from "next/image";
+import { useState, type CSSProperties } from "react";
+import { SALEH_TEACHER_BANNER_SRC } from "@/app/lib/teacher-photos";
 
 /* ------------------------------------------------------------------
    TeacherCard — editorial “book cover” card for the directory.
@@ -36,6 +40,10 @@ export default function TeacherCard({
   enter,
   arrow = "←",
 }: TeacherCardProps) {
+  const [salehBannerFailed, setSalehBannerFailed] = useState(false);
+  const isSaleh = slug === "saleh-hussein";
+  const showSalehBanner = isSaleh && !salehBannerFailed;
+
   return (
     <article className="tp-card">
       <Link
@@ -44,16 +52,31 @@ export default function TeacherCard({
         aria-label={`${enter}: ${teacherName}`}
       >
         <div className="tp-cover">
-          <span className="tp-cover-aurora" aria-hidden />
-          <span className="cover-grain" aria-hidden />
-          <span className="tp-cover-ghost" aria-hidden>
-            ع
-          </span>
+          {showSalehBanner ? (
+            <Image
+              src={SALEH_TEACHER_BANNER_SRC}
+              alt=""
+              aria-hidden="true"
+              fill
+              sizes="(max-width: 900px) 100vw, 50vw"
+              loading="eager"
+              priority
+              onError={() => setSalehBannerFailed(true)}
+              style={{ objectFit: "cover", objectPosition: "center 30%", zIndex: 0 }}
+            />
+          ) : null}
+          <span className="tp-cover-aurora" aria-hidden style={{ zIndex: 1 }} />
+          <span className="cover-grain" aria-hidden style={{ zIndex: 1 }} />
+          {!showSalehBanner ? (
+            <span className="tp-cover-ghost" aria-hidden style={{ zIndex: 1 }}>
+              ع
+            </span>
+          ) : null}
           <div className="tp-cover-badges">
             <span className="ed-badge ed-badge-glass">{subject}</span>
             <span className="ed-badge ed-badge-solid">{openLabel}</span>
           </div>
-          <span className="tp-cover-shade" aria-hidden />
+          <span className="tp-cover-shade" aria-hidden style={{ zIndex: 1 }} />
           {stage && <span className="tp-cover-caption">{stage}</span>}
         </div>
 

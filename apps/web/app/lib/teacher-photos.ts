@@ -1,5 +1,6 @@
 export const AHMED_GAMAL_PHOTO_SRC = "/client_profile_Ahmed_Gamal_professional_brand_attire.png";
 export const SALEH_HUSSEIN_PHOTO_SRC = "/saleh_profile_portrait_corrected.png";
+export const SALEH_TEACHER_BANNER_SRC = "/saleh_teacher_banner_hamza_yaa.png";
 
 const AHMED_GAMAL_NAMES = new Set([
   "مستر أحمد جمال",
