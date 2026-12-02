@@ -48,6 +48,8 @@ interface CourseSeed {
   };
 }
 
+const COURSE_THUMBNAIL_URL = "/course_cover_ahmed_gamal_16x9_revised.png";
+
 const COURSES: CourseSeed[] = [
   {
     slug: "arabic-2-bacc-term",
@@ -234,6 +236,7 @@ async function main() {
             status: "PUBLISHED",
             publishedAt: existing.publishedAt ?? new Date(),
             teacherId: teacher.id,
+            thumbnailUrl: COURSE_THUMBNAIL_URL,
           },
         })
       : await prisma.course.create({
@@ -253,6 +256,7 @@ async function main() {
             status: "PUBLISHED",
             publishedAt: new Date(),
             teacherId: teacher.id,
+            thumbnailUrl: COURSE_THUMBNAIL_URL,
           },
         });
 
