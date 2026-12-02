@@ -143,6 +143,8 @@ export default function LoginPage() {
           style={{
             width: "100%",
             maxWidth: 400,
+            boxSizing: "border-box",
+            minWidth: 0,
             background: "rgba(255, 255, 255, 0.72)",
             backdropFilter: "blur(16px)",
             WebkitBackdropFilter: "blur(16px)",

@@ -448,7 +448,9 @@ a:hover {
 /* -- 23. LOGIN SPLIT (brand stage + glass form) -- */
 .lp-login-split {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: 100%;
+  max-width: 100%;
   min-height: 100vh;
 }
 @media (max-width: 900px) {
@@ -1863,9 +1865,15 @@ html[data-theme="light"] .sd-nav .sd-action kbd {
 .lp-float {
   position: relative;
   display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
 }
 .lp-float input {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   border-radius: 12px;
   border: 1px solid rgba(11, 13, 16, 0.08);
   background: rgba(250, 247, 242, 0.55);
