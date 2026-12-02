@@ -94,6 +94,17 @@ describe("testimonials data", () => {
     expect(mustafa?.school?.en).toBe("El-Saeedia Secondary School");
   });
 
+  it("adds Abdulrahman Mohamed with Arabic/English name, stage, text, and 5/5", () => {
+    const item = testimonials.find((t) => t.id === "abdulrahman-mohamed");
+    expect(item?.author.ar).toBe("عبد الرحمن محمد");
+    expect(item?.author.en).toBe("Abdulrahman Mohamed");
+    expect(item?.school?.ar).toBe("طالب بالصف الثالث الثانوي");
+    expect(item?.school?.en).toBe("3rd Year High School Student");
+    expect(item?.text).toBe("ما شاء الله شغل عالي جدًا، التصميم وتجربة المستخدم (UI/UX) ممتازة ومريحة ومنظمة، وفكرة تصحيح المقالي بالذكاء الاصطناعي مع مراجعة المدرس ممتازة ومفيدة جدًا لطلاب ثانوي.");
+    expect(item?.textEn).toBe("Masha'Allah, truly high-level work. The UI/UX design is clean, comfortable, and well-organized, and the AI essay grading combined with teacher review is brilliant and super helpful for high school students.");
+    expect(item?.rating).toBe(5);
+  });
+
   it("summarizes the real current data without a hardcoded number", () => {
     expect(summarizeRatings(testimonials)).toEqual({ average: 5, count: testimonials.length });
   });

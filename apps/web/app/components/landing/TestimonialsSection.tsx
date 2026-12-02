@@ -120,7 +120,7 @@ export default function Testimonials() {
                 </div>
               ) : null}
               <blockquote className={styles.quote} dir="auto">
-                <p>{testimonial.text}</p>
+                <p>{lang === "ar" ? testimonial.text : testimonial.textEn ?? testimonial.text}</p>
               </blockquote>
               <figcaption className={styles.author} dir="auto">
                 <span className={styles.authorName}>

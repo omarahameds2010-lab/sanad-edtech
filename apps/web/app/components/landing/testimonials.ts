@@ -16,6 +16,8 @@ export interface Testimonial {
   id: string;
   /** Real testimonial text; do not "fix" student wording. */
   text: string;
+  /** English version when supplied; otherwise render the original text. */
+  textEn?: string;
   /** Real author name in Arabic + English; no invented role/avatar/date. */
   author: TestimonialAuthor;
   /** Optional subtitle/school shown elegantly next to or under the name. */
@@ -69,6 +71,15 @@ export const testimonials: readonly Testimonial[] = [
     order: 6,
     text: "بسم الله ما شاء الله، المنصة شكلها وتصميمها كويس جدًا، والخط المستخدم فيها وكل حاجة منظمة ومريحة جدًا.",
     author: { ar: "محمد طارق" },
+    rating: 5,
+  },
+  {
+    id: "abdulrahman-mohamed",
+    order: 7,
+    text: "ما شاء الله شغل عالي جدًا، التصميم وتجربة المستخدم (UI/UX) ممتازة ومريحة ومنظمة، وفكرة تصحيح المقالي بالذكاء الاصطناعي مع مراجعة المدرس ممتازة ومفيدة جدًا لطلاب ثانوي.",
+    textEn: "Masha'Allah, truly high-level work. The UI/UX design is clean, comfortable, and well-organized, and the AI essay grading combined with teacher review is brilliant and super helpful for high school students.",
+    author: { ar: "عبد الرحمن محمد", en: "Abdulrahman Mohamed" },
+    school: { ar: "طالب بالصف الثالث الثانوي", en: "3rd Year High School Student" },
     rating: 5,
   },
 ];
