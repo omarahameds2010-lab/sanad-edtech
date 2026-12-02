@@ -11,7 +11,7 @@ export default function LogoutButton({
   className?: string;
 }) {
   const { lang } = useLang();
-  const label = studentDict[lang].nav.logout;
+  const label = lang === "ar" ? "تسجيل الخروج" : studentDict[lang].nav.logout;
   const [open, setOpen] = useState(false);
 
   return (

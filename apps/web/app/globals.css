@@ -17559,3 +17559,97 @@ a.lc-side-cta:focus-visible {
     transform: scaleX(1);
   }
 }
+
+/* Teacher settings — read-only RTL-safe workspace */
+.teacher-settings {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 960px;
+  padding: clamp(18px, 3vw, 32px);
+  text-align: start;
+}
+.teacher-settings-header { margin-bottom: 22px; }
+.teacher-settings-eyebrow {
+  margin: 0 0 6px;
+  color: var(--text-primary, #e4e4e7);
+  font-size: 12px;
+  font-weight: 700;
+}
+.teacher-settings h1 {
+  margin: 0;
+  color: var(--text-primary, #fafafa);
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.25;
+}
+.teacher-settings h2 {
+  margin: 0 0 12px;
+  color: var(--text-primary, #fafafa);
+  font-size: 17px;
+}
+.teacher-settings-section {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--paper-200, #3f3f46);
+}
+.teacher-settings-list { margin: 0; }
+.teacher-settings-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.45fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--paper-200, #3f3f46) 55%, transparent);
+}
+.teacher-settings-row:last-child { border-bottom: 0; }
+.teacher-settings-row dt {
+  color: var(--text-primary, #e4e4e7);
+  font-size: 13px;
+  font-weight: 700;
+}
+.teacher-settings-row dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--text-primary, #fafafa);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+.teacher-settings-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 3px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: #86efac;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-size: 12px;
+  font-weight: 800;
+}
+.teacher-settings-status:not([data-status="ACTIVE"]) { color: var(--text-primary, #fafafa); }
+.teacher-settings-note {
+  margin: 12px 0 0;
+  color: var(--text-primary, #d4d4d8);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.teacher-settings-logout {
+  width: auto;
+  min-width: 150px;
+  margin-top: 16px;
+  justify-self: start;
+}
+html[data-theme="light"] .teacher-settings-row dt,
+html[data-theme="light"] .teacher-settings-row dd,
+html[data-theme="light"] .teacher-settings h1,
+html[data-theme="light"] .teacher-settings h2,
+html[data-theme="light"] .teacher-settings-note,
+html[data-theme="light"] .teacher-settings-eyebrow { color: #111827; }
+html[data-theme="light"] .teacher-settings-status[data-status="ACTIVE"] { color: #166534; }
+@media (max-width: 640px) {
+  .teacher-settings-row { grid-template-columns: 1fr; gap: 4px; }
+  .teacher-settings-logout { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .teacher-settings * { transition: none !important; }
+}
