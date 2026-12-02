@@ -1,0 +1,230 @@
+.ts-social-dock-root {
+  box-sizing: border-box;
+  width: min(100%, 1240px);
+  max-width: 100%;
+  margin: 28px auto 12px;
+  padding-inline: clamp(12px, 3vw, 32px);
+  --social-emerald: var(--color-action, #047857);
+  --social-papyrus: var(--bg-reading, #f6f5f2);
+  --social-dark: #0b0d10;
+}
+
+.ts-social-overline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: color-mix(in srgb, var(--social-emerald) 70%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.ts-social-hairline {
+  flex: 1 1 auto;
+  max-width: 64px;
+  height: 1px;
+  background: color-mix(in srgb, var(--social-emerald) 18%, transparent);
+}
+
+.ts-social-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--social-emerald) 14%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--social-emerald) 6%, var(--social-papyrus));
+}
+
+.ts-social-teacher-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--social-emerald);
+  color: var(--social-papyrus);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+.ts-social-divider {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 24px;
+  background: color-mix(in srgb, var(--social-emerald) 18%, transparent);
+}
+
+.ts-social-list {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ts-social-list > li {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.ts-social-dock-root.is-entered .ts-social-list > li {
+  animation: ts-social-enter 380ms ease-out forwards;
+  animation-delay: calc(var(--social-index, 0) * 50ms);
+}
+
+@keyframes ts-social-enter {
+  to { opacity: 1; transform: none; }
+}
+
+.ts-social-tile {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--social-emerald);
+  --social-cutout: var(--social-papyrus);
+  text-decoration: none;
+  transition:
+    transform 200ms cubic-bezier(.2,.8,.2,1),
+    background-color 200ms cubic-bezier(.2,.8,.2,1),
+    color 200ms cubic-bezier(.2,.8,.2,1),
+    box-shadow 200ms cubic-bezier(.2,.8,.2,1);
+}
+
+.ts-social-tile svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
+.ts-social-tile:focus-visible {
+  outline: 2px solid var(--social-emerald);
+  outline-offset: 3px;
+}
+
+.ts-social-tile:active {
+  transform: scale(.96);
+  transition-duration: 80ms;
+}
+
+.ts-social-tooltip {
+  position: absolute;
+  inset-inline-start: 50%;
+  bottom: calc(100% + 8px);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 112px;
+  max-width: min(240px, 80vw);
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--social-dark);
+  color: var(--social-papyrus);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-50%) translateY(4px);
+  transition: opacity 160ms ease, transform 160ms ease, visibility 0s linear 160ms;
+  transition-delay: 120ms;
+}
+
+.ts-social-tooltip strong { font-weight: 600; }
+.ts-social-tooltip span { color: color-mix(in srgb, var(--social-papyrus) 72%, transparent); }
+
+.ts-social-tooltip::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  top: 100%;
+  width: 8px;
+  height: 8px;
+  background: var(--social-dark);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+[dir="rtl"] .ts-social-tooltip {
+  transform: translateX(50%) translateY(4px);
+}
+[dir="rtl"] .ts-social-tooltip::after { transform: translateX(50%) rotate(45deg); }
+
+.ts-social-tile:focus-visible .ts-social-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+  transition-delay: 0s;
+}
+[dir="rtl"] .ts-social-tile:focus-visible .ts-social-tooltip { transform: translateX(50%) translateY(0); }
+
+@media (hover: hover) and (pointer: fine) {
+  .ts-social-tile:hover {
+    background: var(--platform-color, var(--social-emerald));
+    color: #fff;
+    --social-cutout: #fff;
+    transform: translateY(-2px) scale(1.06);
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--platform-ring, var(--platform-color, var(--social-emerald))) 14%, transparent),
+      0 8px 18px color-mix(in srgb, var(--platform-ring, var(--platform-color, var(--social-emerald))) 24%, transparent);
+  }
+  .ts-social-tile:hover .ts-social-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+    transition-delay: 0s;
+  }
+  [dir="rtl"] .ts-social-tile:hover .ts-social-tooltip { transform: translateX(50%) translateY(0); }
+
+  .ts-social-list:has(.ts-social-tile:hover) > li:not(:hover) .ts-social-tile { transform: scale(1.03); }
+
+  .ts-social-tile:active { transform: scale(.96); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-social-list > li { opacity: 1; transform: none; }
+  .ts-social-dock-root.is-entered .ts-social-list > li { animation: none; }
+  .ts-social-tile,
+  .ts-social-tile:hover,
+  .ts-social-list:has(.ts-social-tile:hover) > li:not(:hover) .ts-social-tile,
+  .ts-social-tooltip { transform: none; transition: color 200ms ease, background-color 200ms ease; }
+  .ts-social-tile:focus-visible .ts-social-tooltip { transform: translateX(-50%) translateY(0); }
+  [dir="rtl"] .ts-social-tile:focus-visible .ts-social-tooltip { transform: translateX(50%) translateY(0); }
+}
+
+@media (max-width: 639px) {
+  .ts-social-pill {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    border-radius: 0;
+    gap: 10px;
+  }
+  .ts-social-list { gap: 10px; }
+  .ts-social-overline { gap: 8px; }
+  .ts-social-hairline { max-width: 44px; }
+  .ts-social-tooltip { inset-inline-start: auto; inset-inline-end: 0; transform: translateY(4px); }
+  .ts-social-tooltip::after { inset-inline-start: auto; inset-inline-end: 16px; transform: rotate(45deg); }
+  .ts-social-tile:focus-visible .ts-social-tooltip,
+  .ts-social-tile:hover .ts-social-tooltip { transform: translateY(0); }
+}

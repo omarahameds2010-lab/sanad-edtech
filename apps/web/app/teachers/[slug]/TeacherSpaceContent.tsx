@@ -17,6 +17,7 @@ import {
 import { api } from "@/app/lib/api";
 import { countWord, durationLabel, priceLabel } from "@/app/lib/format";
 import { AHMED_GAMAL_PHOTO_SRC } from "@/app/lib/teacher-photos";
+import { TeacherSocialDock } from "@/app/components/teachers/TeacherSocialDock";
 import {
   AHMED_COURSES,
   AHMED_SPACE,
@@ -416,6 +417,14 @@ export default function TeacherSpaceContent({
           </div>
         </section>
       </Reveal>
+
+      <TeacherSocialDock
+        teacherSlug={teacherSlug}
+        teacherLabel="Mr. Saleh"
+        arabicTeacherLabel="الأستاذ صالح"
+        arabicDisplayName={lang === "ar" ? teacher.name : "الأستاذ صالح حسين"}
+        initials="SH"
+      />
 
       <p className="ts-footer-note">{space.footerNote}</p>
 
