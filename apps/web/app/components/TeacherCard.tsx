@@ -76,7 +76,18 @@ export default function TeacherCard({
             <span className="ed-badge ed-badge-glass">{subject}</span>
             <span className="ed-badge ed-badge-solid">{openLabel}</span>
           </div>
-          <span className="tp-cover-shade" aria-hidden style={{ zIndex: 1 }} />
+          <span
+            className="tp-cover-shade"
+            aria-hidden
+            style={{
+              zIndex: 1,
+              inset: showSalehBanner ? 0 : undefined,
+              height: showSalehBanner ? "100%" : undefined,
+              background: showSalehBanner
+                ? "linear-gradient(to bottom, rgba(11,13,16,.78), rgba(4,120,87,.16) 48%, rgba(11,13,16,.82))"
+                : undefined,
+            }}
+          />
           {stage && <span className="tp-cover-caption">{stage}</span>}
         </div>
 
