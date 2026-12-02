@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRef, useState, type CSSProperties } from "react";
 import { useLang } from "./i18n";
-import { teacherPhotoSrc } from "@/app/lib/teacher-photos";
+import { SALEH_HUSSEIN_PHOTO_SRC, teacherPhotoSrc } from "@/app/lib/teacher-photos";
 
 interface UniverseTeacher {
   slug: string;
@@ -112,7 +112,7 @@ export default function TeacherUniverseCard({
       <div style={{ position: "relative", display: "flex", gap: 28, alignItems: "center", flexWrap: "wrap" }}>
         {showSalehPhoto ? (
           <Image
-            src="/saleh_profile_portrait_corrected.png"
+            src={SALEH_HUSSEIN_PHOTO_SRC}
             alt={lang === "ar" ? "الأستاذ صالح حسين" : "Mr. Saleh Hussein"}
             width={2048}
             height={2048}

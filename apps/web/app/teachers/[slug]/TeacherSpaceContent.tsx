@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import {
   Magnetic,
@@ -16,7 +17,7 @@ import {
 } from "@/app/components/editorial/EditorialCourseCard";
 import { api } from "@/app/lib/api";
 import { countWord, durationLabel, priceLabel } from "@/app/lib/format";
-import { AHMED_GAMAL_PHOTO_SRC } from "@/app/lib/teacher-photos";
+import { AHMED_GAMAL_PHOTO_SRC, SALEH_HUSSEIN_PHOTO_SRC } from "@/app/lib/teacher-photos";
 import { TeacherSocialDock } from "@/app/components/teachers/TeacherSocialDock";
 import {
   AHMED_COURSES,
@@ -82,6 +83,7 @@ export default function TeacherSpaceContent({
   const signedIn = Boolean(token);
   const dashboardHref = landingForRole(role);
   const isAhmed = teacherSlug === "ahmed-gamal";
+  const isSaleh = teacherSlug === "saleh-hussein";
   const teacher =
     t.teacherSpaces.teachers.find((x) => x.slug === teacherSlug) ??
     t.teacherSpaces.teachers[0];
@@ -91,6 +93,7 @@ export default function TeacherSpaceContent({
 
   const [metas, setMetas] = useState<Record<string, CourseMeta> | null>(null);
   const [failed, setFailed] = useState(false);
+  const [salehImageFailed, setSalehImageFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -135,6 +138,7 @@ export default function TeacherSpaceContent({
     ? "/signup?tenant=ahmed-gamal"
     : "/signup?tenant=sanad-demo";
   const isLoginHref = (href?: string) => Boolean(href?.startsWith("/login"));
+  const showSalehHeroPhoto = isSaleh && !salehImageFailed;
   const heroSecondaryHref = space.ctaSecondaryHref ?? "#courses";
   const heroSecondaryIsLogin = isLoginHref(heroSecondaryHref) || heroSecondaryHref === loginHref;
   const mobileHref = space.mobileCtaHref ?? loginHref;
@@ -225,7 +229,28 @@ export default function TeacherSpaceContent({
           </svg>
 
           <div className="ts-hero-id">
-            {isAhmed ? (
+            {showSalehHeroPhoto ? (
+              <Image
+                className="ts-avatar"
+                src={SALEH_HUSSEIN_PHOTO_SRC}
+                alt={lang === "ar" ? "الأستاذ صالح حسين" : "Mr. Saleh Hussein"}
+                width={2048}
+                height={2048}
+                sizes="92px"
+                priority
+                loading="eager"
+                onError={() => setSalehImageFailed(true)}
+                style={{
+                  width: 92,
+                  height: 92,
+                  borderRadius: 24,
+                  objectFit: "cover",
+                  objectPosition: "center top",
+                  flexShrink: 0,
+                  display: "block",
+                }}
+              />
+            ) : isAhmed ? (
               <img
                 className="ts-avatar object-cover object-top rounded-2xl"
                 src={AHMED_GAMAL_PHOTO_SRC}
