@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, type CSSProperties } from "react";
+import Image from "next/image";
+import { useRef, useState, type CSSProperties } from "react";
+import { useLang } from "./i18n";
 import { teacherPhotoSrc } from "@/app/lib/teacher-photos";
 
 interface UniverseTeacher {
@@ -40,8 +42,12 @@ export default function TeacherUniverseCard({
 }) {
   const cardRef = useRef<HTMLElement>(null);
   const sheenRef = useRef<HTMLDivElement>(null);
+  const { lang } = useLang();
+  const [salehImageFailed, setSalehImageFailed] = useState(false);
   const accent = glow[teacher.motif] ?? teacher.accent;
   const photoSrc = teacherPhotoSrc(teacher);
+  const isSaleh = teacher.slug === "saleh-hussein";
+  const showSalehPhoto = isSaleh && !salehImageFailed;
 
   function onMove(e: React.MouseEvent) {
     const el = cardRef.current;
@@ -104,7 +110,27 @@ export default function TeacherUniverseCard({
         }}
       />
       <div style={{ position: "relative", display: "flex", gap: 28, alignItems: "center", flexWrap: "wrap" }}>
-        {photoSrc ? (
+        {showSalehPhoto ? (
+          <Image
+            src="/saleh_profile_portrait_corrected.png"
+            alt={lang === "ar" ? "الأستاذ صالح حسين" : "Mr. Saleh Hussein"}
+            width={2048}
+            height={2048}
+            sizes="96px"
+            loading="lazy"
+            onError={() => setSalehImageFailed(true)}
+            style={{
+              width: 96,
+              height: 96,
+              borderRadius: 24,
+              objectFit: "cover",
+              objectPosition: "center top",
+              flexShrink: 0,
+              display: "block",
+              border: "1px solid rgba(255,255,255,0.12)",
+            }}
+          />
+        ) : photoSrc && !isSaleh ? (
           <img
             src={photoSrc}
             alt={teacher.name}
