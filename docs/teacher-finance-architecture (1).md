@@ -4,7 +4,7 @@
 **Status:** Draft v0.1 — 22 November 2026
 **Owner:** Omar
 **Audience:** Omar, and coding agents (OpenCode or similar) that will implement it
-**Companion file:** `teacher-finance-design-direction.md`
+**Companion file:** `teacher-finance-design-direction (1).md`
 
 > This document is a brief, not a verdict on the existing code. Every statement under "Current State" comes from Omar's own report and **must be verified by repository inspection before anything is built**. Where this brief and the real repository disagree, the repository wins and the brief gets corrected.
 
@@ -39,11 +39,11 @@ Make the platform the **official, auditable source of truth for each teacher's (
 | Area | Reported state | Verification needed |
 |---|---|---|
 | Multi-tenancy | Isolation works locally with a non-owner `app_user`; 138 RLS policies on 43 tables | Confirm FORCE RLS, confirm which tables carry `tenant_id`, confirm party-level (teacher) scoping |
-| Auth | JWT + refresh rotation + CSRF + tenant bound to host | Identify role model (teacher, center admin, platform admin) |
+| Auth | JWT + refresh rotation + CSRF; verified `tenantId` is authoritative, not merely Host; optional `tenantSlug` only breaks ties for explicit selection | Identify role model (teacher, center admin, platform admin); no center-admin role exists yet |
 | Payments | Paymob/Fawry webhooks, vouchers, refunds, idempotency, ledger, entitlements — built; **real sandbox charge/refund not yet done** | Read actual ledger schema; determine whether it is double-entry; find where (if anywhere) commission is computed today |
 | Outbox | Phase 1 local only (sweep, HMAC, retry, dead-letter) | Decide whether finance events publish through it |
 | Infra | API still on a laptop behind a temporary tunnel; stable hosting not yet in place | Do not build anything that depends on stable URLs until hosting exists |
-| Stack | NestJS, Prisma, PostgreSQL, Redis, BullMQ | Confirm versions and module layout |
+| Stack | NestJS 10, Prisma 5, PostgreSQL, Redis, Bull (not BullMQ) | Confirm module layout against `apps/api/package.json` and `docs/CURRENT-STATE.md` |
 
 Gateway reports (Paymob/Fawry settlement files) and payout capabilities are **unknown** — see §18.
 
@@ -205,7 +205,7 @@ If the gateway does not provide an API or report that supports this, reconciliat
 
 ## 11. Exports
 
-Async via the existing Redis/BullMQ stack; never generated inside the request.
+Async via the existing Redis/Bull stack; never generated inside the request.
 
 | Format | Content | Notes |
 |---|---|---|

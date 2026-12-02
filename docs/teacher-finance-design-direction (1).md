@@ -4,7 +4,7 @@
 **Status:** Draft v0.1 — 22 November 2026
 **Owner:** Omar
 **Audience:** Omar, designers, and coding agents implementing the UI
-**Companion file:** `teacher-finance-architecture.md` (data, ledger, exports, APIs)
+**Companion file:** `teacher-finance-architecture (1).md` (data, ledger, exports, APIs)
 
 > Direction, not decoration. Every color, motion, and interaction below has a stated meaning. If a visual choice cannot answer "what does this tell the user?", it does not ship.
 
