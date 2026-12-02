@@ -5,6 +5,7 @@ import { catalogCopy } from "../lib/copy";
 import { toCourseCardViewModel, lessonsCountLabel, examsCountLabel } from "../lib/view-model";
 import { CourseCover } from "./CourseCover";
 import { CourseProgression, type CardProgress } from "./CourseProgression";
+import { teacherPhotoSrc } from "@/app/lib/teacher-photos";
 
 export function CourseCard({
   course,
@@ -20,6 +21,7 @@ export function CourseCard({
   const { lang } = useLang();
   const copy = catalogCopy(lang);
   const vm = toCourseCardViewModel(course, lang, copy.lead);
+  const teacherPhoto = course.teacher ? teacherPhotoSrc(course.teacher) : null;
   const meta = [
     vm.lessonsCount > 0 ? lessonsCountLabel(vm.lessonsCount, lang) : null,
     vm.durationLabel,
@@ -57,7 +59,11 @@ export function CourseCard({
         <p className="cat-card-desc">{vm.shortDescription ?? copy.lead}</p>
         {vm.teacherName ? (
           <p className="cat-card-teacher">
-            <span className="cat-teacher-avatar" aria-hidden="true">{vm.teacherInitial}</span>
+            {teacherPhoto ? (
+              <img className="cat-teacher-avatar object-cover object-top rounded-2xl" src={teacherPhoto} alt={vm.teacherName ?? ""} width={22} height={22} />
+            ) : (
+              <span className="cat-teacher-avatar" aria-hidden="true">{vm.teacherInitial}</span>
+            )}
             <span className="cat-teacher-name">{vm.teacherName}</span>
           </p>
         ) : null}

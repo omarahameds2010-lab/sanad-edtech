@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, type CSSProperties } from "react";
+import { teacherPhotoSrc } from "@/app/lib/teacher-photos";
 
 interface UniverseTeacher {
   slug: string;
@@ -40,6 +41,7 @@ export default function TeacherUniverseCard({
   const cardRef = useRef<HTMLElement>(null);
   const sheenRef = useRef<HTMLDivElement>(null);
   const accent = glow[teacher.motif] ?? teacher.accent;
+  const photoSrc = teacherPhotoSrc(teacher);
 
   function onMove(e: React.MouseEvent) {
     const el = cardRef.current;
@@ -102,25 +104,44 @@ export default function TeacherUniverseCard({
         }}
       />
       <div style={{ position: "relative", display: "flex", gap: 28, alignItems: "center", flexWrap: "wrap" }}>
-        <div
-          aria-hidden
-          style={{
-            width: 96,
-            height: 96,
-            borderRadius: 24,
-            flexShrink: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 48,
-            fontWeight: 800,
-            color: accent,
-            background: "rgba(255,255,255,0.06)",
-            border: "1px solid rgba(255,255,255,0.12)",
-          }}
-        >
-          {avatarLetter[teacher.motif] ?? teacher.name[0]}
-        </div>
+        {photoSrc ? (
+          <img
+            src={photoSrc}
+            alt={teacher.name}
+            width={96}
+            height={96}
+            style={{
+              width: 96,
+              height: 96,
+              borderRadius: 16,
+              objectFit: "cover",
+              objectPosition: "top",
+              flexShrink: 0,
+              display: "block",
+              border: "1px solid rgba(255,255,255,0.12)",
+            }}
+          />
+        ) : (
+          <div
+            aria-hidden
+            style={{
+              width: 96,
+              height: 96,
+              borderRadius: 24,
+              flexShrink: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 48,
+              fontWeight: 800,
+              color: accent,
+              background: "rgba(255,255,255,0.06)",
+              border: "1px solid rgba(255,255,255,0.12)",
+            }}
+          >
+            {avatarLetter[teacher.motif] ?? teacher.name[0]}
+          </div>
+        )}
         <div style={{ flex: "1 1 220px" }}>
           <span
             style={{

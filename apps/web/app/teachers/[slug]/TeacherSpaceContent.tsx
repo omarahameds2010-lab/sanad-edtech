@@ -16,6 +16,7 @@ import {
 } from "@/app/components/editorial/EditorialCourseCard";
 import { api } from "@/app/lib/api";
 import { countWord, durationLabel, priceLabel } from "@/app/lib/format";
+import { AHMED_GAMAL_PHOTO_SRC } from "@/app/lib/teacher-photos";
 import {
   AHMED_COURSES,
   AHMED_SPACE,
@@ -223,9 +224,21 @@ export default function TeacherSpaceContent({
           </svg>
 
           <div className="ts-hero-id">
-            <div className="ts-avatar" aria-hidden>
-              {isAhmed ? "أ" : "ع"}
-            </div>
+            {isAhmed ? (
+              <img
+                className="ts-avatar object-cover object-top rounded-2xl"
+                src={AHMED_GAMAL_PHOTO_SRC}
+                alt={teacher.name}
+                width={92}
+                height={92}
+                loading="eager"
+                decoding="async"
+              />
+            ) : (
+              <div className="ts-avatar" aria-hidden>
+                ع
+              </div>
+            )}
             <div className="ts-hero-name">
               <div className="ts-chips">
                 <span className="ts-chip">{teacher.subject}</span>

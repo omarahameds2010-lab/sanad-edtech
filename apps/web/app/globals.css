@@ -3132,6 +3132,10 @@ textarea.sc-input {
 .ts-avatar:hover {
   transform: rotate(5deg) translateY(-4px);
 }
+.ts-avatar.object-cover { object-fit: cover; object-position: top center; }
+.ts-avatar.object-top { object-position: top center; }
+.ts-avatar.rounded-2xl { border-radius: 1rem; }
+img.ts-avatar { padding: 0; overflow: hidden; }
 .ts-chips {
   display: flex;
   gap: 8px;
