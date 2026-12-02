@@ -17568,7 +17568,70 @@ a.lc-side-cta:focus-visible {
   padding: clamp(18px, 3vw, 32px);
   text-align: start;
 }
-.teacher-settings-header { margin-bottom: 22px; }
+.teacher-settings-header { margin-bottom: 18px; }
+.teacher-settings-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+  color: var(--text-primary, #d4d4d8);
+  font-size: 12px;
+}
+.teacher-settings-breadcrumb a { color: inherit; }
+.teacher-settings-save {
+  margin: 10px 0 0;
+  color: var(--text-primary, #d4d4d8);
+  font-size: 12px;
+  font-weight: 700;
+}
+.teacher-settings-search-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.4fr) minmax(180px, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+.teacher-settings-search-row label {
+  color: var(--text-primary, #e4e4e7);
+  font-size: 13px;
+  font-weight: 700;
+}
+.teacher-settings-search-row input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid var(--paper-200, #52525b);
+  border-radius: 12px;
+  background: var(--paper-50, #18181b);
+  color: var(--text-primary, #fafafa);
+}
+.teacher-settings-command { min-height: 42px; white-space: nowrap; }
+.teacher-settings-command kbd { font: inherit; }
+.teacher-settings-subnav {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0;
+  margin-bottom: 8px;
+  background: var(--card-bg, var(--paper-50, #121214));
+}
+.teacher-settings-subnav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid var(--paper-200, #3f3f46);
+  border-radius: 999px;
+  color: var(--text-primary, #fafafa);
+  text-decoration: none;
+}
+.teacher-settings-copy { margin-top: 14px; width: auto; }
 .teacher-settings-eyebrow {
   margin: 0 0 6px;
   color: var(--text-primary, #e4e4e7);
@@ -17648,6 +17711,9 @@ html[data-theme="light"] .teacher-settings-eyebrow { color: #111827; }
 html[data-theme="light"] .teacher-settings-status[data-status="ACTIVE"] { color: #166534; }
 @media (max-width: 640px) {
   .teacher-settings-row { grid-template-columns: 1fr; gap: 4px; }
+  .teacher-settings-search-row { grid-template-columns: 1fr; }
+  .teacher-settings-command { width: 100%; }
+  .teacher-settings-copy { width: 100%; }
   .teacher-settings-logout { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {

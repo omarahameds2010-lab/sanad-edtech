@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/app/lib/auth";
 import { api, type CurrentTenant, type UserProfile } from "@/app/lib/api";
 import { useLang } from "@/app/components/landing/i18n";
+import { useCommandPalette } from "@/app/hooks/useCommandPalette";
 import LogoutButton from "@/app/components/LogoutButton";
+import { filterSettingsSections, settingsRegistry, settingsSectionName } from "./settings-registry";
 
 const tenantStatusLabels = {
   ar: {
@@ -35,10 +37,15 @@ function tenantStatusLabel(status: string | undefined, lang: "ar" | "en"): strin
 export default function TeacherSettingsPage() {
   const { token, userName } = useAuth();
   const { lang } = useLang();
+  const { open: openCommandPalette } = useCommandPalette();
   const [tenant, setTenant] = useState<CurrentTenant | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [copyStatus, setCopyStatus] = useState("");
   const dir = lang === "ar" ? "rtl" : "ltr";
+  const isArabic = lang === "ar";
+  const visibleSections = useMemo(() => filterSettingsSections(settingsRegistry, query), [query]);
 
   useEffect(() => {
     if (!token) return;
@@ -48,7 +55,7 @@ export default function TeacherSettingsPage() {
       if (tenantResult.status === "fulfilled") {
         setTenant(tenantResult.value);
       } else {
-        setError(lang === "ar" ? "تعذر تحميل الإعدادات" : "Could not load settings");
+        setError(isArabic ? "تعذر تحميل الإعدادات" : "Could not load settings");
       }
 
       if (profileResult.status === "fulfilled") {
@@ -57,14 +64,25 @@ export default function TeacherSettingsPage() {
         setProfile(null);
       }
     });
-  }, [token, lang]);
+  }, [token, isArabic]);
+
+  async function copyRegistrationLink() {
+    if (!tenant) return;
+    const url = `${window.location.origin}/signup?tenant=${encodeURIComponent(tenant.slug)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopyStatus(isArabic ? "تم نسخ رابط التسجيل" : "Registration link copied");
+    } catch {
+      setCopyStatus(isArabic ? "تعذر النسخ" : "Could not copy");
+    }
+  }
 
   if (!token) {
     return (
       <div className="card teacher-settings" dir={dir}>
         <p>
-          {lang === "ar" ? "سجّل الدخول أولًا." : "Please sign in first."}{" "}
-          <Link href="/login">{lang === "ar" ? "تسجيل الدخول" : "Sign in"}</Link>
+          {isArabic ? "سجّل الدخول أولًا." : "Please sign in first."}{" "}
+          <Link href="/login">{isArabic ? "تسجيل الدخول" : "Sign in"}</Link>
         </p>
       </div>
     );
@@ -81,64 +99,103 @@ export default function TeacherSettingsPage() {
   if (!tenant) {
     return (
       <div className="card teacher-settings" dir={dir} aria-busy="true">
-        <p>{lang === "ar" ? "جاري التحميل…" : "Loading…"}</p>
+        <p>{isArabic ? "جاري التحميل…" : "Loading…"}</p>
       </div>
     );
   }
 
-  const profileName = profile?.name ?? userName ?? (lang === "ar" ? "حسابك" : "Your account");
+  const profileName = profile?.name ?? userName ?? (isArabic ? "حسابك" : "Your account");
 
   return (
     <div className="card teacher-settings" dir={dir} lang={lang}>
       <header className="teacher-settings-header">
-        <p className="teacher-settings-eyebrow">{lang === "ar" ? "المساحة" : "Workspace"}</p>
-        <h1>{lang === "ar" ? "الإعدادات" : "Settings"}</h1>
+        <nav className="teacher-settings-breadcrumb" aria-label={isArabic ? "مسار الإعدادات" : "Settings breadcrumb"}>
+          <Link href="/teacher">{isArabic ? "الإعدادات" : "Settings"}</Link>
+          <span aria-hidden> / </span>
+          <span>{isArabic ? "المساحة" : "Workspace"}</span>
+        </nav>
+        <p className="teacher-settings-eyebrow">{isArabic ? "المساحة" : "Workspace"}</p>
+        <h1>{isArabic ? "الإعدادات" : "Settings"}</h1>
         <p className="teacher-settings-note">
-          {lang === "ar"
-            ? "عرض البيانات الحالية فقط؛ لا يمكن التعديل من هذه الصفحة."
-            : "Current data is read-only; nothing can be edited from this page."}
+          {isArabic ? "عرض البيانات الحالية فقط؛ لا يمكن التعديل من هذه الصفحة." : "Current data is read-only; nothing can be edited from this page."}
+        </p>
+        <p className="teacher-settings-save" role="status">
+          {isArabic ? "كل التغييرات محفوظة" : "All changes saved"}
         </p>
       </header>
 
-      <section aria-labelledby="teacher-settings-space" className="teacher-settings-section">
-        <h2 id="teacher-settings-space">{lang === "ar" ? "هوية المساحة" : "Space identity"}</h2>
-        <dl className="teacher-settings-list" aria-label={lang === "ar" ? "بيانات المساحة" : "Space data"}>
-          <div className="teacher-settings-row">
-            <dt>{lang === "ar" ? "اسم المساحة" : "Space name"}</dt>
-            <dd>{tenant.name}</dd>
-          </div>
-          <div className="teacher-settings-row">
-            <dt>{lang === "ar" ? "المعرّف (slug)" : "Identifier (slug)"}</dt>
-            <dd dir="ltr">{tenant.slug}</dd>
-          </div>
-          <div className="teacher-settings-row">
-            <dt>{lang === "ar" ? "الحالة" : "Status"}</dt>
-            <dd>
-              <span className="teacher-settings-status" data-status={tenant.status?.toUpperCase() ?? "unknown"}>
-                {tenantStatusLabel(tenant.status, lang)}
-              </span>
-            </dd>
-          </div>
-        </dl>
-      </section>
+      <div className="teacher-settings-search-row">
+        <label htmlFor="teacher-settings-search">{isArabic ? "بحث في الإعدادات" : "Search settings"}</label>
+        <input
+          id="teacher-settings-search"
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={isArabic ? "ابحث بالعربي أو الإنجليزي…" : "Search Arabic or English…"}
+          autoComplete="off"
+        />
+        <button type="button" className="lp-btn teacher-settings-command" onClick={openCommandPalette}>
+          <kbd>Ctrl K</kbd>
+          <span>{isArabic ? "أوامر" : "Commands"}</span>
+        </button>
+      </div>
 
-      <section aria-labelledby="teacher-settings-account" className="teacher-settings-section">
-        <h2 id="teacher-settings-account">{lang === "ar" ? "الأمان والجلسات" : "Security & sessions"}</h2>
-        <dl className="teacher-settings-list" aria-label={lang === "ar" ? "بيانات المدرس" : "Teacher data"}>
-          <div className="teacher-settings-row">
-            <dt>{lang === "ar" ? "اسم المدرس" : "Teacher name"}</dt>
-            <dd>{profileName}</dd>
-          </div>
-          <div className="teacher-settings-row">
-            <dt>{lang === "ar" ? "رقم الموبايل" : "Phone number"}</dt>
-            <dd dir="ltr">{profile?.phone ?? (lang === "ar" ? "غير متوفر" : "Not available")}</dd>
-          </div>
-        </dl>
-        <p className="teacher-settings-note">
-          {lang === "ar" ? "لو خلصت شغلك، اقفل الجلسة بأمان." : "When you are done, close your session safely."}
-        </p>
-        <LogoutButton className="lp-btn lp-btn-danger teacher-settings-logout" />
-      </section>
+      <nav className="teacher-settings-subnav" aria-label={isArabic ? "أقسام الإعدادات" : "Settings sections"}>
+        {visibleSections.map((section) => (
+          <a key={section.id} href={`#${section.id}`} aria-current="page">
+            <span aria-hidden>{section.icon}</span>
+            {settingsSectionName(section, lang)}
+          </a>
+        ))}
+      </nav>
+
+      {visibleSections.length === 0 ? <p role="status">{isArabic ? "لا توجد نتائج" : "No results"}</p> : null}
+
+      {visibleSections.some((section) => section.id === "identity") ? (
+        <section id="identity" aria-labelledby="teacher-settings-space" className="teacher-settings-section" aria-readonly="true" data-readonly="true">
+          <h2 id="teacher-settings-space">{isArabic ? "هوية المساحة" : "Space identity"}</h2>
+          <dl className="teacher-settings-list" aria-label={isArabic ? "بيانات المساحة" : "Space data"}>
+            <div className="teacher-settings-row">
+              <dt>{isArabic ? "اسم المساحة" : "Space name"}</dt>
+              <dd>{tenant.name}</dd>
+            </div>
+            <div className="teacher-settings-row">
+              <dt>{isArabic ? "المعرّف (slug)" : "Identifier (slug)"}</dt>
+              <dd dir="ltr">{tenant.slug}</dd>
+            </div>
+            <div className="teacher-settings-row">
+              <dt>{isArabic ? "الحالة" : "Status"}</dt>
+              <dd>
+                <span className="teacher-settings-status" data-status={tenant.status?.toUpperCase() ?? "unknown"}>
+                  {tenantStatusLabel(tenant.status, lang)}
+                </span>
+              </dd>
+            </div>
+          </dl>
+          <button type="button" className="lp-btn teacher-settings-copy" onClick={copyRegistrationLink}>
+            {isArabic ? "نسخ رابط التسجيل" : "Copy registration link"}
+          </button>
+          <p className="teacher-settings-note" role="status">{copyStatus}</p>
+        </section>
+      ) : null}
+
+      {visibleSections.some((section) => section.id === "security") ? (
+        <section id="security" aria-labelledby="teacher-settings-account" className="teacher-settings-section" aria-readonly="true" data-readonly="true">
+          <h2 id="teacher-settings-account">{isArabic ? "الأمان والجلسات" : "Security & sessions"}</h2>
+          <dl className="teacher-settings-list" aria-label={isArabic ? "بيانات المدرس" : "Teacher data"}>
+            <div className="teacher-settings-row">
+              <dt>{isArabic ? "اسم المدرس" : "Teacher name"}</dt>
+              <dd>{profileName}</dd>
+            </div>
+            <div className="teacher-settings-row">
+              <dt>{isArabic ? "رقم الموبايل" : "Phone number"}</dt>
+              <dd dir="ltr">{profile?.phone ?? (isArabic ? "غير متوفر" : "Not available")}</dd>
+            </div>
+          </dl>
+          <p className="teacher-settings-note">{isArabic ? "لو خلصت شغلك، اقفل الجلسة بأمان." : "When you are done, close your session safely."}</p>
+          <LogoutButton className="lp-btn lp-btn-danger teacher-settings-logout" />
+        </section>
+      ) : null}
     </div>
   );
 }

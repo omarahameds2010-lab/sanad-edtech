@@ -50,6 +50,13 @@ const teacherActions: CommandAction[] = [
     perform: () => window.location.assign("/teacher/exams"),
   },
   {
+    id: "go-settings",
+    title: "افتح الإعدادات",
+    category: "تنقل",
+    keywords: ["go", "settings", "إعدادات", "اعدادات", "space", "slug", "log out", "خروج"],
+    perform: () => window.location.assign("/teacher/settings"),
+  },
+  {
     id: "go-payments",
     title: "افتح المدفوعات",
     category: "تنقل",
