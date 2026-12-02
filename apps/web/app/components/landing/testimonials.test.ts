@@ -94,8 +94,8 @@ describe("testimonials data", () => {
     expect(mustafa?.school?.en).toBe("El-Saeedia Secondary School");
   });
 
-  it("has natural English quote + author versions for all seven testimonials", () => {
-    expect(testimonials).toHaveLength(7);
+  it("has natural English quote + author versions for every testimonial", () => {
+    expect(testimonials).toHaveLength(9);
     for (const item of testimonials) {
       expect(item.textEn?.trim().length).toBeGreaterThan(0);
       expect(item.author.en?.trim().length).toBeGreaterThan(0);

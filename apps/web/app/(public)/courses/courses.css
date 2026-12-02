@@ -97,6 +97,12 @@
   background: linear-gradient(to top, rgba(11,13,16,.82) 0%, rgba(11,13,16,.34) 45%, rgba(11,13,16,.12) 100%),
               linear-gradient(to bottom, rgba(11,13,16,.38) 0%, transparent 38%);
 }
+.cat-cover:has(.cat-cover-image) .cat-cover-pattern { opacity: .18; }
+.cat-cover::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(to top, rgba(11,13,16,.82) 0%, rgba(11,13,16,.34) 45%, rgba(11,13,16,.12) 100%),
+              linear-gradient(to bottom, rgba(11,13,16,.38) 0%, transparent 38%);
+}
 .cat-cover-numeral { position: absolute; inset-inline-end: 6%; bottom: -34px; font-size: clamp(96px, 22vw, 150px); font-weight: 850; line-height: 1; color: rgba(255,255,255,.16); user-select: none; }
 .cat-cover-badge { position: absolute; top: 10px; inset-inline-start: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; background: rgba(11,13,16,.42); backdrop-filter: blur(6px); font-size: 11.5px; font-weight: 700; }
 .cat-cover-level { position: absolute; top: 10px; inset-inline-end: 10px; z-index: 2; padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.24); font-size: 11px; font-weight: 700; }

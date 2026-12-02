@@ -88,6 +88,24 @@ export const testimonials: readonly Testimonial[] = [
     school: { ar: "طالب بالصف الثالث الثانوي", en: "3rd Year High School Student" },
     rating: 5,
   },
+  {
+    id: "hossam-hassan",
+    order: 8,
+    text: "منصة جميلة ما شاء الله، كل حاجة موجودة وسهلة الوصول، والألوان كلها هادية ومريحة للعين، واسم جميل (سند).",
+    textEn: "A wonderful platform, Masha'Allah. Everything is available and easy to access, the colors are calm and easy on the eyes, and 'Sanad' is a lovely name.",
+    author: { ar: "حسام حسن", en: "Hossam Hassan" },
+    school: { ar: "الصف الأول الثانوي", en: "1st Year Secondary School" },
+    rating: 5,
+  },
+  {
+    id: "eyad-islam",
+    order: 9,
+    text: "لا ما شاء الله المنصة حلوة أوي، ربنا يبارك فيها كده وأشوفها منصة عالمية قد الدنيا، بعتها لكذا واحد من صحابي وعجبتهم، بالتوفيق إن شاء الله.",
+    textEn: "Masha'Allah, the platform is really great. May God bless it and make it a huge global platform. I shared it with several of my friends and they liked it. Best of luck, Insha'Allah.",
+    author: { ar: "إياد إسلام", en: "Eyad Islam" },
+    school: { ar: "تانيه باكلوريا", en: "2nd Baccalaureate" },
+    rating: 5,
+  },
 ];
 
 export interface RatingSummary {
