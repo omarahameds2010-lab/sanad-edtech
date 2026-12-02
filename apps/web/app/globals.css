@@ -17562,10 +17562,18 @@ a.lc-side-cta:focus-visible {
 
 /* Teacher settings — read-only RTL-safe workspace */
 .teacher-settings {
+  --text-primary: var(--tc-ink, #fafafa);
+  --paper-50: #0b0d10;
+  --paper-200: #52525b;
+  --card-bg: #0b0d10;
   box-sizing: border-box;
   width: 100%;
   max-width: 960px;
   padding: clamp(18px, 3vw, 32px);
+  border: 1px solid var(--tc-hairline, rgba(255, 255, 255, 0.12));
+  border-radius: 24px;
+  background: #0b0d10;
+  color: var(--tc-ink, #fafafa);
   text-align: start;
 }
 .teacher-settings-header { margin-bottom: 18px; }
@@ -17607,8 +17615,26 @@ a.lc-side-cta:focus-visible {
   background: var(--paper-50, #18181b);
   color: var(--text-primary, #fafafa);
 }
-.teacher-settings-command { min-height: 42px; white-space: nowrap; }
-.teacher-settings-command kbd { font: inherit; }
+.teacher-settings-command {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  white-space: nowrap;
+  border: 1px solid var(--tc-hairline-on, rgba(255, 255, 255, 0.18));
+  border-radius: 12px;
+  background: #18181b;
+  color: var(--tc-ink, #fafafa);
+}
+.teacher-settings-command kbd {
+  padding: 2px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 6px;
+  background: #0b0d10;
+  color: inherit;
+  font: inherit;
+}
 .teacher-settings-subnav {
   position: sticky;
   top: 0;
@@ -17618,7 +17644,7 @@ a.lc-side-cta:focus-visible {
   gap: 8px;
   padding: 10px 0;
   margin-bottom: 8px;
-  background: var(--card-bg, var(--paper-50, #121214));
+  background: var(--card-bg, var(--paper-50, #0b0d10));
 }
 .teacher-settings-subnav a {
   display: inline-flex;
@@ -17631,7 +17657,14 @@ a.lc-side-cta:focus-visible {
   color: var(--text-primary, #fafafa);
   text-decoration: none;
 }
-.teacher-settings-copy { margin-top: 14px; width: auto; }
+.teacher-settings-copy {
+  margin-top: 14px;
+  width: auto;
+  border: 1px solid var(--tc-hairline-on, rgba(255, 255, 255, 0.18));
+  border-radius: 12px;
+  background: #18181b;
+  color: var(--tc-ink, #fafafa);
+}
 .teacher-settings-eyebrow {
   margin: 0 0 6px;
   color: var(--text-primary, #e4e4e7);
@@ -17709,6 +17742,25 @@ html[data-theme="light"] .teacher-settings h2,
 html[data-theme="light"] .teacher-settings-note,
 html[data-theme="light"] .teacher-settings-eyebrow { color: #111827; }
 html[data-theme="light"] .teacher-settings-status[data-status="ACTIVE"] { color: #166534; }
+html[data-theme="light"] .teacher-settings {
+  --text-primary: #111827;
+  --paper-50: #faf7f2;
+  --paper-200: #d1d5db;
+  --card-bg: #faf7f2;
+  border-color: #d1d5db;
+  background: #faf7f2;
+  color: #111827;
+}
+html[data-theme="light"] .teacher-settings-command,
+html[data-theme="light"] .teacher-settings-copy {
+  background: #ffffff;
+  color: #111827;
+  border-color: #9ca3af;
+}
+html[data-theme="light"] .teacher-settings-command kbd {
+  background: #f3f4f6;
+  border-color: #9ca3af;
+}
 @media (max-width: 640px) {
   .teacher-settings-row { grid-template-columns: 1fr; gap: 4px; }
   .teacher-settings-search-row { grid-template-columns: 1fr; }

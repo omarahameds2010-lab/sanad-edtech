@@ -140,14 +140,16 @@ export default function TeacherSettingsPage() {
         </button>
       </div>
 
-      <nav className="teacher-settings-subnav" aria-label={isArabic ? "أقسام الإعدادات" : "Settings sections"}>
-        {visibleSections.map((section) => (
-          <a key={section.id} href={`#${section.id}`} aria-current="page">
-            <span aria-hidden>{section.icon}</span>
-            {settingsSectionName(section, lang)}
-          </a>
-        ))}
-      </nav>
+      {visibleSections.length > 0 ? (
+        <nav className="teacher-settings-subnav" aria-label={isArabic ? "أقسام الإعدادات" : "Settings sections"}>
+          {visibleSections.map((section) => (
+            <a key={section.id} href={`#${section.id}`} aria-current="location">
+              <span aria-hidden>{section.icon}</span>
+              {settingsSectionName(section, lang)}
+            </a>
+          ))}
+        </nav>
+      ) : null}
 
       {visibleSections.length === 0 ? <p role="status">{isArabic ? "لا توجد نتائج" : "No results"}</p> : null}
 
