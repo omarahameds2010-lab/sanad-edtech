@@ -58,6 +58,7 @@ model Tenant {
   entitlements          Entitlement[]
   subscription          Subscription?
   studentLessonUnlocks  StudentLessonUnlock[]
+  certificates          Certificate[]
 
   @@map("tenants")
 }
@@ -133,6 +134,7 @@ model User {
   outboxEvents          OutboxEvent[]
   entitlements          Entitlement[]
   courses               Course[]               @relation("CourseTeacher")
+  certificates          Certificate[]
 
   @@unique([tenantId, phone])
   @@unique([tenantId, email])
@@ -238,10 +240,11 @@ model Course {
   updatedAt        DateTime     @updatedAt
   teacherId        String?
 
-  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  teacher     User?        @relation("CourseTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
-  sections    Section[]
-  enrollments Enrollment[]
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  teacher      User?         @relation("CourseTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
+  sections     Section[]
+  enrollments  Enrollment[]
+  certificates Certificate[]
 
   @@unique([tenantId, slug])
   @@index([tenantId])
@@ -830,6 +833,40 @@ enum EntitlementStatus {
   EXPIRED
   REVOKED
   PENDING
+}
+
+// ============================================
+// CERTIFICATES (Phase 2 — real issuance + verification)
+// ============================================
+
+enum CertificateStatus {
+  ISSUED
+  REVOKED
+}
+
+model Certificate {
+  id               String            @id @default(uuid())
+  tenantId         String
+  code             String            @unique
+  courseId         String
+  studentUserId    String?
+  studentName      String
+  subject          String
+  performanceLevel String            @default("gold")
+  courseLevel      String            @default("1")
+  status           CertificateStatus @default(ISSUED)
+  issuedAt         DateTime          @default(now())
+  revokedAt        DateTime?
+  createdById      String?
+
+  tenant  Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  course  Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  student User?  @relation(fields: [studentUserId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([courseId])
+  @@index([status])
+  @@map("certificates")
 }
 
 // ============================================
