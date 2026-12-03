@@ -35,6 +35,10 @@
 .codeBlock code { direction: ltr; unicode-bidi: isolate; font-size: 14px; }
 .status { display: flex; align-items: center; gap: 10px; margin: 18px 0 10px; color: #9f1d35; }
 .statusDot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.details { display: grid; gap: 10px; margin: 0 0 14px; }
+.detailRow { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--paper-200, #d8d4cb); border-radius: 12px; background: var(--paper-100, #f1ece4); }
+.detailRow dt { color: var(--ink-500, #59636e); font-size: 12px; font-weight: 800; }
+.detailRow dd { margin: 0; font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
 .backend { color: var(--ink-500, #59636e); line-height: 1.75; }
 .previewOnly { padding: 12px; border-radius: 12px; background: color-mix(in srgb, #9f1d35 8%, transparent); font-weight: 800; }
 .back { display: inline-flex; min-height: 44px; align-items: center; margin-top: 12px; color: var(--color-action-strong, #0d6b55); font-weight: 800; }
