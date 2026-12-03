@@ -43,6 +43,7 @@ interface CourseMeta {
   lessons: number;
   exams: number;
   seconds: number;
+  thumbnailUrl: string | null;
 }
 
 function FeatureIcon({ name }: { name: string }) {
@@ -117,6 +118,7 @@ export default function TeacherSpaceContent({
             exams: lessons.filter((l) => l.type === "EXAM" || l.type === "QUIZ")
               .length,
             seconds: content.reduce((a, l) => a + (l.duration ?? 0), 0),
+            thumbnailUrl: st.course.thumbnailUrl,
           };
         }
         setMetas(map);
@@ -346,6 +348,8 @@ export default function TeacherSpaceContent({
                       href={`/courses/${c.slug}`}
                       numeral={c.numeral}
                       lang={lang}
+                      thumbnailUrl={meta?.thumbnailUrl ?? null}
+                      eager={index < 2}
                       badges={[
                         {
                           label: courseCopy?.grade ?? c.slug,

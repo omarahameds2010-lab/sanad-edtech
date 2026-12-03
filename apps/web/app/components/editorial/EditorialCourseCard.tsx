@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import Image from "next/image";
+import { useState, type CSSProperties } from "react";
 
 /* ------------------------------------------------------------------
    EditorialCourseCard — the “book cover” course card.
@@ -39,6 +42,10 @@ export interface EditorialCourseCardProps {
   enrolled?: { pct: number; label: string } | null;
   /** Digit shaping for percentages. */
   lang?: "ar" | "en";
+  /** Optional real course cover; generated gradient remains fallback. */
+  thumbnailUrl?: string | null;
+  /** Eager only for first row; below-fold cards lazy. */
+  eager?: boolean;
   className?: string;
   style?: CSSProperties;
 }
@@ -94,9 +101,13 @@ export function EditorialCourseCard({
   arrow = "←",
   enrolled,
   lang = "ar",
+  thumbnailUrl,
+  eager = false,
   className,
   style,
 }: EditorialCourseCardProps) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const showCover = Boolean(thumbnailUrl) && !imageFailed;
   const pct = enrolled
     ? Math.max(2, Math.min(100, Math.round(enrolled.pct)))
     : 0;
@@ -115,11 +126,26 @@ export function EditorialCourseCard({
       }
     >
       <div className="ed-cover">
-        <span className="ed-cover-aurora" aria-hidden />
-        <span className="cover-grain" aria-hidden />
-        <span className="ed-cover-numeral" aria-hidden>
-          {numeral}
-        </span>
+        {showCover ? (
+          <Image
+            src={thumbnailUrl!}
+            alt=""
+            aria-hidden="true"
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 900px) 50vw, 33vw"
+            loading={eager ? "eager" : "lazy"}
+            priority={eager}
+            onError={() => setImageFailed(true)}
+            style={{ objectFit: "cover", objectPosition: "center", zIndex: 0 }}
+          />
+        ) : null}
+        <span className="ed-cover-aurora" aria-hidden style={{ zIndex: 1 }} />
+        <span className="cover-grain" aria-hidden style={{ zIndex: 1 }} />
+        {!showCover ? (
+          <span className="ed-cover-numeral" aria-hidden style={{ zIndex: 1 }}>
+            {numeral}
+          </span>
+        ) : null}
         {badges.length > 0 && (
           <span className="ed-cover-badges">
             {badges.map((b) => (
@@ -132,7 +158,21 @@ export function EditorialCourseCard({
             ))}
           </span>
         )}
-        <span className="ed-cover-shade" aria-hidden />
+        <span
+          className="ed-cover-shade"
+          aria-hidden
+          style={
+            showCover
+              ? {
+                  zIndex: 1,
+                  inset: 0,
+                  height: "100%",
+                  background:
+                    "linear-gradient(to bottom, rgba(11,13,16,.68), transparent 24%), linear-gradient(to top, rgba(11,13,16,.78), transparent 28%)",
+                }
+              : { zIndex: 1 }
+          }
+        />
         {caption && <span className="ed-cover-caption">{caption}</span>}
       </div>
 

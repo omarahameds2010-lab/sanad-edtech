@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import type { SubjectIconKey, SubjectMeta } from "../lib/registry";
 import { SubjectGlyph } from "./SubjectGlyph";
 
@@ -59,6 +59,7 @@ export function CourseCover({
   lang,
   thumbnailUrl,
   title,
+  loading = "lazy",
 }: {
   subject: SubjectMeta;
   numeral: string;
@@ -67,7 +68,9 @@ export function CourseCover({
   lang: "ar" | "en";
   thumbnailUrl?: string | null;
   title: string;
+  loading?: "lazy" | "eager";
 }) {
+  const [imageFailed, setImageFailed] = useState(false);
   const style = {
     "--cat-accent": subject.accent,
     "--cat-soft": subject.accentSoft,
@@ -77,9 +80,16 @@ export function CourseCover({
 
   return (
     <div className="cat-cover" style={style}>
-      {thumbnailUrl ? (
+      {thumbnailUrl && !imageFailed ? (
         // Server-provided raster is optional; generated CSS/SVG cover is always underneath.
-        <img className="cat-cover-image" src={thumbnailUrl} alt="" loading="lazy" />
+        <img
+          className="cat-cover-image"
+          src={thumbnailUrl}
+          alt=""
+          loading={loading}
+          style={{ objectFit: "cover", objectPosition: "center" }}
+          onError={() => setImageFailed(true)}
+        />
       ) : null}
       <svg className="cat-cover-pattern" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
         {patternNodes(subject.icon)}

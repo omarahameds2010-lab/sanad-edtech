@@ -291,7 +291,7 @@ export function CatalogPageContent() {
                 </div>
               ) : (
                 <div className={`cat-grid${filters.view === "list" ? " cat-grid-list" : ""}`} role="list">
-                  {visible.map((course) => <div role="listitem" key={course.id}><CourseCard course={course} enrolled={enrolledById.get(course.id) ?? null} /></div>)}
+                  {visible.map((course, index) => <div role="listitem" key={course.id}><CourseCard course={course} enrolled={enrolledById.get(course.id) ?? null} eager={index === 0} /></div>)}
                 </div>
               )}
             </section>

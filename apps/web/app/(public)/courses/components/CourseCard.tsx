@@ -12,11 +12,13 @@ export function CourseCard({
   enrolled,
   className = "",
   shelf = false,
+  eager = false,
 }: {
   course: PublicCatalogCourse;
   enrolled?: CardProgress | null;
   className?: string;
   shelf?: boolean;
+  eager?: boolean;
 }) {
   const { lang } = useLang();
   const copy = catalogCopy(lang);
@@ -46,6 +48,7 @@ export function CourseCard({
         lang={lang}
         thumbnailUrl={course.thumbnailUrl}
         title={vm.title}
+        loading={eager ? "eager" : "lazy"}
       />
       <div className="cat-card-body">
         <div className="cat-card-top">
