@@ -26,6 +26,17 @@ export const settingsRegistry: readonly SettingsSection[] = [
     order: 1,
   },
   {
+    id: "registration",
+    route: "/teacher/settings#registration",
+    group: "space",
+    icon: "link",
+    name: { ar: "رابط الطلاب", en: "Student link" },
+    keywords: ["رابط", "link", "تسجيل", "signup", "register", "student", "طالب", "كيب", "share"],
+    role: "TEACHER",
+    readOnly: true,
+    order: 2,
+  },
+  {
     id: "security",
     route: "/teacher/settings#security",
     group: "security",
@@ -34,7 +45,7 @@ export const settingsRegistry: readonly SettingsSection[] = [
     keywords: ["خروج", "log out", "logout", "تسجيل الخروج", "موبايل", "phone", "مدرس", "teacher", "session"],
     role: "TEACHER",
     readOnly: true,
-    order: 2,
+    order: 3,
   },
 ] as const;
 

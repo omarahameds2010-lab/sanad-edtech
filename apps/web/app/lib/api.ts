@@ -399,6 +399,15 @@ export interface UserProfile {
   phone?: string | null;
 }
 
+export interface AuthSessionSummary {
+  id: string;
+  familyId: string;
+  createdAt: string;
+  expiresAt: string;
+  lastRotatedAt: string;
+  deviceId: string | null;
+}
+
 export interface OrderListItem {
   id: string;
   number: string;
@@ -1309,6 +1318,9 @@ export const api = {
 
   getProfile: (token: string) =>
     apiFetch<UserProfile>("/api/users/me", { token }),
+
+  listSessions: (token: string) =>
+    apiFetch<AuthSessionSummary[]>("/api/auth/sessions", { token }),
 
   listOrders: (token: string) =>
     apiFetch<OrderListResult>("/api/payments/orders", { token }),
