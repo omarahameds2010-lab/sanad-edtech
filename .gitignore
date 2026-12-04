@@ -72,6 +72,10 @@ test-auth.txt
 *.tsbuildinfo
 tsconfig.tsbuildinfo
 
+# Next.js OG/Twitter metadata alt text is source-controlled, not a scratch note.
+!apps/web/app/opengraph-image.alt.txt
+
+
 # ---------------------------------------------------------------------------
 # NOTE: `*.txt` above already covers every loose log/scratch file in the repo
 # root and apps/*, which is why the earlier per-pattern entries are redundant.

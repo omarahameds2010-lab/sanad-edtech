@@ -7,12 +7,36 @@ import { ThemeProvider } from '@/app/lib/theme-provider';
 import { THEME_INIT_SCRIPT } from '@/app/lib/theme';
 import { LangProvider } from '@/app/components/landing/i18n';
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sanad-edtech.vercel.app';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'Learning Platform',
   description: 'One learning universe. Many learning identities.',
   // Google Search Console ownership proof (HTML-tag method).
   verification: {
     google: 'dlUCblFqO6NLb7gMtDGyont0pwN09Jg1TEU7j_Mkb_s',
+  },
+  openGraph: {
+    title: 'Learning Platform',
+    description: 'One learning universe. Many learning identities.',
+    siteName: 'سند',
+    locale: 'ar_AR',
+    type: 'website',
+    images: [
+      {
+        url: '/opengraph-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'سند — مساحة تعليمية لكل مدرس',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Learning Platform',
+    description: 'One learning universe. Many learning identities.',
+    images: ['/opengraph-image.png'],
   },
 };
 
