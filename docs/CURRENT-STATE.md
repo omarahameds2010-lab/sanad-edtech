@@ -378,3 +378,9 @@ Invoke-RestMethod https://sanad-edtech.vercel.app/api/health
 | `docs/DEMO-STABILITY.md` | Stable tunnel, watchdog, smoke, backup, and autostart runbook |
 | `docs/AUDIT-2026-10-16.md` | Historical audit, preserved as a dated snapshot |
 | `docs/GOVERNANCE.md` | Repository workflow and gates |
+
+## Icon rendering pattern (root-cause note, 2026-12-04)
+
+**Pattern that caused a production layout bug:** icon components rendered as `<svg {...props}>` **without** `base()`. A bare `<svg>` falls back to UA default **300×150**, `fill="black"`, `stroke="none"`, no `viewBox`; `size={n}` then spreads as an invalid `size` attribute instead of `width`/`height`. Result: solid-black blob icons + `inline-flex` pills/buttons stretched to ~150px, overflowing `.sectionIcon`, and collapsing grid/flex cells.
+
+**Rules:** every icon component must render through `base()` (`width`, `height`, `viewBox`, `fill="none"`, `stroke="currentColor"`, `strokeWidth`, `strokeLinecap`, `strokeLinejoin`, `aria-hidden`) — see `apps/web/app/teacher/components/TeacherIcons.tsx` and `apps/web/app/teacher/settings/SettingsIcons.tsx`. Fix at root; no per-element patches hiding a missing `base()`. `apps/web` has **no Tailwind** (no `tailwind.config.*`, no `@tailwind`); it uses CSS Modules + `globals.css`. Flex/grid children need `min-width: 0`; single-line values need `white-space: nowrap` + `text-overflow: ellipsis`.
