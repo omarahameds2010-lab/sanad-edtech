@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
@@ -6,7 +6,7 @@ import { useAuth } from "@/app/lib/auth";
 import {
   api,
   ApiError,
-  type TeacherCertificate,
+  type CertificateRecord,
   type TeacherCourse,
   type TeacherStudent,
 } from "@/app/lib/api";
@@ -60,24 +60,36 @@ export default function TeacherCertificatesPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [issued, setIssued] = useState<TeacherCertificate | null>(null);
+  const [issued, setIssued] = useState<CertificateRecord | null>(null);
   const [copied, setCopied] = useState(false);
+  const [certificates, setCertificates] = useState<CertificateRecord[] | null>(
+    null,
+  );
+  const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     if (!token) return;
     setLoadError(null);
     setCourses(null);
     setStudents(null);
-    Promise.all([api.listTeacherCourses(token), api.listStudents(token)])
-      .then(([courseRows, studentRows]) => {
+    setCertificates(null);
+    Promise.all([
+      api.listTeacherCourses(token),
+      api.listStudents(token),
+      api.listTeacherCertificates(token),
+    ])
+      .then(([courseRows, studentRows, certificateRows]) => {
         setCourses(courseRows);
         setStudents(studentRows);
+        setCertificates(certificateRows.certificates);
       })
       .catch((error) =>
         setLoadError(
           error instanceof ApiError
             ? error.message
-            : "تعذر تحميل الكورسات والطلاب.",
+            : "تعذر تحميل الكورسات والطلاب والشهادات.",
         ),
       );
   }, [token]);
@@ -139,6 +151,9 @@ export default function TeacherCertificatesPage() {
         courseLevel,
       });
       setIssued(result.certificate);
+      setCertificates((current) =>
+        current ? [result.certificate, ...current] : [result.certificate],
+      );
     } catch (error) {
       setSubmitError(
         error instanceof ApiError
@@ -158,6 +173,34 @@ export default function TeacherCertificatesPage() {
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
+    }
+  }
+
+  async function handleRevoke(certificateId: string) {
+    if (!token) return;
+    setRevokingId(certificateId);
+    setRevokeError(null);
+    try {
+      const result = await api.revokeTeacherCertificate(token, certificateId);
+      setCertificates((current) =>
+        current
+          ? current.map((row) =>
+              row.id === certificateId ? result.certificate : row,
+            )
+          : current,
+      );
+      setIssued((current) =>
+        current && current.id === certificateId ? result.certificate : current,
+      );
+      setConfirmRevokeId(null);
+    } catch (error) {
+      setRevokeError(
+        error instanceof ApiError
+          ? error.message
+          : "تعذر إلغاء الشهادة. حاول تاني.",
+      );
+    } finally {
+      setRevokingId(null);
     }
   }
 
@@ -191,7 +234,7 @@ export default function TeacherCertificatesPage() {
     );
   }
 
-  if (courses === null || students === null) {
+  if (courses === null || students === null || certificates === null) {
     return (
       <section className="tx-shell" aria-busy="true" aria-live="polite">
         <header className="tx-head">
@@ -201,7 +244,7 @@ export default function TeacherCertificatesPage() {
               إصدار الشهادات
             </span>
             <h1 className="tx-title">الشهادات</h1>
-            <p className="tx-sub">بنجهّز كورساتك وقائمة الطلاب…</p>
+            <p className="tx-sub">بنجهّز كورساتك وقائمة الطلاب والشهادات…</p>
           </div>
         </header>
         <div className={styles.skeleton} aria-hidden>
@@ -395,7 +438,15 @@ export default function TeacherCertificatesPage() {
         <aside className={styles.side} aria-live="polite">
           {issued ? (
             <div className={styles.result}>
-              <span className={styles.resultBadge}>صادرة</span>
+              <span
+                className={
+                  issued.status === "REVOKED"
+                    ? styles.resultBadgeRevoked
+                    : styles.resultBadge
+                }
+              >
+                {issued.status === "REVOKED" ? "ملغاة" : "صادرة"}
+              </span>
               <h2 className={styles.resultTitle}>تم إصدار الشهادة وحفظها</h2>
               <p className={styles.resultBody}>
                 الشهادة محفوظة باسم «{issued.studentName}» على كورس{" "}
@@ -416,7 +467,9 @@ export default function TeacherCertificatesPage() {
                 </div>
                 <div>
                   <dt>الحالة</dt>
-                  <dd>{issued.status === "ISSUED" ? "سارية" : issued.status}</dd>
+                  <dd>
+                    {issued.status === "REVOKED" ? "ملغاة" : "سارية"}
+                  </dd>
                 </div>
               </dl>
 
@@ -442,12 +495,107 @@ export default function TeacherCertificatesPage() {
               <ul className={styles.sideNoteList}>
                 <li>بتتحفظ الشهادة في قاعدة بيانات منصتك برمز فريد.</li>
                 <li>الطالب أو أي حد معاه الرمز يقدر يتحقق منها.</li>
-                <li>الإلغاء أو التعديل مش متاح من الشاشة دي حاليًا.</li>
+                <li>لو احتجت، تقدر تلغي الشهادة من قائمة «آخر الشهادات» تحت.</li>
               </ul>
             </div>
           )}
         </aside>
       </div>
+
+      <section className={styles.history} aria-label="آخر الشهادات">
+        <div className={styles.historyHead}>
+          <h2 className={styles.cardTitle}>آخر الشهادات الصادرة</h2>
+          <span className={styles.historyCount}>
+            {certificates.length} شهادة
+          </span>
+        </div>
+
+        {revokeError ? (
+          <p className={styles.error} role="alert">
+            {revokeError}
+          </p>
+        ) : null}
+
+        {certificates.length === 0 ? (
+          <p className={styles.hint}>
+            لسه مفيش شهادات صادرة من المساحة دي. أول شهادة هتظهر هنا بعد
+            الإصدار.
+          </p>
+        ) : (
+          <ul className={styles.historyList}>
+            {certificates.map((certificate) => {
+              const revoked = certificate.status === "REVOKED";
+              const courseTitle = courses.find(
+                (course) => course.id === certificate.courseId,
+              )?.title;
+
+              return (
+                <li key={certificate.id} className={styles.historyRow}>
+                  <div className={styles.historyMain}>
+                    <span className={styles.historyName}>
+                      {certificate.studentName}
+                    </span>
+                    <span className={styles.historyMeta}>
+                      {courseTitle ? `${courseTitle} — ` : ""}
+                      <code dir="ltr">{certificate.code}</code>
+                      {" — "}
+                      {formatIssuedAt(certificate.issuedAt)}
+                    </span>
+                  </div>
+
+                  <span
+                    className={
+                      revoked ? styles.badgeRevoked : styles.badgeIssued
+                    }
+                  >
+                    {revoked ? "ملغاة" : "سارية"}
+                  </span>
+
+                  <div className={styles.historyActions}>
+                    <Link
+                      className={styles.rowLink}
+                      href={`/verify/${encodeURIComponent(certificate.code)}`}
+                    >
+                      تحقق
+                    </Link>
+
+                    {revoked ? null : confirmRevokeId === certificate.id ? (
+                      <>
+                        <button
+                          type="button"
+                          className={styles.dangerBtn}
+                          onClick={() => handleRevoke(certificate.id)}
+                          disabled={revokingId === certificate.id}
+                        >
+                          {revokingId === certificate.id
+                            ? "جارٍ الإلغاء…"
+                            : "تأكيد الإلغاء"}
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.ghostBtn}
+                          onClick={() => setConfirmRevokeId(null)}
+                          disabled={revokingId === certificate.id}
+                        >
+                          تراجع
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className={styles.ghostBtn}
+                        onClick={() => setConfirmRevokeId(certificate.id)}
+                      >
+                        إلغاء الشهادة
+                      </button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </section>
   );
 }

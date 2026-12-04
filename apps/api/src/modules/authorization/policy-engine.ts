@@ -299,7 +299,7 @@ export class PolicyEngine {
         voucher: ["create", "read"],
         user: ["read"],
         tenant: ["read"],
-        certificate: ["create", "read"],
+        certificate: ["create", "read", "manage"],
         assignment: [
           "create",
           "read",

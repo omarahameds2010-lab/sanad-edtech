@@ -6,9 +6,11 @@ import { useAuth } from "@/app/lib/auth";
 import {
   api,
   ApiError,
+  type CertificateRecord,
   type EnrollmentItem,
   type UserProfile,
 } from "@/app/lib/api";
+import { certificateCopy } from "@/app/components/certificates/certificate-types";
 import LogoutButton from "@/app/components/LogoutButton";
 
 const roleLabels: Record<string, string> = {
@@ -162,14 +164,22 @@ export default function StudentProfilePage() {
   const { token } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [enrollments, setEnrollments] = useState<EnrollmentItem[] | null>(null);
+  const [certificates, setCertificates] = useState<CertificateRecord[] | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token) return;
-    Promise.all([api.getProfile(token), api.getMyEnrollments(token)])
-      .then(([p, e]) => {
+    Promise.all([
+      api.getProfile(token),
+      api.getMyEnrollments(token),
+      api.listMyCertificates(token),
+    ])
+      .then(([p, e, c]) => {
         setProfile(p);
         setEnrollments(e);
+        setCertificates(c.certificates);
       })
       .catch((e) =>
         setError(e instanceof ApiError ? e.message : "تعذر تحميل الملف الشخصي"),
@@ -193,7 +203,7 @@ export default function StudentProfilePage() {
         <p style={{ margin: 0 }}>{error}</p>
       </div>
     );
-  if (!profile || !enrollments) {
+  if (!profile || !enrollments || !certificates) {
     return (
       <div className="card" style={{ padding: 32 }}>
         <p style={{ margin: 0 }}>جاري تحميل ملفك…</p>
@@ -312,6 +322,128 @@ export default function StudentProfilePage() {
                 </p>
               </Link>
             ))}
+          </div>
+        )}
+      </section>
+
+      <section aria-label="شهاداتي" style={{ marginTop: 20 }}>
+        <h2
+          style={{ margin: "0 0 12px", fontSize: 20, color: "var(--ink-950)" }}
+        >
+          شهاداتي
+        </h2>
+        {certificates.length === 0 ? (
+          <div className="card" style={{ padding: 24 }}>
+            <p style={{ margin: "0 0 6px", color: "var(--text-muted)" }}>
+              لسه مفيش شهادات مربوطة بحسابك.
+            </p>
+            <p style={{ margin: 0, color: "var(--text-muted)", fontSize: 13 }}>
+              لما معلمك يصدرلك شهادة ويربطها بحسابك، هتلاقيها هنا برمزها.
+            </p>
+          </div>
+        ) : (
+          <div style={{ display: "grid", gap: 12 }}>
+            {certificates.map((certificate) => {
+              const revoked = certificate.status === "REVOKED";
+              const subject =
+                (certificateCopy.ar.subjects as Record<string, string>)[
+                  certificate.subject
+                ] ?? certificate.subject;
+              const performance =
+                (certificateCopy.ar.performance as Record<string, string>)[
+                  certificate.performanceLevel
+                ] ?? certificate.performanceLevel;
+
+              return (
+                <article
+                  key={certificate.id}
+                  className="card"
+                  style={{ padding: 20 }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: 12,
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <h3 style={{ margin: 0, color: "var(--ink-950)" }}>
+                      شهادة {subject}
+                    </h3>
+                    <span
+                      style={{
+                        padding: "4px 10px",
+                        borderRadius: 999,
+                        fontSize: 12,
+                        fontWeight: 800,
+                        background: revoked ? "#FDF0F2" : "#E6F4EE",
+                        color: revoked ? "#9F1D35" : "#046C4E",
+                      }}
+                    >
+                      {revoked ? "ملغاة" : "سارية"}
+                    </span>
+                  </div>
+
+                  <p
+                    style={{
+                      margin: "8px 0 0",
+                      fontSize: 13,
+                      color: "var(--text-muted)",
+                    }}
+                  >
+                    مستوى الأداء: {performance} — مستوى الدورة:{" "}
+                    {certificate.courseLevel}
+                  </p>
+
+                  <p
+                    style={{
+                      margin: "6px 0 0",
+                      fontSize: 13,
+                      color: "var(--text-muted)",
+                    }}
+                  >
+                    صدرت في{" "}
+                    {new Date(certificate.issuedAt).toLocaleDateString("ar-EG")}
+                    {revoked && certificate.revokedAt
+                      ? ` — أُلغيت في ${new Date(
+                          certificate.revokedAt,
+                        ).toLocaleDateString("ar-EG")}`
+                      : ""}
+                  </p>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: 10,
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      marginTop: 12,
+                    }}
+                  >
+                    <code
+                      dir="ltr"
+                      style={{
+                        padding: "6px 10px",
+                        borderRadius: 10,
+                        background: "#F1ECE4",
+                        fontWeight: 800,
+                        letterSpacing: "0.06em",
+                      }}
+                    >
+                      {certificate.code}
+                    </code>
+                    <Link
+                      href={`/verify/${encodeURIComponent(certificate.code)}`}
+                      className="lp-btn lp-btn-secondary"
+                    >
+                      صفحة التحقق
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>

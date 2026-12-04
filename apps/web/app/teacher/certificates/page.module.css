@@ -96,6 +96,16 @@
   font-weight: 800;
 }
 
+.resultBadgeRevoked {
+  justify-self: start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fdf0f2;
+  color: #9f1d35;
+  font-size: 12px;
+  font-weight: 800;
+}
+
 .resultTitle {
   margin: 0;
   font-size: 18px;
@@ -186,6 +196,148 @@
   max-width: 560px;
 }
 
+.history {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+  padding: clamp(18px, 2.5vw, 28px);
+  border: 1px solid var(--paper-200, #d8d4cb);
+  border-radius: 20px;
+  background: var(--paper-50, #fff);
+}
+
+.historyHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.historyCount {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--paper-100, #f1ece4);
+  color: var(--ink-600, #3d4652);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.historyList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.historyRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--paper-200, #d8d4cb);
+  border-radius: 14px;
+  background: var(--paper-0, #fdfcf9);
+}
+
+.historyMain {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.historyName {
+  font-weight: 800;
+}
+
+.historyMeta {
+  font-size: 12px;
+  color: var(--ink-500, #59636e);
+  overflow-wrap: anywhere;
+}
+
+.badgeIssued,
+.badgeRevoked {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.badgeIssued {
+  background: #e6f4ee;
+  color: #046c4e;
+}
+
+.badgeRevoked {
+  background: #fdf0f2;
+  color: #9f1d35;
+}
+
+.historyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.rowLink,
+.ghostBtn,
+.dangerBtn {
+  padding: 6px 12px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.rowLink {
+  border: 1px solid var(--paper-200, #d8d4cb);
+  color: var(--ink-700, #2c3440);
+  background: transparent;
+}
+
+.ghostBtn {
+  border: 1px solid var(--paper-200, #d8d4cb);
+  color: var(--ink-700, #2c3440);
+  background: transparent;
+}
+
+.dangerBtn {
+  border: 1px solid #e3b6bf;
+  color: #9f1d35;
+  background: #fdf0f2;
+}
+
+.rowLink:hover,
+.ghostBtn:hover {
+  background: var(--paper-100, #f1ece4);
+}
+
+.dangerBtn:hover {
+  background: #f9dfe3;
+}
+
+.rowLink:focus-visible,
+.ghostBtn:focus-visible,
+.dangerBtn:focus-visible {
+  outline: 2px solid var(--emerald-500, #0f766e);
+  outline-offset: 2px;
+}
+
+.rowLink:disabled,
+.ghostBtn:disabled,
+.dangerBtn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 @media (max-width: 1000px) {
   .layout {
     grid-template-columns: 1fr;
@@ -199,5 +351,13 @@
 @media (max-width: 640px) {
   .row {
     grid-template-columns: 1fr;
+  }
+
+  .historyRow {
+    grid-template-columns: 1fr;
+  }
+
+  .historyActions {
+    justify-content: flex-start;
   }
 }

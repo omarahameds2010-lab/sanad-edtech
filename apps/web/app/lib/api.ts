@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Typed HTTP client for the NestJS API.
  *
  * - Base URL comes from NEXT_PUBLIC_API_URL when set. The fail-safe defaults
@@ -861,8 +861,8 @@ export interface TeacherStudent {
   }>;
 }
 
-/** Persisted certificate row returned by the teacher issuance endpoint. */
-export interface TeacherCertificate {
+/** Persisted certificate row (teacher issuance + student display share the shape). */
+export interface CertificateRecord {
   id: string;
   tenantId: string;
   code: string;
@@ -1378,9 +1378,30 @@ export const api = {
       courseLevel: string;
     },
   ) =>
-    apiFetch<{ certificate: TeacherCertificate }>(
+    apiFetch<{ certificate: CertificateRecord }>(
       `/api/v1/teacher/certificates/${courseId}`,
       { token, method: "POST", body: input },
+    ),
+
+  listTeacherCertificates: (token: string, courseId?: string) =>
+    apiFetch<{ certificates: CertificateRecord[] }>(
+      `/api/v1/teacher/certificates${
+        courseId ? `?courseId=${encodeURIComponent(courseId)}` : ""
+      }`,
+      { token },
+    ),
+
+  revokeTeacherCertificate: (token: string, certificateId: string) =>
+    apiFetch<{ certificate: CertificateRecord }>(
+      `/api/v1/teacher/certificates/${certificateId}/revoke`,
+      { token, method: "POST", body: {} },
+    ),
+
+  /** Certificates explicitly linked to the signed-in student account. */
+  listMyCertificates: (token: string) =>
+    apiFetch<{ certificates: CertificateRecord[] }>(
+      `/api/v1/certificates/mine`,
+      { token },
     ),
 
   listSections: (token: string, courseId: string) =>

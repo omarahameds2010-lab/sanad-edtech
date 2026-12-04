@@ -9,6 +9,8 @@ function build(overrides: {
   courseFindFirst?: jest.Mock;
   certificateFindFirst?: jest.Mock;
   certificateCreate?: jest.Mock;
+  certificateFindMany?: jest.Mock;
+  certificateUpdate?: jest.Mock;
 } = {}) {
   const prisma = {
     course: {
@@ -24,6 +26,14 @@ function build(overrides: {
         overrides.certificateCreate ??
         jest.fn().mockImplementation(({ data }) => ({
           id: "cert-1",
+          ...data,
+        })),
+      findMany:
+        overrides.certificateFindMany ?? jest.fn().mockResolvedValue([]),
+      update:
+        overrides.certificateUpdate ??
+        jest.fn().mockImplementation(({ where, data }) => ({
+          id: where.id,
           ...data,
         })),
     },
@@ -154,5 +164,89 @@ describe("CertificatesService", () => {
         valid: false,
       }),
     );
+  });
+
+  it("lists tenant certificates newest-first and optionally filters by course", async () => {
+    const rows = [
+      { id: "cert-2", tenantId: "tenant-1", courseId: "course-2" },
+      { id: "cert-1", tenantId: "tenant-1", courseId: "course-1" },
+    ];
+    const { service, prisma } = build({
+      certificateFindMany: jest.fn().mockResolvedValue(rows),
+    });
+
+    const all = await service.list("tenant-1");
+    expect(all).toEqual(rows);
+    expect(prisma.certificate.findMany).toHaveBeenCalledWith({
+      where: { tenantId: "tenant-1" },
+      orderBy: { issuedAt: "desc" },
+      take: 100,
+    });
+
+    await service.list("tenant-1", "course-1");
+    expect(prisma.certificate.findMany).toHaveBeenLastCalledWith({
+      where: { tenantId: "tenant-1", courseId: "course-1" },
+      orderBy: { issuedAt: "desc" },
+      take: 100,
+    });
+  });
+
+  it("lists only the signed-in student's linked certificates", async () => {
+    const { service, prisma } = build();
+
+    await service.listForStudent("tenant-1", "user-1");
+
+    expect(prisma.certificate.findMany).toHaveBeenCalledWith({
+      where: { tenantId: "tenant-1", studentUserId: "user-1" },
+      orderBy: { issuedAt: "desc" },
+      take: 100,
+    });
+  });
+
+  it("revokes an issued certificate and stamps revokedAt", async () => {
+    const { service, prisma } = build();
+    prisma.certificate.findFirst.mockResolvedValue({
+      id: "cert-1",
+      tenantId: "tenant-1",
+      status: CertificateStatus.ISSUED,
+    });
+
+    const revoked = await service.revoke("tenant-1", "cert-1");
+
+    expect(prisma.certificate.update).toHaveBeenCalledWith({
+      where: { id: "cert-1" },
+      data: {
+        status: CertificateStatus.REVOKED,
+        revokedAt: expect.any(Date),
+      },
+    });
+    expect(revoked.status).toBe(CertificateStatus.REVOKED);
+  });
+
+  it("treats revoking an already-revoked certificate as idempotent", async () => {
+    const existing = {
+      id: "cert-1",
+      tenantId: "tenant-1",
+      status: CertificateStatus.REVOKED,
+      revokedAt: new Date("2026-12-04T10:00:00.000Z"),
+    };
+    const { service, prisma } = build({
+      certificateFindFirst: jest.fn().mockResolvedValue(existing),
+    });
+
+    const result = await service.revoke("tenant-1", "cert-1");
+
+    expect(result).toBe(existing);
+    expect(prisma.certificate.update).not.toHaveBeenCalled();
+  });
+
+  it("throws NotFound when revoking a certificate outside the tenant scope", async () => {
+    const { service, prisma } = build();
+    prisma.certificate.findFirst.mockResolvedValue(null);
+
+    await expect(service.revoke("tenant-1", "missing")).rejects.toThrow(
+      NotFoundException,
+    );
+    expect(prisma.certificate.update).not.toHaveBeenCalled();
   });
 });

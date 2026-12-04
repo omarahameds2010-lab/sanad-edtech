@@ -97,6 +97,44 @@ export class CertificatesService {
     };
   }
 
+  /** Tenant-scoped certificate history for the teacher workspace. */
+  async list(tenantId: string, courseId?: string) {
+    return this.prisma.certificate.findMany({
+      where: { tenantId, ...(courseId ? { courseId } : {}) },
+      orderBy: { issuedAt: "desc" },
+      take: 100,
+    });
+  }
+
+  /** Certificates explicitly linked to one student account. */
+  async listForStudent(tenantId: string, studentUserId: string) {
+    return this.prisma.certificate.findMany({
+      where: { tenantId, studentUserId },
+      orderBy: { issuedAt: "desc" },
+      take: 100,
+    });
+  }
+
+  /**
+   * Revoke a certificate. Idempotent: revoking an already-revoked certificate
+   * returns the stored row unchanged.
+   */
+  async revoke(tenantId: string, certificateId: string) {
+    const certificate = await this.prisma.certificate.findFirst({
+      where: { id: certificateId, tenantId },
+    });
+    if (!certificate) {
+      throw new NotFoundException("Certificate not found");
+    }
+    if (certificate.status === CertificateStatus.REVOKED) {
+      return certificate;
+    }
+    return this.prisma.certificate.update({
+      where: { id: certificate.id },
+      data: { status: CertificateStatus.REVOKED, revokedAt: new Date() },
+    });
+  }
+
   private async generateUniqueCode(): Promise<string> {
     const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     for (let attempt = 0; attempt < 5; attempt += 1) {
