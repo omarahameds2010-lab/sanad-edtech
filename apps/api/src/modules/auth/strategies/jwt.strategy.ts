@@ -5,6 +5,7 @@ import { ExtractJwt, Strategy } from "passport-jwt";
 import { readAccessToken } from "../cookies";
 import { PrismaService } from "../../tenants/prisma.service";
 import { setTenantId } from "../../../common/prisma/tenant-context";
+import { KNOWN_DEFAULT_JWT_SECRETS } from "../jwt-secret-defaults";
 
 type VerifiedTenant = {
   id: string;
@@ -12,17 +13,6 @@ type VerifiedTenant = {
   name: string;
   status: string;
 };
-
-/**
- * Well-known placeholder secrets that must never sign or verify a token, even
- * if an operator accidentally sets one. `main.ts` `validateSecrets()` rejects
- * unset/default `JWT_SECRET` in production; this list must match its checks
- * (and the historical fallback below) so a placeholder can never slip through.
- */
-const KNOWN_JWT_SECRET_DEFAULTS = new Set([
-  "your-secret-key-change-in-production",
-  "your-super-secret-jwt-key-change-in-production",
-]);
 
 /**
  * Accepts the access token from EITHER source, cookie first:
@@ -42,7 +32,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   ) {
     // Fail closed: never fall back to a hardcoded, publicly-known secret.
     const jwtSecret = (configService.get<string>("JWT_SECRET") ?? "").trim();
-    if (!jwtSecret || KNOWN_JWT_SECRET_DEFAULTS.has(jwtSecret)) {
+    if (!jwtSecret || KNOWN_DEFAULT_JWT_SECRETS.includes(jwtSecret)) {
       throw new Error(
         "JWT_SECRET is required and must not be a default placeholder value",
       );
