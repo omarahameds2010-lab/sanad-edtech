@@ -861,6 +861,23 @@ export interface TeacherStudent {
   }>;
 }
 
+/** Persisted certificate row returned by the teacher issuance endpoint. */
+export interface TeacherCertificate {
+  id: string;
+  tenantId: string;
+  code: string;
+  courseId: string;
+  studentUserId: string | null;
+  studentName: string;
+  subject: string;
+  performanceLevel: string;
+  courseLevel: string;
+  status: string;
+  issuedAt: string;
+  revokedAt: string | null;
+  createdById: string | null;
+}
+
 export interface TeacherAnalyticsOverview {
   generatedAt: string;
   windowDays: number;
@@ -1348,6 +1365,23 @@ export const api = {
       method: "POST",
       body: {},
     }),
+
+  /** Real certificate issuance (phase 2): persisted, tenant-scoped, code-backed. */
+  createTeacherCertificate: (
+    token: string,
+    courseId: string,
+    input: {
+      studentUserId?: string | null;
+      studentName: string;
+      subject: string;
+      performanceLevel: string;
+      courseLevel: string;
+    },
+  ) =>
+    apiFetch<{ certificate: TeacherCertificate }>(
+      `/api/v1/teacher/certificates/${courseId}`,
+      { token, method: "POST", body: input },
+    ),
 
   listSections: (token: string, courseId: string) =>
     apiFetch<TeacherSection[]>(`/api/v1/teacher/courses/${courseId}/sections`, {

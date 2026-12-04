@@ -190,6 +190,16 @@ export function CheckIcon(props: IconProps) {
   );
 }
 
+export function CertificateIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="9" r="5.5" />
+      <path d="M8.6 13.6 7 22l5-3 5 3-1.6-8.4" />
+      <path d="m10 9 1.4 1.4L14.5 7.5" />
+    </svg>
+  );
+}
+
 export function ClockIcon(props: IconProps) {
   return (
     <svg {...base(props)}>

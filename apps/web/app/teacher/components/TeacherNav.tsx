@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 import {
   AnalyticsIcon,
   AssignmentsIcon,
+  CertificateIcon,
   CloseIcon,
   CoursesIcon,
   ExamsIcon,
@@ -53,6 +54,7 @@ export const teacherNavItems: NavItem[] = [
     Icon: ExamsIcon,
     mobile: true,
   },
+  { href: "/teacher/certificates", label: "الشهادات", Icon: CertificateIcon },
   { href: "/teacher/payments", label: "المدفوعات", Icon: PaymentsIcon },
 ];
 
