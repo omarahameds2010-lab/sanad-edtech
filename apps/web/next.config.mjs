@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 // DEMO_TUNNEL_ORIGIN in Vercel to override this without a code change; remove
 // this fallback after the stable tunnel is verified.
 const FALLBACK_DEMO_TUNNEL_ORIGIN =
-  "https://listen-landscapes-icq-pledge.trycloudflare.com";
+  "https://out-driver-random-studios.trycloudflare.com";
 
 /**
  * Normalize a proxy origin.
