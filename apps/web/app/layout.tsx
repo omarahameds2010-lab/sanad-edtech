@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     type: 'website',
     images: [
       {
-        url: '/opengraph-image.png',
+        url: '/sanad_og_image.png',
         width: 1200,
         height: 630,
         alt: 'سند — مساحة تعليمية لكل مدرس',
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Learning Platform',
     description: 'One learning universe. Many learning identities.',
-    images: ['/opengraph-image.png'],
+    images: ['/sanad_og_image.png'],
   },
 };
 
