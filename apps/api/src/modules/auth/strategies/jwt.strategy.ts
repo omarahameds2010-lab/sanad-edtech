@@ -14,6 +14,17 @@ type VerifiedTenant = {
 };
 
 /**
+ * Well-known placeholder secrets that must never sign or verify a token, even
+ * if an operator accidentally sets one. `main.ts` `validateSecrets()` rejects
+ * unset/default `JWT_SECRET` in production; this list must match its checks
+ * (and the historical fallback below) so a placeholder can never slip through.
+ */
+const KNOWN_JWT_SECRET_DEFAULTS = new Set([
+  "your-secret-key-change-in-production",
+  "your-super-secret-jwt-key-change-in-production",
+]);
+
+/**
  * Accepts the access token from EITHER source, cookie first:
  *
  *   1. `lp_access` cookie — sent automatically by the browser on every /api
@@ -29,15 +40,20 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private configService: ConfigService,
     private prisma: PrismaService,
   ) {
+    // Fail closed: never fall back to a hardcoded, publicly-known secret.
+    const jwtSecret = (configService.get<string>("JWT_SECRET") ?? "").trim();
+    if (!jwtSecret || KNOWN_JWT_SECRET_DEFAULTS.has(jwtSecret)) {
+      throw new Error(
+        "JWT_SECRET is required and must not be a default placeholder value",
+      );
+    }
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
         (req) => readAccessToken(req as never) ?? undefined,
         ExtractJwt.fromAuthHeaderAsBearerToken(),
       ]),
       ignoreExpiration: false,
-      secretOrKey:
-        configService.get<string>("JWT_SECRET") ||
-        "your-secret-key-change-in-production",
+      secretOrKey: jwtSecret,
       passReqToCallback: true,
     });
   }

@@ -345,9 +345,20 @@ export class EntitlementsService {
     tx?: Prisma.TransactionClient,
   ): Promise<Entitlement> {
     const db: any = tx ?? this.prisma;
+    // Defense-in-depth against mass assignment: never let a caller re-bind an
+    // entitlement to another tenant/user or forge identity/timestamps, even if
+    // a body type is widened later. Ownership is checked upstream + by RLS.
+    const {
+      id: _id,
+      tenantId: _tenantId,
+      userId: _userId,
+      createdAt: _createdAt,
+      updatedAt: _updatedAt,
+      ...safeData
+    } = (data ?? {}) as Record<string, unknown>;
     const updated = await db.entitlement.update({
       where: { id },
-      data: { ...data, updatedAt: new Date() },
+      data: { ...safeData, updatedAt: new Date() },
     });
     return this.mapEntitlement(updated);
   }
