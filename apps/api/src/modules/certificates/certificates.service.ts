@@ -101,6 +101,10 @@ export class CertificatesService {
   async list(tenantId: string, courseId?: string) {
     return this.prisma.certificate.findMany({
       where: { tenantId, ...(courseId ? { courseId } : {}) },
+      include: {
+        course: { select: { id: true, title: true } },
+        tenant: { select: { name: true } },
+      },
       orderBy: { issuedAt: "desc" },
       take: 100,
     });
@@ -110,6 +114,10 @@ export class CertificatesService {
   async listForStudent(tenantId: string, studentUserId: string) {
     return this.prisma.certificate.findMany({
       where: { tenantId, studentUserId },
+      include: {
+        course: { select: { id: true, title: true } },
+        tenant: { select: { name: true } },
+      },
       orderBy: { issuedAt: "desc" },
       take: 100,
     });

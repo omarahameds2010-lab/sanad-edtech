@@ -876,6 +876,8 @@ export interface CertificateRecord {
   issuedAt: string;
   revokedAt: string | null;
   createdById: string | null;
+  course?: { id: string; title: string } | null;
+  tenant?: { name: string } | null;
 }
 
 export interface TeacherAnalyticsOverview {

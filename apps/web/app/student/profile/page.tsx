@@ -440,6 +440,16 @@ export default function StudentProfilePage() {
                     >
                       صفحة التحقق
                     </Link>
+                    {revoked ? null : (
+                      <Link
+                        href={`/certificates/${encodeURIComponent(
+                          certificate.code,
+                        )}/print`}
+                        className="lp-btn lp-btn-primary"
+                      >
+                        طباعة / حفظ PDF
+                      </Link>
+                    )}
                   </div>
                 </article>
               );

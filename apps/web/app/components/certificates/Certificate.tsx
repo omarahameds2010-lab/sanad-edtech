@@ -10,9 +10,16 @@ const subjectIcons: Record<CertificateSubject, string> = {
   ai: "AI",
 };
 
-/** Reusable, print-safe, preview-only certificate. No issuance or verification claims. */
-export function Certificate(data: CertificateData) {
+/** Reusable, print-safe certificate. `preview` is explicitly not issued; `issued` renders a real persisted certificate. */
+export function Certificate(
+  data: CertificateData & {
+    variant?: "preview" | "issued";
+    code?: string;
+    verifyUrl?: string;
+  },
+) {
   const copy = certificateCopy[data.lang];
+  const issued = data.variant === "issued";
   const subjectLabel = copy.subjects[data.subject];
   const performanceLabel = copy.performance[data.performanceLevel];
   const studentName = data.studentName.trim() || copy.awardedTo;
@@ -25,10 +32,15 @@ export function Certificate(data: CertificateData) {
       data-certificate-subject={data.subject}
       data-certificate-performance={data.performanceLevel}
       data-certificate-course-level={data.courseLevel}
-      data-preview-only="true"
+      data-certificate-code={issued ? data.code : undefined}
+      data-preview-only={issued ? undefined : "true"}
       dir={dir}
       lang={data.lang}
-      aria-label={`${copy.title} — ${copy.previewOnly}`}
+      aria-label={
+        issued
+          ? `${copy.title}${data.code ? ` — ${data.code}` : ""}`
+          : `${copy.title} — ${copy.previewOnly}`
+      }
     >
       <div className={styles.paperTexture} aria-hidden="true" />
       <svg className={styles.orbit} viewBox="0 0 800 480" preserveAspectRatio="none" aria-hidden="true">
@@ -46,15 +58,22 @@ export function Certificate(data: CertificateData) {
             <span className={styles.brandText}>{copy.brand}</span>
             <span className={styles.platformText}>{copy.platform}</span>
           </div>
-          <div className={styles.previewBadge}>
-            <span className={styles.previewDot} aria-hidden="true" />
-            {copy.eyebrow}
-          </div>
+          {issued ? (
+            <div className={styles.issuedBadge}>
+              <span className={styles.issuedDot} aria-hidden="true" />
+              {copy.verified}
+            </div>
+          ) : (
+            <div className={styles.previewBadge}>
+              <span className={styles.previewDot} aria-hidden="true" />
+              {copy.eyebrow}
+            </div>
+          )}
         </header>
 
         <div className={styles.main}>
           <div className={styles.accentLine} aria-hidden="true" />
-          <p className={styles.eyebrow}>{copy.achievement}</p>
+          <p className={styles.eyebrow}>{issued ? copy.achievementIssued : copy.achievement}</p>
           <h1 className={styles.title}>{copy.title}</h1>
 
           <p className={styles.awardedTo}>{copy.awardedTo}</p>
@@ -80,9 +99,9 @@ export function Certificate(data: CertificateData) {
 
         <div className={styles.footer}>
           <div className={styles.issuerBlock}>
-            <span>{copy.issuedBy}</span>
+            <span>{issued ? copy.issuedByLabel : copy.issuedBy}</span>
             <strong>{data.issuer}</strong>
-            {data.dateLabel ? <span className={styles.dateLabel}>{copy.date}: {data.dateLabel}</span> : null}
+            {data.dateLabel ? <span className={styles.dateLabel}>{issued ? copy.issuedOn : copy.date}: {data.dateLabel}</span> : null}
           </div>
 
           <div className={styles.seal} aria-hidden="true">
@@ -92,19 +111,29 @@ export function Certificate(data: CertificateData) {
               <path d="M36 62l17 17 33-39" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" opacity="0.85" />
               <path d="M30 91h60" stroke="currentColor" strokeWidth="1" />
             </svg>
-            <span>{copy.seal}</span>
+            <span>{issued ? copy.sealIssued : copy.seal}</span>
           </div>
 
           <div className={styles.signatureBlock} aria-hidden="true">
             <span className={styles.signatureLine} />
-            <span>{copy.issuedBy}</span>
+            <span>{issued ? copy.signatureIssued : copy.issuedBy}</span>
           </div>
         </div>
       </div>
 
-      <div className={styles.previewNotice} role="note">
-        {data.previewLabel ?? copy.previewOnly}
-      </div>
+      {issued ? (
+        <div className={styles.verifyStrip} role="note">
+          <span>
+            {copy.codeLabel}: <strong dir="ltr">{data.code}</strong>
+          </span>
+          <span>{copy.verifyNote}</span>
+          {data.verifyUrl ? <span dir="ltr">{data.verifyUrl}</span> : null}
+        </div>
+      ) : (
+        <div className={styles.previewNotice} role="note">
+          {data.previewLabel ?? copy.previewOnly}
+        </div>
+      )}
     </article>
   );
 }

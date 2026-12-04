@@ -487,6 +487,14 @@ export default function TeacherCertificatesPage() {
                 >
                   فتح صفحة التحقق
                 </Link>
+                {issued.status === "REVOKED" ? null : (
+                  <Link
+                    className="tx-cta tx-cta-outline"
+                    href={`/certificates/${encodeURIComponent(issued.code)}/print`}
+                  >
+                    طباعة / حفظ PDF
+                  </Link>
+                )}
               </div>
             </div>
           ) : (
@@ -525,9 +533,10 @@ export default function TeacherCertificatesPage() {
           <ul className={styles.historyList}>
             {certificates.map((certificate) => {
               const revoked = certificate.status === "REVOKED";
-              const courseTitle = courses.find(
-                (course) => course.id === certificate.courseId,
-              )?.title;
+              const courseTitle =
+                certificate.course?.title ??
+                courses.find((course) => course.id === certificate.courseId)
+                  ?.title;
 
               return (
                 <li key={certificate.id} className={styles.historyRow}>
@@ -558,6 +567,17 @@ export default function TeacherCertificatesPage() {
                     >
                       تحقق
                     </Link>
+
+                    {revoked ? null : (
+                      <Link
+                        className={styles.rowLink}
+                        href={`/certificates/${encodeURIComponent(
+                          certificate.code,
+                        )}/print`}
+                      >
+                        طباعة
+                      </Link>
+                    )}
 
                     {revoked ? null : confirmRevokeId === certificate.id ? (
                       <>

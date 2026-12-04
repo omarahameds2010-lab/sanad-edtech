@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from "@nestjs/common";
+﻿import { ConflictException, NotFoundException } from "@nestjs/common";
 import {
   CertificatesService,
   IssueCertificateInput,
@@ -179,6 +179,10 @@ describe("CertificatesService", () => {
     expect(all).toEqual(rows);
     expect(prisma.certificate.findMany).toHaveBeenCalledWith({
       where: { tenantId: "tenant-1" },
+      include: {
+        course: { select: { id: true, title: true } },
+        tenant: { select: { name: true } },
+      },
       orderBy: { issuedAt: "desc" },
       take: 100,
     });
@@ -186,6 +190,10 @@ describe("CertificatesService", () => {
     await service.list("tenant-1", "course-1");
     expect(prisma.certificate.findMany).toHaveBeenLastCalledWith({
       where: { tenantId: "tenant-1", courseId: "course-1" },
+      include: {
+        course: { select: { id: true, title: true } },
+        tenant: { select: { name: true } },
+      },
       orderBy: { issuedAt: "desc" },
       take: 100,
     });
@@ -198,6 +206,10 @@ describe("CertificatesService", () => {
 
     expect(prisma.certificate.findMany).toHaveBeenCalledWith({
       where: { tenantId: "tenant-1", studentUserId: "user-1" },
+      include: {
+        course: { select: { id: true, title: true } },
+        tenant: { select: { name: true } },
+      },
       orderBy: { issuedAt: "desc" },
       take: 100,
     });
