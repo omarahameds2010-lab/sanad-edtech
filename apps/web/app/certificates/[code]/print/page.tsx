@@ -25,7 +25,7 @@ export default function PrintCertificatePage() {
         : "";
   const code = rawCode ? decodeURIComponent(rawCode) : "";
 
-  const { token } = useAuth();
+  const { token, ready } = useAuth();
   const [certificate, setCertificate] = useState<CertificateRecord | null>(
     null,
   );
@@ -38,6 +38,9 @@ export default function PrintCertificatePage() {
   }, []);
 
   useEffect(() => {
+    // Wait for the first session-restore attempt so a hard reload does not
+    // flash the signed-out state for a signed-in user.
+    if (!ready) return;
     if (!token) {
       setState("auth");
       return;
@@ -83,7 +86,7 @@ export default function PrintCertificatePage() {
     return () => {
       cancelled = true;
     };
-  }, [token, code]);
+  }, [ready, token, code]);
 
   const backHref =
     source === "teacher" ? "/teacher/certificates" : "/student/profile";
