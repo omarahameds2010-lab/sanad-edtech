@@ -11,19 +11,19 @@ import {
   type ExamListItem,
   type TeacherCourse,
   type TeacherLessonDetail,
+  type TeacherSectionLesson,
 } from "@/app/lib/api";
 import { useAutosave } from "@/app/hooks/useAutosave";
 import { LessonEditorShell } from "@/app/components/editor";
-import {
-  LESSON_STATUS_LABELS,
-  LESSON_TYPE_LABELS,
-} from "@/app/lib/teacher-content";
+import { LESSON_TYPE_LABELS } from "@/app/lib/teacher-content";
 import {
   AssignmentLessonEditor,
   ExamLessonEditor,
   VideoLessonEditor,
 } from "@/app/components/editor";
-import WizardStepper from "@/app/teacher/components/WizardStepper";
+import WizardStepper, {
+  type WizardStepStatus,
+} from "@/app/teacher/components/WizardStepper";
 import PrePublishSummary from "@/app/teacher/components/PrePublishSummary";
 
 interface Notice {
@@ -75,6 +75,13 @@ export default function TeacherLessonPage() {
   const [activeStep, setActiveStep] = useState(0);
   const [hasVideo, setHasVideo] = useState(false);
   const [hasFiles, setHasFiles] = useState(false);
+  const [sectionLessons, setSectionLessons] = useState<TeacherSectionLesson[]>(
+    [],
+  );
+  const [examQuestionCount, setExamQuestionCount] = useState<number | null>(
+    null,
+  );
+  const [assignmentHasContent, setAssignmentHasContent] = useState(false);
 
   const [unlockType, setUnlockType] = useState("NONE");
   const [unlockTargetId, setUnlockTargetId] = useState("");
@@ -113,6 +120,17 @@ export default function TeacherLessonPage() {
       setCourse(c);
       setCourseTitle(c.title);
 
+      const [examDetail, assignmentDetail] = await Promise.all([
+        l.exam
+          ? api.getTeacherExam(token, l.exam.id).catch(() => null)
+          : Promise.resolve(null),
+        l.assignment
+          ? api.getAssignment(token, l.assignment.id).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      setExamQuestionCount(examDetail ? examDetail.questions.length : null);
+      setAssignmentHasContent(Boolean(assignmentDetail?.instructions?.trim()));
+
       try {
         const [videos, resources] = await Promise.all([
           apiFetch<Array<{ status?: string }>>(
@@ -135,9 +153,9 @@ export default function TeacherLessonPage() {
         setHasVideo(Boolean(l.videoId));
         setHasFiles(false);
       }
-      setSectionTitle(
-        sections.find((s) => s.id === l.sectionId)?.title ?? "الوحدة",
-      );
+      const currentSection = sections.find((s) => s.id === l.sectionId);
+      setSectionTitle(currentSection?.title ?? "الوحدة");
+      setSectionLessons(currentSection?.lessons ?? []);
 
       // Only assessments that belong to this course can be an unlock target.
       const courseLessonIds = new Set(
@@ -261,8 +279,37 @@ export default function TeacherLessonPage() {
     }
   }
 
+  const publishBlockedReason =
+    lesson && lesson.status !== "PUBLISHED"
+      ? lesson.type === "EXAM" && (!lesson.exam || examQuestionCount === 0)
+        ? "الاختبار ما فيهوش أسئلة. أضف سؤالًا واحدًا على الأقل قبل النشر."
+        : lesson.type === "ASSIGNMENT" &&
+            (!lesson.assignment || !assignmentHasContent)
+          ? "الواجب ما فيهوش أسئلة. اكتب تعليمات الواجب أولًا."
+          : null
+      : null;
+
+  function goToFixStep(stepIndex: number) {
+    setActiveStep(stepIndex);
+    window.setTimeout(() => {
+      document
+        .getElementById(`wizard-step-${stepIndex}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 0);
+  }
+
   async function togglePublish() {
     if (!token || !lesson) return;
+    if (publishBlockedReason) {
+      setNotice({ ok: false, text: publishBlockedReason });
+      return;
+    }
+    if (lesson.status === "PUBLISHED") {
+      const confirmed = window.confirm(
+        "إلغاء نشر الدرس يجعل الطلاب يفقدون الوصول إليه. هل أنت متأكد؟",
+      );
+      if (!confirmed) return;
+    }
     setBusyPublish(true);
     setNotice(null);
     try {
@@ -302,6 +349,24 @@ export default function TeacherLessonPage() {
         : ASSIGNMENT_UNLOCK_TYPES.includes(unlockType)
           ? "assignment"
           : null;
+
+  const assignmentLessonExists =
+    sectionLessons.some((l) => l.type === "ASSIGNMENT") ||
+    lesson?.type === "ASSIGNMENT";
+  const examLessonExists =
+    sectionLessons.some((l) => l.type === "EXAM") || lesson?.type === "EXAM";
+
+  const stepStatuses: WizardStepStatus[] = [
+    title.trim() !== "" && hasVideo ? "done" : "incomplete",
+    hasFiles ? "done" : "not-added",
+    assignmentLessonExists ? "done" : "not-added",
+    examLessonExists ? "done" : "not-added",
+    lesson?.status === "PUBLISHED" ? "done" : "incomplete",
+  ];
+  const wizardSteps = WIZARD_STEPS.map((step, index) => ({
+    ...step,
+    status: stepStatuses[index],
+  }));
 
   async function saveRule() {
     if (!token || !lesson) return;
@@ -401,92 +466,20 @@ export default function TeacherLessonPage() {
           onSave={() => void saveNow()}
         >
           <WizardStepper
-            steps={WIZARD_STEPS}
+            steps={wizardSteps}
             currentIndex={activeStep}
             onSelect={setActiveStep}
             onBack={() => setActiveStep((s) => Math.max(0, s - 1))}
             onNext={() =>
               setActiveStep((s) => Math.min(WIZARD_STEPS.length - 1, s + 1))
             }
+            onSkip={() =>
+              setActiveStep((s) => Math.min(WIZARD_STEPS.length - 1, s + 1))
+            }
             canBack={true}
             canNext={activeStep < WIZARD_STEPS.length - 1}
           />
         </LessonEditorShell>
-      )}
-
-      {lesson && activeStep === WIZARD_STEPS.length - 1 && (
-        <PrePublishSummary
-          course={course}
-          lesson={lesson}
-          hasVideo={hasVideo}
-          hasFiles={hasFiles}
-          hasSection={Boolean(sectionTitle)}
-          lessonTitle={title}
-          lessonDescription={description}
-        />
-      )}
-
-      {lesson && (
-        <article className="tc-panel">
-          <div className="pub-course-head">
-            <div>
-              <p className="pub-eyebrow" style={{ margin: 0 }}>
-                {courseTitle} › {sectionTitle}
-              </p>
-              <h1
-                className="pub-course-title"
-                style={{ fontSize: 24, marginTop: 8 }}
-              >
-                {lesson.title}
-              </h1>
-              <div className="pub-course-chips">
-                <span className="pub-chip">
-                  {LESSON_TYPE_LABELS[lesson.type] ?? lesson.type}
-                </span>
-                <span
-                  className={
-                    lesson.status === "PUBLISHED"
-                      ? "pub-chip pub-chip-on"
-                      : "pub-chip pub-chip-draft"
-                  }
-                >
-                  {LESSON_STATUS_LABELS[lesson.status] ?? lesson.status}
-                </span>
-              </div>
-            </div>
-            <div className="pub-course-links">
-              <button
-                type="button"
-                className={
-                  lesson.status === "PUBLISHED"
-                    ? "pub-btn pub-btn-warn"
-                    : "pub-btn pub-btn-primary"
-                }
-                disabled={busyPublish}
-                onClick={() => void togglePublish()}
-              >
-                {busyPublish
-                  ? "لحظة…"
-                  : lesson.status === "PUBLISHED"
-                    ? "إلغاء نشر الدرس"
-                    : "نشر الدرس"}
-              </button>
-              <button
-                type="button"
-                className="pub-btn"
-                onClick={() => void load()}
-              >
-                تحديث
-              </button>
-            </div>
-          </div>
-          {lesson.status !== "PUBLISHED" && (
-            <p className="pub-note">
-              الدرس مش منشور — انشره علشان يظهر للطالب في المنهج وفي صفحات
-              الواجبات والاختبارات.
-            </p>
-          )}
-        </article>
       )}
 
       {notice && (
@@ -497,8 +490,8 @@ export default function TeacherLessonPage() {
         </p>
       )}
 
-      {lesson && (
-        <article className="tc-panel pub-course">
+      {lesson && activeStep === 0 && (
+        <article id="wizard-step-0" className="tc-panel pub-course">
           <h2 className="pub-course-title">بيانات الدرس</h2>
           <div className="pub-form" style={{ marginTop: "var(--space-4)" }}>
             <div>
@@ -538,7 +531,7 @@ export default function TeacherLessonPage() {
         </article>
       )}
 
-      {lesson && (
+      {lesson && activeStep === 0 && (
         <article className="tc-panel pub-course">
           <h2 className="pub-course-title">فتح الدرس للطالب</h2>
           <p className="pub-sub" style={{ marginBottom: "var(--space-4)" }}>
@@ -668,7 +661,7 @@ export default function TeacherLessonPage() {
         </article>
       )}
 
-      {lesson && lesson.type === "VIDEO" && (
+      {lesson && activeStep === 0 && lesson.type === "VIDEO" && (
         <article className="tc-panel pub-course">
           <h2 className="pub-course-title">محتوى الفيديو</h2>
           <p className="pub-sub" style={{ marginBottom: "var(--space-4)" }}>
@@ -687,86 +680,169 @@ export default function TeacherLessonPage() {
         </article>
       )}
 
-      {lesson && lesson.type === "VIDEO" && (
-        <article className="tc-panel pub-course">
-          <h2 className="pub-course-title">الواجب والاختبار (اختياريان)</h2>
-          <p className="pub-sub">
-            تُنشأ الواجبات والاختبارات كدروس منفصلة في نفس القسم، مباشرة بعد
-            وحدة الفيديو. اسم الدرس التابع قابل للتحرير.
+      {lesson && activeStep === 2 && (
+        <article id="wizard-step-2" className="tc-panel pub-course">
+          <h2 className="pub-course-title">الواجب</h2>
+          {lesson.type === "ASSIGNMENT" ? (
+            <>
+              <AssignmentLessonEditor
+                lessonId={lesson.id}
+                assignmentId={lesson.assignment?.id}
+                initialData={{
+                  title: lesson.assignment?.title ?? lesson.title,
+                  timerMinutes: lesson.assignment?.timerMinutes,
+                }}
+                onSaved={() => void load()}
+              />
+              {lesson.assignment ? (
+                <div className="pub-course-links">
+                  <Link
+                    className="pub-btn pub-btn-primary"
+                    href={`/teacher/assignments/${lesson.assignment.id}`}
+                  >
+                    فتح صفحة تصحيح الواجب
+                  </Link>
+                </div>
+              ) : null}
+            </>
+          ) : assignmentLessonExists ? (
+            <p className="pub-note">
+              يوجد درس واجب في هذه الوحدة. هذه الخطوة لا تعرض محررًا خارج
+              الواجب.
+            </p>
+          ) : (
+            <>
+              <p className="pub-note" style={{ marginTop: 0 }}>
+                لم يُضَف واجب. يمكن ترك هذه الخطوة فارغة.
+              </p>
+              {lesson.type === "VIDEO" ? (
+                <button
+                  type="button"
+                  className="pub-btn"
+                  onClick={() => void createSiblingLesson("ASSIGNMENT")}
+                >
+                  إنشاء واجب
+                </button>
+              ) : null}
+            </>
+          )}
+        </article>
+      )}
+
+      {lesson && activeStep === 3 && (
+        <article id="wizard-step-3" className="tc-panel pub-course">
+          <h2 className="pub-course-title">الاختبار</h2>
+          {lesson.type === "EXAM" ? (
+            <>
+              <ExamLessonEditor
+                lessonId={lesson.id}
+                examId={lesson.exam?.id}
+                initialData={{
+                  title: lesson.exam?.title ?? lesson.title,
+                  timerMinutes: lesson.exam?.timerMinutes,
+                }}
+                onSaved={() => void load()}
+              />
+              {lesson.exam ? (
+                <div className="pub-course-links">
+                  <Link
+                    className="pub-btn pub-btn-primary"
+                    href={`/teacher/exams/${lesson.exam.id}`}
+                  >
+                    فتح صفحة الامتحان والتصحيح
+                  </Link>
+                </div>
+              ) : null}
+            </>
+          ) : examLessonExists ? (
+            <p className="pub-note">
+              يوجد درس اختبار في هذه الوحدة. هذه الخطوة لا تعرض محررًا خارج
+              الاختبار.
+            </p>
+          ) : (
+            <>
+              <p className="pub-note" style={{ marginTop: 0 }}>
+                لم يُضَف اختبار. يمكن ترك هذه الخطوة فارغة.
+              </p>
+              {lesson.type === "VIDEO" ? (
+                <button
+                  type="button"
+                  className="pub-btn"
+                  onClick={() => void createSiblingLesson("EXAM")}
+                >
+                  إنشاء اختبار
+                </button>
+              ) : null}
+            </>
+          )}
+        </article>
+      )}
+
+      {lesson && activeStep === 1 && (
+        <article id="wizard-step-1" className="tc-panel pub-course">
+          <h2 className="pub-course-title">الملفات</h2>
+          <p className="pub-note" style={{ marginTop: 0 }}>
+            {hasFiles
+              ? "توجد ملفات مضافة لهذا الدرس."
+              : "لم يُضَف ملفات. يمكن ترك هذه الخطوة فارغة."}
           </p>
-          <div className="pub-course-links">
+        </article>
+      )}
+
+      {lesson && activeStep === 4 && (
+        <article id="wizard-step-4" className="tc-panel pub-course">
+          <h2 className="pub-course-title">المراجعة والنشر</h2>
+          <PrePublishSummary
+            course={course}
+            lesson={lesson}
+            hasVideo={hasVideo}
+            hasFiles={hasFiles}
+            hasSection={Boolean(sectionTitle)}
+            lessonTitle={title}
+            lessonDescription={description}
+            examQuestionCount={examQuestionCount}
+            assignmentHasContent={assignmentHasContent}
+            onFixStep={goToFixStep}
+          />
+          <div className="pub-course-links" style={{ marginTop: 16 }}>
             <button
               type="button"
-              className="pub-btn"
-              onClick={() => void createSiblingLesson("ASSIGNMENT")}
+              className={
+                lesson.status === "PUBLISHED"
+                  ? "pub-btn pub-btn-warn"
+                  : "pub-btn pub-btn-primary"
+              }
+              disabled={
+                lesson.status === "PUBLISHED"
+                  ? busyPublish
+                  : busyPublish || Boolean(publishBlockedReason)
+              }
+              onClick={() => void togglePublish()}
             >
-              إنشاء واجب
-            </button>
-            <button
-              type="button"
-              className="pub-btn"
-              onClick={() => void createSiblingLesson("EXAM")}
-            >
-              إنشاء اختبار
+              {busyPublish
+                ? "لحظة…"
+                : lesson.status === "PUBLISHED"
+                  ? "إلغاء نشر الدرس"
+                  : "نشر الدرس"}
             </button>
           </div>
-        </article>
-      )}
-
-      {lesson && lesson.type === "EXAM" && (
-        <article className="tc-panel pub-course">
-          <h2 className="pub-course-title">الامتحان</h2>
-          <ExamLessonEditor
-            lessonId={lesson.id}
-            examId={lesson.exam?.id}
-            initialData={{
-              title: lesson.exam?.title ?? lesson.title,
-              timerMinutes: lesson.exam?.timerMinutes,
-            }}
-          />
-          {lesson.exam ? (
-            <div className="pub-course-links">
-              <Link
-                className="pub-btn pub-btn-primary"
-                href={`/teacher/exams/${lesson.exam.id}`}
-              >
-                فتح صفحة الامتحان والتصحيح
-              </Link>
-            </div>
+          {lesson.status !== "PUBLISHED" ? (
+            <p className="pub-note">
+              {publishBlockedReason ??
+                "الدرس مش منشور — انشره علشان يظهر للطالب في المنهج وفي صفحات الواجبات والاختبارات."}
+            </p>
           ) : null}
         </article>
       )}
 
-      {lesson && lesson.type === "ASSIGNMENT" && (
-        <article className="tc-panel pub-course">
-          <h2 className="pub-course-title">الواجب</h2>
-          <AssignmentLessonEditor
-            lessonId={lesson.id}
-            assignmentId={lesson.assignment?.id}
-            initialData={{
-              title: lesson.assignment?.title ?? lesson.title,
-              timerMinutes: lesson.assignment?.timerMinutes,
-            }}
-          />
-          {lesson.assignment ? (
-            <div className="pub-course-links">
-              <Link
-                className="pub-btn pub-btn-primary"
-                href={`/teacher/assignments/${lesson.assignment.id}`}
-              >
-                فتح صفحة تصحيح الواجب
-              </Link>
-            </div>
-          ) : null}
-        </article>
-      )}
-
-      {lesson && !["VIDEO", "EXAM", "ASSIGNMENT"].includes(lesson.type) && (
-        <p className="pub-note">
-          نوع الدرس ده لسه مش واخد محرر مخصص — أنواع الرفع المتاحة دلوقتي: درس
-          فيديو، امتحان، واجب.
-        </p>
-      )}
+      {lesson &&
+        activeStep === 0 &&
+        !["VIDEO", "EXAM", "ASSIGNMENT"].includes(lesson.type) && (
+          <p className="pub-note">
+            نوع الدرس ده لسه مش واخد محرر مخصص — أنواع الرفع المتاحة دلوقتي: درس
+            فيديو، امتحان، واجب.
+          </p>
+        )}
     </section>
   );
 }
