@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/app/lib/auth";
 import { api, ApiError, type ExamQuestionType } from "@/app/lib/api";
+import EmptyState from "@/app/teacher/components/EmptyState";
 
 interface ExamLessonEditorProps {
   lessonId: string;
@@ -408,11 +409,20 @@ export default function ExamLessonEditor({
         </div>
 
         {questions.length === 0 ? (
-          <p style={{ color: "var(--text-muted)", fontSize: 13 }}>
-            {existingQuestionCount && existingQuestionCount > 0
-              ? `الاختبار فيه ${existingQuestionCount} سؤال محفوظ. أي سؤال تضيفه هنا يتحفظ كسؤال جديد.`
-              : "لم تتم إضافة أسئلة بعد. أضف أول سؤال للبدء."}
-          </p>
+          <EmptyState
+            title={
+              existingQuestionCount && existingQuestionCount > 0
+                ? "مفيش أسئلة جديدة في المحرر"
+                : "مفيش أسئلة بعد"
+            }
+            body={
+              existingQuestionCount && existingQuestionCount > 0
+                ? `الاختبار فيه ${existingQuestionCount} سؤال محفوظ. أي سؤال تضيفه هنا يتحفظ كسؤال جديد.`
+                : "أضف أول سؤال علشان الاختبار يبقى قابل للنشر. تقدر تضيف أكثر من سؤال."
+            }
+            actionLabel="أضف أول سؤال"
+            onAction={addQuestion}
+          />
         ) : (
           <div style={{ display: "grid", gap: "var(--space-sm)" }}>
             {questions.map((question, index) => (

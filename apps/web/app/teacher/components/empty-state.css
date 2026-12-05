@@ -1,0 +1,33 @@
+.lp-empty-state {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: 1px dashed var(--sc-hairline, rgba(255, 255, 255, 0.14));
+  border-radius: 14px;
+  color: var(--tc-ink-dim, #a1a1aa);
+}
+
+.lp-empty-state svg {
+  flex: 0 0 auto;
+  color: var(--tc-emerald-lit, #34d399);
+}
+
+.lp-empty-state h3 {
+  margin: 0 0 4px;
+  color: var(--tc-ink, #fafafa);
+  font-size: 18px;
+}
+
+.lp-empty-state p {
+  margin: 0 0 10px;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+@media (max-width: 520px) {
+  .lp-empty-state {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

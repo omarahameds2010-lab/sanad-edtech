@@ -25,6 +25,7 @@ import WizardStepper, {
   type WizardStepStatus,
 } from "@/app/teacher/components/WizardStepper";
 import PrePublishSummary from "@/app/teacher/components/PrePublishSummary";
+import EmptyState from "@/app/teacher/components/EmptyState";
 
 interface Notice {
   ok: boolean;
@@ -72,6 +73,8 @@ export default function TeacherLessonPage() {
   const [description, setDescription] = useState("");
   const [savingMeta, setSavingMeta] = useState(false);
   const [busyPublish, setBusyPublish] = useState(false);
+  const [justPublished, setJustPublished] = useState(false);
+  const [creatingNext, setCreatingNext] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const [hasVideo, setHasVideo] = useState(false);
   const [hasFiles, setHasFiles] = useState(false);
@@ -178,6 +181,13 @@ export default function TeacherLessonPage() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    const step = WIZARD_STEPS[activeStep];
+    document.title = lesson
+      ? `الخطوة ${activeStep + 1}: ${step?.title ?? ""} — ${lesson.title} — سند`
+      : "سند";
+  }, [activeStep, lesson]);
+
   if (!token) {
     return (
       <div className="pub-note">
@@ -279,6 +289,23 @@ export default function TeacherLessonPage() {
     }
   }
 
+  async function addAnotherLesson() {
+    if (!token || !lesson) return;
+    setCreatingNext(true);
+    setNotice(null);
+    try {
+      const created = await api.createLesson(token, lesson.sectionId, {
+        title: "درس جديد",
+        type: "VIDEO",
+      });
+      router.push(`/teacher/lessons/${created.id}`);
+    } catch {
+      setNotice({ ok: false, text: "تعذر إنشاء درس جديد" });
+    } finally {
+      setCreatingNext(false);
+    }
+  }
+
   const publishBlockedReason =
     lesson && lesson.status !== "PUBLISHED"
       ? lesson.type === "EXAM" && (!lesson.exam || examQuestionCount === 0)
@@ -318,6 +345,7 @@ export default function TeacherLessonPage() {
           ? await api.unpublishLesson(token, lesson.id)
           : await api.publishLesson(token, lesson.id);
       setLesson((prev) => (prev ? { ...prev, status: updated.status } : prev));
+      setJustPublished(updated.status === "PUBLISHED");
       setNotice({
         ok: true,
         text:
@@ -464,6 +492,7 @@ export default function TeacherLessonPage() {
           lastSavedAt={metaLastSavedAt}
           saveError={metaSaveError}
           onSave={() => void saveNow()}
+          onRetry={() => void saveNow()}
         >
           <WizardStepper
             steps={wizardSteps}
@@ -781,17 +810,57 @@ export default function TeacherLessonPage() {
       {lesson && activeStep === 1 && (
         <article id="wizard-step-1" className="tc-panel pub-course">
           <h2 className="pub-course-title">الملفات</h2>
-          <p className="pub-note" style={{ marginTop: 0 }}>
-            {hasFiles
-              ? "توجد ملفات مضافة لهذا الدرس."
-              : "لم يُضَف ملفات. يمكن ترك هذه الخطوة فارغة."}
-          </p>
+          {hasFiles ? (
+            <p className="pub-note" style={{ marginTop: 0 }}>
+              توجد ملفات مضافة لهذا الدرس.
+            </p>
+          ) : (
+            <EmptyState
+              title="مفيش ملفات"
+              body="الملفات اختيارية. تقدر تنشر الدرس من غيرها، أو ترجع للدرس وتضيف مرفقاته."
+              actionLabel="ارجع للدرس"
+              onAction={() => setActiveStep(0)}
+            />
+          )}
         </article>
       )}
 
       {lesson && activeStep === 4 && (
         <article id="wizard-step-4" className="tc-panel pub-course">
           <h2 className="pub-course-title">المراجعة والنشر</h2>
+          {justPublished && lesson.status === "PUBLISHED" ? (
+            <div className="lp-publish-success" role="status">
+              <span className="lp-publish-check" aria-hidden="true">
+                ✓
+              </span>
+              <div>
+                <h3>تم نشر الدرس</h3>
+                <p>
+                  الخادم أكّد النشر. الطالب هيشوف الدرس لو الكورس منشور والوصول
+                  مسموح.
+                </p>
+                <div className="lp-publish-success-actions">
+                  <button
+                    type="button"
+                    className="pub-btn pub-btn-primary"
+                    disabled={creatingNext}
+                    onClick={() => void addAnotherLesson()}
+                  >
+                    {creatingNext ? "لحظة…" : "أضف درسًا آخر"}
+                  </button>
+                  <button
+                    type="button"
+                    className="pub-btn"
+                    onClick={() =>
+                      router.push(`/teacher/courses/${lesson.section.courseId}`)
+                    }
+                  >
+                    العودة لخريطة الكورس
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : null}
           <PrePublishSummary
             course={course}
             lesson={lesson}

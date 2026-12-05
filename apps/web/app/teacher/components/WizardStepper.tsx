@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./wizard.css";
 
 export type WizardStepStatus = "done" | "current" | "not-added" | "incomplete";
@@ -63,8 +63,38 @@ export default function WizardStepper({
   nextText,
 }: WizardStepperProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement | null>(null);
+  const previousIndex = useRef<number | null>(null);
   const current = steps[currentIndex];
   const next = steps[currentIndex + 1];
+  const doneBeforeCurrent = steps.filter(
+    (step, index) =>
+      index < currentIndex && stepStatus(step, index, currentIndex) === "done",
+  ).length;
+  const progressPercent = Math.round(
+    ((doneBeforeCurrent + 0.5) / steps.length) * 100,
+  );
+
+  useEffect(() => {
+    if (previousIndex.current === null) {
+      previousIndex.current = currentIndex;
+      return;
+    }
+    if (previousIndex.current === currentIndex) return;
+    previousIndex.current = currentIndex;
+    const panel = document.getElementById(`wizard-step-${currentIndex}`);
+    const heading = panel?.querySelector<HTMLElement>("h2");
+    if (!heading) return;
+    heading.setAttribute("tabindex", "-1");
+    heading.focus({ preventScroll: true });
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    heading.scrollIntoView({
+      behavior: reduced ? "auto" : "smooth",
+      block: "start",
+    });
+  }, [currentIndex]);
 
   const renderStep = (step: WizardStepDef, index: number) => {
     const isDone =
@@ -93,7 +123,7 @@ export default function WizardStepper({
             }}
             aria-current={index === currentIndex ? "step" : undefined}
           >
-            <span className="lp-wizard-step-number" aria-hidden="true">
+            <span className="lp-wizard-step-number lp-tnum" aria-hidden="true">
               {isDone ? "✓" : index + 1}
             </span>
             <span className="lp-wizard-step-title">{step.title}</span>
@@ -106,7 +136,7 @@ export default function WizardStepper({
           </button>
         ) : (
           <span className="lp-wizard-step-button">
-            <span className="lp-wizard-step-number" aria-hidden="true">
+            <span className="lp-wizard-step-number lp-tnum" aria-hidden="true">
               {isDone ? "✓" : index + 1}
             </span>
             <span className="lp-wizard-step-title">{step.title}</span>
@@ -126,6 +156,7 @@ export default function WizardStepper({
     <nav className="lp-wizard" aria-label="خطوات الدرس">
       <div className="lp-wizard-mobile">
         <button
+          ref={toggleRef}
           type="button"
           className="lp-wizard-mobile-toggle"
           onClick={() => setSheetOpen((v) => !v)}
@@ -135,18 +166,22 @@ export default function WizardStepper({
           الخطوة {currentIndex + 1} من {steps.length} · {current?.title ?? ""}
         </button>
         <div className="lp-wizard-progress" aria-hidden="true">
-          {steps.map((step, index) => (
-            <span
-              key={step.id}
-              className={[
-                "lp-wizard-segment",
-                index <= currentIndex ? "is-active" : "",
-                index < currentIndex ? "is-done" : "",
-              ]
-                .join(" ")
-                .trim()}
-            />
-          ))}
+          {steps.map((step, index) => {
+            const status = stepStatus(step, index, currentIndex);
+            return (
+              <span
+                key={step.id}
+                className={[
+                  "lp-wizard-segment",
+                  `is-${status}`,
+                  index < currentIndex && status === "done" ? "is-done" : "",
+                  index === currentIndex ? "is-active" : "",
+                ]
+                  .join(" ")
+                  .trim()}
+              />
+            );
+          })}
         </div>
         <p className="lp-wizard-next-mobile">
           {next
@@ -161,13 +196,22 @@ export default function WizardStepper({
           id="lp-wizard-sheet"
           role="dialog"
           aria-label="خطوات الدرس"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              setSheetOpen(false);
+              toggleRef.current?.focus();
+            }
+          }}
         >
           <div className="lp-wizard-sheet-head">
             <strong>خطوات الدرس</strong>
             <button
               type="button"
               className="pub-btn"
-              onClick={() => setSheetOpen(false)}
+              onClick={() => {
+                setSheetOpen(false);
+                toggleRef.current?.focus();
+              }}
             >
               إغلاق
             </button>
@@ -178,7 +222,12 @@ export default function WizardStepper({
         </div>
       ) : null}
 
-      <ol className="lp-wizard-steps">
+      <ol
+        className="lp-wizard-steps"
+        style={
+          { "--lp-progress": progressPercent / 100 } as React.CSSProperties
+        }
+      >
         {steps.map((s, i) => renderStep(s, i))}
       </ol>
 
@@ -202,7 +251,11 @@ export default function WizardStepper({
           رجوع
         </button>
         {current?.optional ? (
-          <button type="button" className="pub-btn" onClick={onSkip ?? onNext}>
+          <button
+            type="button"
+            className="lp-wizard-skip"
+            onClick={onSkip ?? onNext}
+          >
             تخطّي
           </button>
         ) : null}
