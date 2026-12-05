@@ -30,13 +30,24 @@ function applyTheme(theme: Theme) {
   const root = document.documentElement;
   root.setAttribute(THEME_ATTRIBUTE, theme);
   root.style.colorScheme = theme;
+  let meta = document.querySelector<HTMLMetaElement>(
+    'meta[name="theme-color"]',
+  );
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.name = "theme-color";
+    document.head.appendChild(meta);
+  }
+  meta.content = theme === "light" ? "#faf7f2" : "#0b0d10";
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(DEFAULT_THEME);
 
   useEffect(() => {
-    const stored = normalizeTheme(window.localStorage.getItem(THEME_STORAGE_KEY));
+    const stored = normalizeTheme(
+      window.localStorage.getItem(THEME_STORAGE_KEY),
+    );
     setThemeState(stored);
     applyTheme(stored);
 
@@ -79,7 +90,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     [setTheme, theme, toggleTheme],
   );
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+  );
 }
 
 export function useTheme(): ThemeContextValue {

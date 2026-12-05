@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import "./pre-publish-summary.css";
 import type { TeacherCourse, TeacherLessonDetail } from "@/app/lib/api";
 import { LESSON_TYPE_LABELS } from "@/app/lib/teacher-content";
@@ -7,6 +8,7 @@ import { LESSON_TYPE_LABELS } from "@/app/lib/teacher-content";
 interface MissingItem {
   label: string;
   step?: number;
+  optional?: boolean;
 }
 
 interface PrePublishSummaryProps {
@@ -37,6 +39,7 @@ export default function PrePublishSummary({
   assignmentHasContent = false,
   onFixStep,
 }: PrePublishSummaryProps) {
+  const [videoThumbFailed, setVideoThumbFailed] = useState(false);
   if (!lesson) return null;
 
   const hasAssignment = Boolean(lesson.assignment);
@@ -67,14 +70,16 @@ export default function PrePublishSummary({
       : {
           label: "وصف الدرس (اختياري للدرس، لكن يحسن الفهم)",
           step: 0,
+          optional: true,
         },
     lesson.type === "VIDEO" && !hasVideo
       ? {
           label: "فيديو (اختياري عند نشر الدرس، لكن الطالب ما يشوفش فيديو)",
           step: 0,
+          optional: true,
         }
       : null,
-    !hasFiles ? { label: "ملفات (اختياري)" } : null,
+    !hasFiles ? { label: "ملفات (اختياري)", optional: true } : null,
     lesson.type === "ASSIGNMENT" && !hasReadyAssignment
       ? { label: "الواجب ما فيهوش أسئلة", step: 2 }
       : null,
@@ -82,7 +87,7 @@ export default function PrePublishSummary({
       ? { label: "الاختبار ما فيهوش أسئلة", step: 3 }
       : null,
     isPublished ? null : { label: "نشر الدرس", step: 4 },
-  ].filter((item): item is MissingItem => item !== null);
+  ].filter((item) => item !== null) as MissingItem[];
 
   const coursePublishMissing = [
     course?.title?.trim() ? null : "عنوان الكورس",
@@ -91,6 +96,16 @@ export default function PrePublishSummary({
     hasSection ? null : "وحدة واحدة على الأقل",
     isPublished ? null : "درس منشور واحد على الأقل",
   ].filter(Boolean) as string[];
+
+  const blockingMissing = missing.filter(
+    (item) => !item.optional && item.step !== undefined && item.step < 4,
+  );
+  const readyForPublish = blockingMissing.length === 0;
+  const videoThumb =
+    lesson.videoId && !videoThumbFailed
+      ? `https://i.ytimg.com/vi/${lesson.videoId}/hqdefault.jpg`
+      : null;
+  const previewCover = videoThumb ?? course?.thumbnailUrl ?? null;
 
   return (
     <div className="lp-summary">
@@ -126,9 +141,15 @@ export default function PrePublishSummary({
               </li>
             ))}
           </ul>
-        ) : (
-          <p>لا شيء ينقص لنشر الدرس.</p>
-        )}
+        ) : null}
+        {readyForPublish ? (
+          <p className="lp-summary-ready" role="status">
+            جاهز للنشر
+          </p>
+        ) : null}
+        {!isPublished ? (
+          <p className="lp-summary-last">الخطوة الأخيرة: اضغط «نشر الدرس».</p>
+        ) : null}
         <p className="lp-summary-sub">لنشر الكورس يلزم أيضًا:</p>
         {coursePublishMissing.length ? (
           <ul>
@@ -170,6 +191,37 @@ export default function PrePublishSummary({
               : "مفتوح للطالب"}
           </li>
         </ul>
+
+        <div className="lp-lesson-card-preview-wrap">
+          <p className="lp-summary-sub">شكل بطاقة الدرس</p>
+          <p className="lp-summary-preview-note">
+            معاينة لبطاقة الدرس من بياناته الحقيقية — ليست معاينة لشاشة الطالب.
+          </p>
+          <article className="lp-lesson-card-preview">
+            {previewCover ? (
+              <img
+                src={previewCover}
+                alt=""
+                aria-hidden="true"
+                onError={() => setVideoThumbFailed(true)}
+              />
+            ) : (
+              <span className="lp-lesson-card-cover-empty" aria-hidden="true">
+                ع
+              </span>
+            )}
+            <div>
+              <span className="pub-chip">
+                {LESSON_TYPE_LABELS[lesson.type] ?? lesson.type}
+              </span>
+              <h4>{lessonTitle || "بدون عنوان"}</h4>
+              <p>{lessonDescription || "بدون وصف"}</p>
+              <span className="lp-lesson-card-status">
+                {isPublished ? "منشور" : "مسودة"}
+              </span>
+            </div>
+          </article>
+        </div>
       </section>
 
       <section>
