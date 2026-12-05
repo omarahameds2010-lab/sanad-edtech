@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth";
@@ -19,6 +19,8 @@ function slugifyLatin(input: string): string {
   );
 }
 
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 export default function NewCoursePage() {
   const { token } = useAuth();
   const router = useRouter();
@@ -31,6 +33,8 @@ export default function NewCoursePage() {
   const [grade, setGrade] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [slugError, setSlugError] = useState<string | null>(null);
+  const slugInputRef = useRef<HTMLInputElement>(null);
 
   // Prefill the grade when the teacher arrives from a grade page.
   useEffect(() => {
@@ -49,9 +53,17 @@ export default function NewCoursePage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSlugError(null);
     const finalSlug = (slugTouched ? slug : slugifyLatin(title)).trim();
     if (title.trim() === "" || finalSlug === "") {
       setError("العنوان والمعرّف مطلوبان");
+      return;
+    }
+    if (!SLUG_PATTERN.test(finalSlug)) {
+      setSlugError(
+        "المعرّف غير صالح. استخدم حروف إنجليزية صغيرة، أرقام، وشرطات فقط (مثل: arabic-prep-1).",
+      );
+      slugInputRef.current?.focus();
       return;
     }
     const priceNumber = price.trim() === "" ? undefined : Number(price);
@@ -77,7 +89,18 @@ export default function NewCoursePage() {
       });
       router.push(`/teacher/courses/${course.id}`);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "تعذر إنشاء الكورس");
+      const message = err instanceof ApiError ? err.message : null;
+      if (
+        err instanceof ApiError &&
+        err.status === 409 &&
+        message &&
+        message.toLowerCase().includes("slug")
+      ) {
+        setSlugError("هذا المعرّف مستخدم من كورس آخر.");
+        slugInputRef.current?.focus();
+      } else {
+        setError(err instanceof ApiError ? err.message : "تعذر إنشاء الكورس");
+      }
     } finally {
       setPending(false);
     }
@@ -116,10 +139,20 @@ export default function NewCoursePage() {
           </div>
 
           <div>
-            <span className="pub-label">
-              المعرّف (slug) — حروف إنجليزية وأرقام وشرطات *
-            </span>
+            <span className="pub-label">المعرّف (الرابط المختصر) *</span>
+            <small
+              style={{
+                display: "block",
+                marginTop: 6,
+                fontSize: 12,
+                color: "var(--ink-500, #59636e)",
+              }}
+            >
+              حروف إنجليزية صغيرة، أرقام، وشرطات فقط (مثل: arabic-prep-1). لا
+              تضع رابط فيديو أو كلمات مسافات أو رموز غير مسموح به.
+            </small>
             <input
+              ref={slugInputRef}
               className="sc-input"
               type="text"
               dir="ltr"
@@ -129,7 +162,24 @@ export default function NewCoursePage() {
                 setSlug(e.target.value);
               }}
               required
+              aria-invalid={Boolean(slugError)}
+              aria-describedby={slugError ? "course-slug-error" : undefined}
+              style={
+                slugError
+                  ? { borderColor: "var(--hl-danger, #b4544a)" }
+                  : undefined
+              }
             />
+            {slugError ? (
+              <p
+                className="pub-error"
+                id="course-slug-error"
+                role="alert"
+                style={{ marginTop: 8 }}
+              >
+                {slugError}
+              </p>
+            ) : null}
           </div>
 
           <div>
