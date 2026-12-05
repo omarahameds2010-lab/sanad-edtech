@@ -1,0 +1,116 @@
+/* Teacher course map craft details. */
+
+.pub-lesson-title {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.pub-lesson {
+  position: relative;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.pub-lesson[data-unit-role="start"],
+.pub-lesson[data-unit-role="middle"],
+.pub-lesson[data-unit-role="end"] {
+  border-inline-start: 2px solid rgba(52, 211, 153, 0.45);
+}
+
+.pub-lesson[data-unit-role="middle"],
+.pub-lesson[data-unit-role="end"] {
+  margin-top: 4px;
+}
+
+.pub-lesson[data-unit-role="middle"]::before,
+.pub-lesson[data-unit-role="end"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -2px;
+  top: -6px;
+  height: 10px;
+  width: 2px;
+  background: rgba(52, 211, 153, 0.45);
+}
+
+.lp-readiness-list,
+.lp-first-run-steps {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+}
+
+.lp-readiness-list li,
+.lp-first-run-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--tc-hairline, rgba(255, 255, 255, 0.04));
+  border-radius: 12px;
+  color: var(--tc-ink-dim, #a1a1aa);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.lp-readiness-list li > span:first-child,
+.lp-first-run-index {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-weight: 700;
+}
+
+.lp-readiness-list li.is-done,
+.lp-first-run-steps li.is-done {
+  color: var(--tc-ink, #fafafa);
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+.lp-readiness-list li.is-done > span:first-child,
+.lp-first-run-steps li.is-done .lp-first-run-index {
+  color: #34d399;
+}
+
+.lp-first-run {
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+.lp-skeleton {
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.lp-skeleton-title {
+  width: 180px;
+  height: 22px;
+  margin-bottom: 16px;
+}
+
+.lp-skeleton-row {
+  height: 54px;
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-skeleton {
+    animation: lp-skeleton-fade 1.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes lp-skeleton-fade {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}

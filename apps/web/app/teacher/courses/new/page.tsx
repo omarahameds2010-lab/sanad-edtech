@@ -42,6 +42,7 @@ export default function NewCoursePage() {
 
   // Prefill the grade when the teacher arrives from a grade page.
   useEffect(() => {
+    document.title = "كورس جديد — سند";
     const g = new URLSearchParams(window.location.search).get("grade");
     if (g && isPrepGrade(g)) setGrade(g);
   }, []);
@@ -247,7 +248,18 @@ export default function NewCoursePage() {
             </select>
           </div>
 
-          <CoverPicker value={thumbnailUrl} onChange={setThumbnailUrl} />
+          <CoverPicker
+            value={thumbnailUrl}
+            onChange={setThumbnailUrl}
+            preview={{
+              title,
+              shortDescription,
+              slug,
+              grade: grade || null,
+              price: price.trim() === "" ? 0 : Number(price),
+              currency: "EGP",
+            }}
+          />
 
           {error && (
             <p className="pub-error" style={{ marginTop: 0 }}>

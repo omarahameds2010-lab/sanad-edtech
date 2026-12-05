@@ -42,10 +42,57 @@
 
 .lp-cover-thumb {
   display: block;
+  position: relative;
   aspect-ratio: 3 / 2;
   overflow: hidden;
   border-radius: 10px;
   background: var(--sc-canvas, #070708);
+}
+
+.lp-cover-check {
+  position: absolute;
+  inset-inline-end: 8px;
+  top: 8px;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #047857;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+.lp-cover-preview {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--sc-hairline, rgba(255, 255, 255, 0.14));
+}
+
+.lp-cover-preview-title {
+  margin: 0 0 12px;
+  color: var(--tc-ink, #fafafa);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.lp-cover-preview-card {
+  max-width: 360px;
+  pointer-events: none;
+}
+
+.lp-cover-picker .lp-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .lp-cover-thumb img {

@@ -1,5 +1,8 @@
 "use client";
 
+import { useRef } from "react";
+import type { PublicCatalogCourse } from "@/app/lib/api";
+import { CourseCard } from "@/app/(public)/courses/components/CourseCard";
 import { publicAssetUrl } from "@/app/lib/public-site-url";
 import "./cover-picker.css";
 
@@ -61,15 +64,82 @@ export function defaultCourseCoverUrl(): string {
   return cover.url;
 }
 
+interface CoverPreviewInput {
+  title?: string;
+  shortDescription?: string | null;
+  slug?: string;
+  grade?: string | null;
+  subject?: string | null;
+  term?: string | null;
+  price?: number | string;
+  currency?: string;
+  lessonsCount?: number;
+  examsCount?: number;
+  durationMin?: number;
+  teacherName?: string | null;
+}
+
 interface CoverPickerProps {
   value: string | null | undefined;
   onChange: (url: string) => void;
+  preview?: CoverPreviewInput;
 }
 
-export default function CoverPicker({ value, onChange }: CoverPickerProps) {
+export default function CoverPicker({
+  value,
+  onChange,
+  preview,
+}: CoverPickerProps) {
   const currentUrl = value || defaultCourseCoverUrl();
   const selected =
     COURSE_COVERS.find((c) => c.url === currentUrl) ?? COURSE_COVERS[0];
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const previewCourse: PublicCatalogCourse = {
+    id: "cover-preview",
+    title: preview?.title?.trim() || "عنوان الكورس",
+    slug: preview?.slug ?? "course-preview",
+    shortDescription: preview?.shortDescription ?? null,
+    thumbnailUrl: currentUrl,
+    level: null,
+    language: "ar",
+    grade: preview?.grade ?? null,
+    subject: preview?.subject ?? null,
+    term: preview?.term ?? null,
+    price: preview?.price ?? 0,
+    currency: preview?.currency ?? "EGP",
+    teacher: preview?.teacherName
+      ? { id: "cover-preview-teacher", name: preview.teacherName }
+      : null,
+    lessonsCount: preview?.lessonsCount ?? 0,
+    examsCount: preview?.examsCount ?? 0,
+    durationMin: preview?.durationMin ?? 0,
+    createdAt: new Date(0).toISOString(),
+  };
+
+  function moveSelection(index: number, event: React.KeyboardEvent) {
+    const keys = [
+      "ArrowRight",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowUp",
+      "Home",
+      "End",
+    ];
+    if (!keys.includes(event.key)) return;
+    event.preventDefault();
+    const rtl = document.documentElement.dir === "rtl";
+    let next = index;
+    if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = COURSE_COVERS.length - 1;
+    else if (event.key === "ArrowDown") next = index + 1;
+    else if (event.key === "ArrowUp") next = index - 1;
+    else if (event.key === "ArrowRight") next = index + (rtl ? -1 : 1);
+    else if (event.key === "ArrowLeft") next = index + (rtl ? 1 : -1);
+    next = (next + COURSE_COVERS.length) % COURSE_COVERS.length;
+    onChange(COURSE_COVERS[next].url);
+    optionRefs.current[next]?.focus();
+  }
 
   return (
     <fieldset className="lp-cover-picker">
@@ -79,28 +149,52 @@ export default function CoverPicker({ value, onChange }: CoverPickerProps) {
         role="radiogroup"
         aria-label="اختيار غلاف الكورس"
       >
-        {COURSE_COVERS.map((cover) => {
+        {COURSE_COVERS.map((cover, index) => {
           const isSelected = cover.id === selected.id;
           return (
             <button
               key={cover.id}
+              ref={(node) => {
+                optionRefs.current[index] = node;
+              }}
               type="button"
+              role="radio"
+              aria-checked={isSelected}
+              aria-label={cover.label}
+              tabIndex={isSelected ? 0 : -1}
               className={
                 isSelected ? "lp-cover-option is-selected" : "lp-cover-option"
               }
-              aria-pressed={isSelected}
-              aria-label={cover.label}
               onClick={() => onChange(cover.url)}
+              onKeyDown={(event) => moveSelection(index, event)}
             >
               <span className="lp-cover-thumb">
-                <img src={cover.url} alt="" aria-hidden="true" loading="lazy" />
+                <img
+                  src={cover.url}
+                  alt={cover.label}
+                  loading="lazy"
+                  draggable={false}
+                />
+                {isSelected ? (
+                  <span className="lp-cover-check" aria-hidden="true">
+                    ✓
+                  </span>
+                ) : null}
               </span>
               <span className="lp-cover-label">
-                {isSelected ? `${cover.label} — مختار` : cover.label}
+                {cover.label}
+                {isSelected ? (
+                  <span className="lp-visually-hidden"> — مختار</span>
+                ) : null}
               </span>
             </button>
           );
         })}
+      </div>
+
+      <div className="lp-cover-preview" inert>
+        <p className="lp-cover-preview-title">هكذا سيظهر الكورس</p>
+        <CourseCard course={previewCourse} className="lp-cover-preview-card" />
       </div>
     </fieldset>
   );

@@ -1477,16 +1477,18 @@ export const api = {
     items: Array<{ id: string; position: number }>,
   ) => {
     // Existing backend has a reorder endpoint, but TEACHER lacks `reorder`
-    // permission. Use `lesson:update` on each row instead; no backend change.
-    await Promise.all(
-      items.map((item) =>
-        apiFetch<TeacherSectionLesson>(`/api/v1/teacher/lessons/${item.id}`, {
+    // permission. Use `lesson:update` on each row instead; serialized so two
+    // writes cannot race on the same section order.
+    for (const item of items) {
+      await apiFetch<TeacherSectionLesson>(
+        `/api/v1/teacher/lessons/${item.id}`,
+        {
           token,
           method: "PATCH",
           body: { orderIndex: item.position },
-        }),
-      ),
-    );
+        },
+      );
+    }
     return [];
   },
 

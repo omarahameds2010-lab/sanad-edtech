@@ -23,12 +23,16 @@ import { PREP_GRADES } from "@/app/lib/teacher-content";
 import CoverPicker, {
   defaultCourseCoverUrl,
 } from "@/app/teacher/components/CoverPicker";
+import EmptyState from "@/app/teacher/components/EmptyState";
+import "../course-map.css";
 
 const LESSON_TYPE_OPTIONS = [
   { value: "EXAM", label: "امتحان" },
   { value: "ASSIGNMENT", label: "واجب" },
   { value: "VIDEO", label: "درس فيديو" },
 ];
+
+const FIRST_RUN_DISMISSED_KEY = "sanad:teacher-first-run-dismissed";
 
 interface Notice {
   ok: boolean;
@@ -66,6 +70,10 @@ export default function CourseWorkspacePage() {
 
   const [busyCourse, setBusyCourse] = useState(false);
   const [busyLessonId, setBusyLessonId] = useState<string | null>(null);
+  const [reorderingLessonId, setReorderingLessonId] = useState<string | null>(
+    null,
+  );
+  const [firstRunDismissed, setFirstRunDismissed] = useState(true);
 
   const [newSectionTitle, setNewSectionTitle] = useState("");
   const [addingSection, setAddingSection] = useState(false);
@@ -171,6 +179,31 @@ export default function CourseWorkspacePage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    try {
+      setFirstRunDismissed(
+        window.localStorage.getItem(FIRST_RUN_DISMISSED_KEY) === "1",
+      );
+    } catch {
+      setFirstRunDismissed(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    document.title = course
+      ? `${course.title} — خريطة الكورس — سند`
+      : "خريطة الكورس — سند";
+  }, [course]);
+
+  function dismissFirstRun() {
+    setFirstRunDismissed(true);
+    try {
+      window.localStorage.setItem(FIRST_RUN_DISMISSED_KEY, "1");
+    } catch {
+      // Storage unavailable: the panel stays dismissed for this session only.
+    }
+  }
 
   if (!token) {
     return (
@@ -347,6 +380,42 @@ export default function CourseWorkspacePage() {
     }
   }
 
+  async function moveLesson(
+    section: TeacherSection,
+    lessonId: string,
+    direction: -1 | 1,
+  ) {
+    if (!token || reorderingLessonId) return;
+    const ordered = [...(section.lessons ?? [])].sort(
+      (a, b) => a.orderIndex - b.orderIndex,
+    );
+    const index = ordered.findIndex((lesson) => lesson.id === lessonId);
+    const swapIndex = index + direction;
+    if (index < 0 || swapIndex < 0 || swapIndex >= ordered.length) return;
+
+    const next = [...ordered];
+    [next[index], next[swapIndex]] = [next[swapIndex], next[index]];
+
+    setReorderingLessonId(lessonId);
+    setNotice(null);
+    try {
+      await api.reorderLessons(
+        token,
+        section.id,
+        next.map((lesson, position) => ({ id: lesson.id, position })),
+      );
+      await load();
+      setNotice({ ok: true, text: "اتحفظ ترتيب الدروس ✓" });
+    } catch {
+      setNotice({
+        ok: false,
+        text: "تعذر ترتيب الدروس. اضغط «تحديث» لإعادة تحميل الترتيب الحالي.",
+      });
+    } finally {
+      setReorderingLessonId(null);
+    }
+  }
+
   async function confirmDeleteLesson() {
     if (!token || !deleteTarget) return;
     setDeleting(true);
@@ -365,15 +434,85 @@ export default function CourseWorkspacePage() {
   const allLessons = (sections ?? []).flatMap(
     (section) => section.lessons ?? [],
   );
+
+  const readiness = [
+    { label: "عنوان الكورس", done: Boolean(course?.title?.trim()) },
+    { label: "وصف مختصر", done: Boolean(course?.shortDescription?.trim()) },
+    { label: "غلاف الكورس", done: Boolean(course?.thumbnailUrl) },
+    { label: "وحدة واحدة على الأقل", done: (sections?.length ?? 0) > 0 },
+    {
+      label: "درس منشور واحد على الأقل",
+      done: allLessons.some((lesson) => lesson.status === "PUBLISHED"),
+    },
+  ];
+  const readinessReady = readiness.every((item) => item.done);
+
+  const firstRunSteps = [
+    { label: "أنشئ كورسك", done: Boolean(course) },
+    { label: "أضف وحدة", done: (sections?.length ?? 0) > 0 },
+    { label: "أضف درسًا", done: allLessons.length > 0 },
+    {
+      label: "انشر درسًا",
+      done: allLessons.some((lesson) => lesson.status === "PUBLISHED"),
+    },
+  ];
+
   const emptyPublishedAssessment = allLessons.find(
     (lesson) => lesson.status === "PUBLISHED" && lessonContentBlock(lesson),
   );
   const coursePublishBlock =
-    course && course.status !== "PUBLISHED" && emptyPublishedAssessment
-      ? "فيه درس منشور بدون أسئلة. أصلحه الأول قبل نشر الكورس."
+    course && course.status !== "PUBLISHED"
+      ? emptyPublishedAssessment
+        ? "فيه درس منشور بدون أسئلة. أصلحه الأول قبل نشر الكورس."
+        : !readinessReady
+          ? "لسه فيه متطلبات ناقصة في جاهزية الكورس."
+          : null
       : null;
+
+  function lessonHasMissingPart(lesson: TeacherSectionLesson): boolean {
+    const flags = lessonStatuses.find((row) => row.lessonId === lesson.id);
+    if (lesson.status !== "PUBLISHED") return true;
+    if (!flags) return false;
+    if (lesson.type === "VIDEO" && !flags.hasVideo) return true;
+    if (lesson.type === "EXAM" && flags.examQuestionCount === 0) return true;
+    if (lesson.type === "ASSIGNMENT" && !flags.assignmentHasContent)
+      return true;
+    return false;
+  }
+
   const continueLesson =
-    allLessons.find((l) => l.status !== "PUBLISHED") ?? allLessons[0];
+    allLessons.find((lesson) => lessonHasMissingPart(lesson)) ?? allLessons[0];
+
+  function decoratedLessons(lessons: TeacherSectionLesson[]) {
+    const ordered = [...lessons].sort((a, b) => a.orderIndex - b.orderIndex);
+    let unitId: string | null = null;
+    const withUnit = ordered.map((lesson) => {
+      if (!unitId || lesson.type === "VIDEO") unitId = lesson.id;
+      return { lesson, unitId };
+    });
+    return withUnit.map((item, index) => {
+      const group = withUnit.filter((row) => row.unitId === item.unitId);
+      const groupIndex = group.findIndex(
+        (row) => row.lesson.id === item.lesson.id,
+      );
+      const role =
+        group.length === 1
+          ? "single"
+          : groupIndex === 0
+            ? "start"
+            : groupIndex === group.length - 1
+              ? "end"
+              : "middle";
+      return {
+        ...item,
+        role,
+        position: index,
+        total: ordered.length,
+        groupSize: group.length,
+        groupIndex,
+      };
+    });
+  }
 
   return (
     <section>
@@ -491,12 +630,88 @@ export default function CourseWorkspacePage() {
         </article>
       )}
 
+      {course && !firstRunDismissed && (
+        <article className="tc-panel pub-course lp-first-run">
+          <div className="pub-course-head">
+            <div>
+              <p className="pub-eyebrow" style={{ margin: 0 }}>
+                بداية سريعة
+              </p>
+              <h2 className="pub-course-title">ابدأ في 4 خطوات</h2>
+            </div>
+            <button type="button" className="pub-btn" onClick={dismissFirstRun}>
+              إخفاء
+            </button>
+          </div>
+          <ol className="lp-first-run-steps">
+            {firstRunSteps.map((step, index) => (
+              <li
+                key={step.label}
+                className={step.done ? "is-done" : ""}
+                aria-label={`${step.label}: ${step.done ? "مكتمل" : "غير مكتمل"}`}
+              >
+                <span className="lp-first-run-index" aria-hidden="true">
+                  {step.done ? "✓" : index + 1}
+                </span>
+                <span>{step.label}</span>
+              </li>
+            ))}
+          </ol>
+        </article>
+      )}
+
+      {course && (
+        <article
+          className="tc-panel pub-course lp-readiness"
+          aria-label="جاهزية الكورس"
+        >
+          <div className="pub-course-head">
+            <h2 className="pub-course-title">جاهزية الكورس</h2>
+            <span
+              className={
+                readinessReady
+                  ? "pub-chip pub-chip-on"
+                  : "pub-chip pub-chip-draft"
+              }
+            >
+              {readinessReady ? "جاهز للنشر" : "لسه محتاج خطوات"}
+            </span>
+          </div>
+          <ul className="lp-readiness-list">
+            {readiness.map((item) => (
+              <li key={item.label} className={item.done ? "is-done" : ""}>
+                <span aria-hidden="true">{item.done ? "✓" : "!"}</span>
+                <span>{item.label}</span>
+                <span className="lp-visually-hidden">
+                  {item.done ? "مكتمل" : "غير مكتمل"}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {!readinessReady && (
+            <p className="lp-craft-note">
+              كمّل العناصر الناقصة، وبعدها زر نشر الكورس هيتفعّل.
+            </p>
+          )}
+        </article>
+      )}
+
       {notice && (
-        <p className={notice.ok ? "pub-note pub-note-ok" : "pub-note"}>
+        <div className={notice.ok ? "pub-note pub-note-ok" : "pub-note"}>
           <span style={notice.ok ? {} : { color: "#fca5a5" }}>
             {notice.text}
           </span>
-        </p>
+          {!notice.ok && (
+            <button
+              type="button"
+              className="pub-btn"
+              style={{ marginInlineStart: 10 }}
+              onClick={() => void load()}
+            >
+              تحديث
+            </button>
+          )}
+        </div>
       )}
 
       {course && editingCourse && (
@@ -550,6 +765,18 @@ export default function CourseWorkspacePage() {
             <CoverPicker
               value={courseThumbnailUrl || defaultCourseCoverUrl()}
               onChange={setCourseThumbnailUrl}
+              preview={{
+                title: courseTitle,
+                shortDescription: courseShortDescription,
+                slug: course.slug,
+                grade: courseGrade || course.grade,
+                price: course.price,
+                currency: course.currency,
+                lessonsCount: allLessons.length,
+                examsCount: allLessons.filter(
+                  (lesson) => lesson.type === "EXAM",
+                ).length,
+              }}
             />
 
             <div className="pub-course-links">
@@ -585,13 +812,22 @@ export default function CourseWorkspacePage() {
             href={`/teacher/lessons/${continueLesson.id}`}
             style={{ minHeight: 48, fontSize: 18, justifySelf: "start" }}
           >
-            تابع الدرس
+            تابع من حيث توقفت
           </Link>
         </article>
       )}
 
       {sections === null && !error && (
-        <p className="pub-note">جاري تحميل المنهج…</p>
+        <article
+          className="tc-panel pub-course"
+          aria-busy="true"
+          aria-label="جاري تحميل المنهج"
+        >
+          <div className="lp-skeleton lp-skeleton-title" aria-hidden="true" />
+          <div className="lp-skeleton lp-skeleton-row" aria-hidden="true" />
+          <div className="lp-skeleton lp-skeleton-row" aria-hidden="true" />
+          <div className="lp-skeleton lp-skeleton-row" aria-hidden="true" />
+        </article>
       )}
 
       {sections !== null && (
@@ -606,9 +842,14 @@ export default function CourseWorkspacePage() {
           </div>
 
           {sections.length === 0 && (
-            <p className="pub-empty">
-              مفيش وحدات بعد — أضف أول وحدة من تحت، وبعدها ضيف الدروس جواها.
-            </p>
+            <EmptyState
+              title="مفيش وحدات بعد"
+              body="الوحدة بتجمع دروس الكورس بالترتيب. ابدأ بأول وحدة وبعدها ضيف الدروس جواها."
+              actionLabel="أضف أول وحدة"
+              onAction={() =>
+                document.getElementById("new-section-title")?.focus()
+              }
+            />
           )}
 
           {sections.map((s) => (
@@ -632,93 +873,134 @@ export default function CourseWorkspacePage() {
               </div>
               <div style={{ marginTop: 12 }}>
                 {(s.lessons ?? []).length === 0 ? (
-                  <p className="pub-empty" style={{ marginTop: 0 }}>
-                    مفيش دروس في الوحدة دي بعد.
-                  </p>
+                  <EmptyState
+                    title="مفيش دروس في الوحدة دي"
+                    body="ضيف أول درس، وحدد نوعه: فيديو أو واجب أو اختبار."
+                    actionLabel="أضف درس"
+                    onAction={() => {
+                      setLessonForSection(s.id);
+                      setLessonTitle("");
+                      setLessonType("VIDEO");
+                      setLessonError(null);
+                    }}
+                  />
                 ) : (
-                  (s.lessons ?? []).map((l) => (
-                    <div key={l.id} className="pub-lesson">
-                      <span className="pub-chip">
-                        {LESSON_TYPE_LABELS[l.type] ?? l.type}
-                      </span>
-                      <span className="pub-lesson-title">{l.title}</span>
-                      <div className="pub-course-chips" aria-label="حالة الدرس">
-                        {(() => {
-                          const flags = lessonStatuses.find(
-                            (x) => x.lessonId === l.id,
-                          );
-                          return (
-                            <>
-                              <span className="pub-chip pub-chip-muted">
-                                فيديو: {flags?.hasVideo ? "موجود" : "ناقص"}
-                              </span>
-                              <span className="pub-chip pub-chip-muted">
-                                ملفات: {flags?.hasFiles ? "موجود" : "لا"}
-                              </span>
-                              <span className="pub-chip pub-chip-muted">
-                                واجب:{" "}
-                                {flags?.hasAssignment
-                                  ? flags.assignmentHasContent
-                                    ? "موجود"
-                                    : "بدون أسئلة"
-                                  : "لا"}
-                              </span>
-                              <span className="pub-chip pub-chip-muted">
-                                اختبار:{" "}
-                                {flags?.hasExam
-                                  ? flags.examQuestionCount === 0
-                                    ? "بدون أسئلة"
-                                    : "موجود"
-                                  : "لا"}
-                              </span>
-                            </>
-                          );
-                        })()}
-                      </div>
-                      <div className="pub-lesson-actions">
-                        <span
-                          className={
-                            l.status === "PUBLISHED"
-                              ? "pub-chip pub-chip-on"
-                              : "pub-chip pub-chip-draft"
-                          }
-                        >
-                          {LESSON_STATUS_LABELS[l.status] ?? l.status}
+                  decoratedLessons(s.lessons ?? []).map(
+                    ({ lesson: l, role, position, total, groupSize }) => (
+                      <div
+                        key={l.id}
+                        className="pub-lesson"
+                        data-unit-role={role}
+                        data-unit-size={groupSize}
+                      >
+                        <span className="pub-chip">
+                          {LESSON_TYPE_LABELS[l.type] ?? l.type}
                         </span>
-                        <Link
-                          className="pub-btn pub-btn-primary"
-                          href={`/teacher/lessons/${l.id}`}
+                        <span className="pub-lesson-title">{l.title}</span>
+                        <div
+                          className="pub-course-chips"
+                          aria-label="حالة الدرس"
                         >
-                          تحرير الدرس
-                        </Link>
-                        <button
-                          type="button"
-                          className="pub-btn"
-                          disabled={
-                            busyLessonId === l.id ||
-                            Boolean(lessonPublishBlock(l))
-                          }
-                          title={lessonPublishBlock(l) ?? undefined}
-                          onClick={() => void toggleLesson(l.id, l.status)}
-                        >
-                          {busyLessonId === l.id
-                            ? "…"
-                            : l.status === "PUBLISHED"
-                              ? "إلغاء النشر"
-                              : "نشر"}
-                        </button>
-                        <button
-                          type="button"
-                          className="pub-btn pub-btn-warn"
-                          onClick={() =>
-                            setDeleteTarget({ id: l.id, title: l.title })
-                          }
-                        >
-                          حذف
-                        </button>
+                          {(() => {
+                            const flags = lessonStatuses.find(
+                              (x) => x.lessonId === l.id,
+                            );
+                            return (
+                              <>
+                                <span className="pub-chip pub-chip-muted">
+                                  فيديو: {flags?.hasVideo ? "موجود" : "ناقص"}
+                                </span>
+                                <span className="pub-chip pub-chip-muted">
+                                  ملفات: {flags?.hasFiles ? "موجود" : "لا"}
+                                </span>
+                                <span className="pub-chip pub-chip-muted">
+                                  واجب:{" "}
+                                  {flags?.hasAssignment
+                                    ? flags.assignmentHasContent
+                                      ? "موجود"
+                                      : "بدون أسئلة"
+                                    : "لا"}
+                                </span>
+                                <span className="pub-chip pub-chip-muted">
+                                  اختبار:{" "}
+                                  {flags?.hasExam
+                                    ? flags.examQuestionCount === 0
+                                      ? "بدون أسئلة"
+                                      : "موجود"
+                                    : "لا"}
+                                </span>
+                              </>
+                            );
+                          })()}
+                        </div>
+                        <div className="pub-lesson-actions">
+                          <span
+                            className={
+                              l.status === "PUBLISHED"
+                                ? "pub-chip pub-chip-on"
+                                : "pub-chip pub-chip-draft"
+                            }
+                          >
+                            {LESSON_STATUS_LABELS[l.status] ?? l.status}
+                          </span>
+                          <Link
+                            className="pub-btn pub-btn-primary"
+                            href={`/teacher/lessons/${l.id}`}
+                          >
+                            تحرير الدرس
+                          </Link>
+                          <button
+                            type="button"
+                            className="pub-btn"
+                            disabled={
+                              busyLessonId === l.id ||
+                              Boolean(lessonPublishBlock(l))
+                            }
+                            title={lessonPublishBlock(l) ?? undefined}
+                            onClick={() => void toggleLesson(l.id, l.status)}
+                          >
+                            {busyLessonId === l.id
+                              ? "…"
+                              : l.status === "PUBLISHED"
+                                ? "إلغاء النشر"
+                                : "نشر"}
+                          </button>
+                          <button
+                            type="button"
+                            className="pub-btn"
+                            disabled={
+                              reorderingLessonId !== null || position === 0
+                            }
+                            aria-label={`تحريك ${l.title} لأعلى`}
+                            onClick={() => void moveLesson(s, l.id, -1)}
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            className="pub-btn"
+                            disabled={
+                              reorderingLessonId !== null ||
+                              position === total - 1
+                            }
+                            aria-label={`تحريك ${l.title} لأسفل`}
+                            onClick={() => void moveLesson(s, l.id, 1)}
+                          >
+                            ↓
+                          </button>
+                          <button
+                            type="button"
+                            className="pub-btn pub-btn-warn"
+                            onClick={() =>
+                              setDeleteTarget({ id: l.id, title: l.title })
+                            }
+                          >
+                            حذف
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))
+                    ),
+                  )
                 )}
               </div>
             </div>
@@ -726,6 +1008,7 @@ export default function CourseWorkspacePage() {
 
           <form className="pub-inline-form" onSubmit={addSection}>
             <input
+              id="new-section-title"
               className="sc-input"
               style={{ maxWidth: 340 }}
               value={newSectionTitle}
