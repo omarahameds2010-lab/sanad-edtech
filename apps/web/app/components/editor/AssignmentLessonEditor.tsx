@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/app/lib/auth";
 import { api, ApiError } from "@/app/lib/api";
@@ -16,6 +16,7 @@ interface AssignmentLessonEditorProps {
     allowLateSubmission?: boolean;
   };
   assignmentId?: string;
+  onSaved?: () => void;
 }
 
 type SavePhase = "idle" | "saving" | "publishing" | "done" | "error";
@@ -24,6 +25,7 @@ export default function AssignmentLessonEditor({
   lessonId,
   initialData = {},
   assignmentId,
+  onSaved,
 }: AssignmentLessonEditorProps) {
   const { token } = useAuth();
   const [form, setForm] = useState({
@@ -38,6 +40,28 @@ export default function AssignmentLessonEditor({
   const [error, setError] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(assignmentId ?? null);
 
+  useEffect(() => {
+    if (!token || !assignmentId) return;
+    let cancelled = false;
+    api
+      .getAssignment(token, assignmentId)
+      .then((assignment) => {
+        if (cancelled) return;
+        setForm((current) => ({
+          ...current,
+          title: assignment.title,
+          instructions: assignment.instructions ?? "",
+          timerMinutes: assignment.timerMinutes,
+        }));
+      })
+      .catch(() => {
+        // Keep the editable form; the save call still reports real failures.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, assignmentId]);
+
   const update = (key: string, value: any) =>
     setForm((f) => ({ ...f, [key]: value }));
 
@@ -49,6 +73,11 @@ export default function AssignmentLessonEditor({
     }
     if (form.title.trim() === "") {
       setError("عنوان الواجب مطلوب.");
+      setPhase("error");
+      return;
+    }
+    if (publish && form.instructions.trim() === "") {
+      setError("الواجب ما فيهوش أسئلة. اكتب تعليمات الواجب أولًا.");
       setPhase("error");
       return;
     }
@@ -78,6 +107,7 @@ export default function AssignmentLessonEditor({
         await api.publishAssignment(token, saved.id);
       }
       setPhase(publish ? "done" : "idle");
+      onSaved?.();
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
         setError(
@@ -97,6 +127,8 @@ export default function AssignmentLessonEditor({
   async function handleSaveAndPublish() {
     await saveAssignment(true);
   }
+
+  const publishBlocked = form.instructions.trim() === "";
 
   if (!token) {
     return (
@@ -243,33 +275,53 @@ export default function AssignmentLessonEditor({
           }}
         >
           <p style={{ margin: "0 0 8px", fontWeight: 600 }}>
-            تم إنشاء الواجب ونشره بنجاح ✅
+            تم حفظ الواجب ونشره بنجاح ✅
           </p>
           <Link href={`/teacher/assignments/${savedId}`}>
             فتح صفحة التصحيح والمتابعة
           </Link>
         </div>
       ) : (
-        <div
-          style={{ display: "flex", gap: "var(--space-sm)", flexWrap: "wrap" }}
-        >
-          <button
-            type="button"
-            onClick={() => void handleSaveDraft()}
-            disabled={phase === "saving" || phase === "publishing"}
-            style={{ fontWeight: 700 }}
+        <>
+          {publishBlocked ? (
+            <p
+              role="status"
+              style={{ color: "#fbbf24", fontSize: 16, margin: 0 }}
+            >
+              الواجب ما فيهوش أسئلة — اكتب تعليمات الواجب أولًا قبل النشر.
+            </p>
+          ) : null}
+          <div
+            style={{
+              display: "flex",
+              gap: "var(--space-sm)",
+              flexWrap: "wrap",
+            }}
           >
-            {phase === "saving" ? "جاري الحفظ…" : "حفظ كمسودة"}
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleSaveAndPublish()}
-            disabled={phase === "saving" || phase === "publishing"}
-            style={{ background: "#10b981", color: "white", fontWeight: 700 }}
-          >
-            {phase === "publishing" ? "جاري النشر…" : "حفظ ونشر الواجب"}
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => void handleSaveDraft()}
+              disabled={phase === "saving" || phase === "publishing"}
+              style={{ fontWeight: 700 }}
+            >
+              {phase === "saving" ? "جاري الحفظ…" : "حفظ كمسودة"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSaveAndPublish()}
+              disabled={
+                phase === "saving" || phase === "publishing" || publishBlocked
+              }
+              style={{
+                background: "#10b981",
+                color: "white",
+                fontWeight: 700,
+              }}
+            >
+              {phase === "publishing" ? "جاري النشر…" : "حفظ ونشر الواجب"}
+            </button>
+          </div>
+        </>
       )}
     </div>
   );
@@ -281,7 +333,7 @@ const inputStyle: React.CSSProperties = {
   background: "var(--bg-surface)",
   border: "1px solid var(--border-subtle)",
   borderRadius: "var(--radius-control)",
-  color: "var(--text-primary)",
+  color: "var(--tc-ink, #f4f4f6)",
   fontFamily: "inherit",
-  fontSize: 14,
+  fontSize: 16,
 };
