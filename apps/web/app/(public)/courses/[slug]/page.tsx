@@ -577,6 +577,23 @@ export default function PublicCoursePage({
 
         <div className="stage-grid">
           <section className="stage-hero stage-rise stage-rise-1">
+            {course.thumbnailUrl ? (
+              <img
+                src={course.thumbnailUrl}
+                alt=""
+                aria-hidden="true"
+                style={{
+                  display: "block",
+                  width: "min(100%, 420px)",
+                  aspectRatio: "16 / 9",
+                  objectFit: "cover",
+                  borderRadius: 14,
+                  marginBottom: 18,
+                  border:
+                    "1px solid var(--sc-hairline, rgba(255,255,255,0.14))",
+                }}
+              />
+            ) : null}
             <p className="stage-eyebrow">مساحة تعلّم اللغة العربية</p>
             <h1 className="stage-title">{course.title}</h1>
             {(course.shortDescription || course.description) && (

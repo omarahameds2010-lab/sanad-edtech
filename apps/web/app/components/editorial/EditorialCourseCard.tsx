@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useState, type CSSProperties } from "react";
 
 /* ------------------------------------------------------------------
@@ -127,16 +126,21 @@ export function EditorialCourseCard({
     >
       <div className="ed-cover">
         {showCover ? (
-          <Image
+          <img
             src={thumbnailUrl!}
             alt=""
             aria-hidden="true"
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 900px) 50vw, 33vw"
             loading={eager ? "eager" : "lazy"}
-            priority={eager}
             onError={() => setImageFailed(true)}
-            style={{ objectFit: "cover", objectPosition: "center", zIndex: 0 }}
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              objectPosition: "center",
+              zIndex: 0,
+            }}
           />
         ) : null}
         <span className="ed-cover-aurora" aria-hidden style={{ zIndex: 1 }} />

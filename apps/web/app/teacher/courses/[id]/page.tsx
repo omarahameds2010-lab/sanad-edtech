@@ -41,6 +41,8 @@ interface LessonStatusFlags {
   hasFiles: boolean;
   hasAssignment: boolean;
   hasExam: boolean;
+  examQuestionCount: number | null;
+  assignmentHasContent: boolean;
 }
 
 export default function CourseWorkspacePage() {
@@ -100,11 +102,32 @@ export default function CourseWorkspacePage() {
           let hasFiles = false;
           let hasAssignment = false;
           let hasExam = false;
+          let examQuestionCount: number | null = null;
+          let assignmentHasContent = false;
           try {
             const detail = await api.getTeacherLesson(token, lesson.id);
             hasAssignment = Boolean(detail.assignment);
             hasExam = Boolean(detail.exam);
             hasVideo = Boolean(detail.videoId);
+            if (detail.exam) {
+              try {
+                const exam = await api.getTeacherExam(token, detail.exam.id);
+                examQuestionCount = exam.questions.length;
+              } catch {
+                examQuestionCount = null;
+              }
+            }
+            if (detail.assignment) {
+              try {
+                const assignment = await api.getAssignment(
+                  token,
+                  detail.assignment.id,
+                );
+                assignmentHasContent = Boolean(assignment.instructions?.trim());
+              } catch {
+                assignmentHasContent = false;
+              }
+            }
           } catch {
             // Keep chip accurate as unknown-false; no fake state.
           }
@@ -134,6 +157,8 @@ export default function CourseWorkspacePage() {
             hasFiles,
             hasAssignment,
             hasExam,
+            examQuestionCount,
+            assignmentHasContent,
           };
         }),
       );
@@ -188,6 +213,10 @@ export default function CourseWorkspacePage() {
 
   async function toggleCoursePublish() {
     if (!token || !course) return;
+    if (coursePublishBlock) {
+      setNotice({ ok: false, text: coursePublishBlock });
+      return;
+    }
     setBusyCourse(true);
     setNotice(null);
     try {
@@ -211,6 +240,28 @@ export default function CourseWorkspacePage() {
     } finally {
       setBusyCourse(false);
     }
+  }
+
+  function lessonContentBlock(lesson: TeacherSectionLesson): string | null {
+    const flags = lessonStatuses.find((row) => row.lessonId === lesson.id);
+    if (
+      lesson.type === "EXAM" &&
+      (!flags?.hasExam || flags.examQuestionCount === 0)
+    ) {
+      return "الاختبار ما فيهوش أسئلة. أضف سؤالًا واحدًا على الأقل قبل النشر.";
+    }
+    if (
+      lesson.type === "ASSIGNMENT" &&
+      (!flags?.hasAssignment || !flags.assignmentHasContent)
+    ) {
+      return "الواجب ما فيهوش أسئلة. اكتب تعليمات الواجب أولًا.";
+    }
+    return null;
+  }
+
+  function lessonPublishBlock(lesson: TeacherSectionLesson): string | null {
+    if (lesson.status === "PUBLISHED") return null;
+    return lessonContentBlock(lesson);
   }
 
   async function addSection(e: React.FormEvent) {
@@ -260,6 +311,26 @@ export default function CourseWorkspacePage() {
 
   async function toggleLesson(lessonId: string, status: string) {
     if (!token) return;
+    if (status !== "PUBLISHED") {
+      const target = sections
+        ?.flatMap((section) => section.lessons ?? [])
+        .find((lesson) => lesson.id === lessonId);
+      const flags = lessonStatuses.find((row) => row.lessonId === lessonId);
+      if (target?.type === "EXAM" && flags?.examQuestionCount === 0) {
+        setNotice({
+          ok: false,
+          text: "الاختبار ما فيهوش أسئلة. أضف سؤالًا واحدًا على الأقل قبل النشر.",
+        });
+        return;
+      }
+      if (target?.type === "ASSIGNMENT" && !flags?.assignmentHasContent) {
+        setNotice({
+          ok: false,
+          text: "الواجب ما فيهوش أسئلة. اكتب تعليمات الواجب أولًا.",
+        });
+        return;
+      }
+    }
     setBusyLessonId(lessonId);
     setNotice(null);
     try {
@@ -294,6 +365,13 @@ export default function CourseWorkspacePage() {
   const allLessons = (sections ?? []).flatMap(
     (section) => section.lessons ?? [],
   );
+  const emptyPublishedAssessment = allLessons.find(
+    (lesson) => lesson.status === "PUBLISHED" && lessonContentBlock(lesson),
+  );
+  const coursePublishBlock =
+    course && course.status !== "PUBLISHED" && emptyPublishedAssessment
+      ? "فيه درس منشور بدون أسئلة. أصلحه الأول قبل نشر الكورس."
+      : null;
   const continueLesson =
     allLessons.find((l) => l.status !== "PUBLISHED") ?? allLessons[0];
 
@@ -317,32 +395,55 @@ export default function CourseWorkspacePage() {
       {course && (
         <article className="tc-panel">
           <div className="pub-course-head">
-            <div>
-              <p className="pub-eyebrow" style={{ margin: 0 }}>
-                مساحة الكورس
-              </p>
-              <h1
-                className="pub-course-title"
-                style={{ fontSize: 24, marginTop: 8 }}
-              >
-                {course.title}
-              </h1>
-              <div className="pub-course-chips">
-                <span
-                  className={
-                    course.status === "PUBLISHED"
-                      ? "pub-chip pub-chip-on"
-                      : "pub-chip pub-chip-draft"
-                  }
+            <div
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 12,
+                minWidth: 0,
+              }}
+            >
+              <img
+                src={course.thumbnailUrl ?? defaultCourseCoverUrl()}
+                alt=""
+                aria-hidden="true"
+                style={{
+                  width: 96,
+                  height: 54,
+                  objectFit: "cover",
+                  borderRadius: 10,
+                  border:
+                    "1px solid var(--sc-hairline, rgba(255,255,255,0.14))",
+                  flex: "0 0 auto",
+                }}
+              />
+              <div>
+                <p className="pub-eyebrow" style={{ margin: 0 }}>
+                  مساحة الكورس
+                </p>
+                <h1
+                  className="pub-course-title"
+                  style={{ fontSize: 24, marginTop: 8 }}
                 >
-                  {COURSE_STATUS_LABELS[course.status] ?? course.status}
-                </span>
-                <span className="pub-chip pub-chip-muted">
-                  {gradeLabel(course.grade)}
-                </span>
-                <span className="pub-chip pub-chip-muted" dir="ltr">
-                  {course.slug}
-                </span>
+                  {course.title}
+                </h1>
+                <div className="pub-course-chips">
+                  <span
+                    className={
+                      course.status === "PUBLISHED"
+                        ? "pub-chip pub-chip-on"
+                        : "pub-chip pub-chip-draft"
+                    }
+                  >
+                    {COURSE_STATUS_LABELS[course.status] ?? course.status}
+                  </span>
+                  <span className="pub-chip pub-chip-muted">
+                    {gradeLabel(course.grade)}
+                  </span>
+                  <span className="pub-chip pub-chip-muted" dir="ltr">
+                    {course.slug}
+                  </span>
+                </div>
               </div>
             </div>
             <div className="pub-course-links">
@@ -369,7 +470,8 @@ export default function CourseWorkspacePage() {
                     ? "pub-btn pub-btn-warn"
                     : "pub-btn pub-btn-primary"
                 }
-                disabled={busyCourse}
+                disabled={busyCourse || Boolean(coursePublishBlock)}
+                title={coursePublishBlock ?? undefined}
                 onClick={() => void toggleCoursePublish()}
               >
                 {busyCourse
@@ -382,9 +484,8 @@ export default function CourseWorkspacePage() {
           </div>
           {course.status !== "PUBLISHED" && (
             <p className="pub-note">
-              الكورس مش منشور — الطالب مش هيشوفه غير بعد ما تنشره. نشر الكورس
-              يتحقق من العنوان والوصف المختصر وصورة الكورس ووجود وحدة ودرس منشور
-              واحد على الأقل.
+              {coursePublishBlock ??
+                "الكورس مش منشور — الطالب مش هيشوفه غير بعد ما تنشره. نشر الكورس يتحقق من العنوان والوصف المختصر وصورة الكورس ووجود وحدة ودرس منشور واحد على الأقل."}
             </p>
           )}
         </article>
@@ -555,10 +656,20 @@ export default function CourseWorkspacePage() {
                                 ملفات: {flags?.hasFiles ? "موجود" : "لا"}
                               </span>
                               <span className="pub-chip pub-chip-muted">
-                                واجب: {flags?.hasAssignment ? "موجود" : "لا"}
+                                واجب:{" "}
+                                {flags?.hasAssignment
+                                  ? flags.assignmentHasContent
+                                    ? "موجود"
+                                    : "بدون أسئلة"
+                                  : "لا"}
                               </span>
                               <span className="pub-chip pub-chip-muted">
-                                اختبار: {flags?.hasExam ? "موجود" : "لا"}
+                                اختبار:{" "}
+                                {flags?.hasExam
+                                  ? flags.examQuestionCount === 0
+                                    ? "بدون أسئلة"
+                                    : "موجود"
+                                  : "لا"}
                               </span>
                             </>
                           );
@@ -583,7 +694,11 @@ export default function CourseWorkspacePage() {
                         <button
                           type="button"
                           className="pub-btn"
-                          disabled={busyLessonId === l.id}
+                          disabled={
+                            busyLessonId === l.id ||
+                            Boolean(lessonPublishBlock(l))
+                          }
+                          title={lessonPublishBlock(l) ?? undefined}
                           onClick={() => void toggleLesson(l.id, l.status)}
                         >
                           {busyLessonId === l.id
