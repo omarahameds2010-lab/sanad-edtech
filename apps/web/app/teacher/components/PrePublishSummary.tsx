@@ -4,6 +4,11 @@ import "./pre-publish-summary.css";
 import type { TeacherCourse, TeacherLessonDetail } from "@/app/lib/api";
 import { LESSON_TYPE_LABELS } from "@/app/lib/teacher-content";
 
+interface MissingItem {
+  label: string;
+  step?: number;
+}
+
 interface PrePublishSummaryProps {
   course: TeacherCourse | null;
   lesson: TeacherLessonDetail | null;
@@ -12,6 +17,12 @@ interface PrePublishSummaryProps {
   hasSection: boolean;
   lessonTitle: string;
   lessonDescription: string;
+  /** Real `ExamQuestion[]` count fetched from the existing teacher exam read. */
+  examQuestionCount?: number | null;
+  /** True only when the assignment exists and has real instructions. */
+  assignmentHasContent?: boolean;
+  /** Moves the teacher to the step that fixes a missing item. */
+  onFixStep?: (stepIndex: number) => void;
 }
 
 export default function PrePublishSummary({
@@ -22,37 +33,56 @@ export default function PrePublishSummary({
   hasSection,
   lessonTitle,
   lessonDescription,
+  examQuestionCount = null,
+  assignmentHasContent = false,
+  onFixStep,
 }: PrePublishSummaryProps) {
   if (!lesson) return null;
 
   const hasAssignment = Boolean(lesson.assignment);
   const hasExam = Boolean(lesson.exam);
   const isPublished = lesson.status === "PUBLISHED";
+  const examHasQuestions =
+    lesson.type === "EXAM" ? (examQuestionCount ?? 0) > 0 : true;
+  const assignmentHasQuestions =
+    lesson.type === "ASSIGNMENT" ? assignmentHasContent : true;
+  const hasReadyAssignment = hasAssignment && assignmentHasQuestions;
+  const hasReadyExam = hasExam && examHasQuestions;
 
   const done = [
     lessonTitle.trim() ? "عنوان الدرس" : null,
     lessonDescription.trim() ? "وصف الدرس" : null,
     lesson.type === "VIDEO" && hasVideo ? "فيديو" : null,
     hasFiles ? "ملفات" : null,
-    hasAssignment ? "واجب" : null,
-    hasExam ? "اختبار" : null,
+    hasReadyAssignment ? "واجب" : null,
+    hasReadyExam ? "اختبار" : null,
     isPublished ? "الدرس منشور" : null,
     course?.thumbnailUrl ? "غلاف الكورس" : null,
   ].filter(Boolean) as string[];
 
-  const missing = [
-    lessonTitle.trim() ? null : "عنوان الدرس",
+  const missing: MissingItem[] = [
+    lessonTitle.trim() ? null : { label: "عنوان الدرس", step: 0 },
     lessonDescription.trim()
       ? null
-      : "وصف الدرس (اختياري للدرس، لكن يحسن الفهم)",
+      : {
+          label: "وصف الدرس (اختياري للدرس، لكن يحسن الفهم)",
+          step: 0,
+        },
     lesson.type === "VIDEO" && !hasVideo
-      ? "فيديو (اختياري عند نشر الدرس، لكن الطالب ما يشوفش فيديو)"
+      ? {
+          label: "فيديو (اختياري عند نشر الدرس، لكن الطالب ما يشوفش فيديو)",
+          step: 0,
+        }
       : null,
-    !hasFiles ? "ملفات (اختياري)" : null,
-    !hasAssignment && lesson.type === "ASSIGNMENT" ? "بيانات الواجب" : null,
-    !hasExam && lesson.type === "EXAM" ? "الامتحان وأسئلته" : null,
-    isPublished ? null : "نشر الدرس",
-  ].filter(Boolean) as string[];
+    !hasFiles ? { label: "ملفات (اختياري)" } : null,
+    lesson.type === "ASSIGNMENT" && !hasReadyAssignment
+      ? { label: "الواجب ما فيهوش أسئلة", step: 2 }
+      : null,
+    lesson.type === "EXAM" && !hasReadyExam
+      ? { label: "الاختبار ما فيهوش أسئلة", step: 3 }
+      : null,
+    isPublished ? null : { label: "نشر الدرس", step: 4 },
+  ].filter((item): item is MissingItem => item !== null);
 
   const coursePublishMissing = [
     course?.title?.trim() ? null : "عنوان الكورس",
@@ -81,8 +111,19 @@ export default function PrePublishSummary({
         <h3>ما ينقص</h3>
         {missing.length ? (
           <ul>
-            {missing.map((x) => (
-              <li key={x}>{x}</li>
+            {missing.map((item) => (
+              <li key={item.label}>
+                <span>{item.label}</span>
+                {onFixStep && item.step !== undefined && item.step < 4 ? (
+                  <button
+                    type="button"
+                    className="lp-summary-fix"
+                    onClick={() => onFixStep(item.step!)}
+                  >
+                    إصلاح
+                  </button>
+                ) : null}
+              </li>
             ))}
           </ul>
         ) : (
@@ -108,8 +149,20 @@ export default function PrePublishSummary({
           <li>الوصف: {lessonDescription || "لا يوجد"}</li>
           <li>{hasVideo ? "فيديو داخل الدرس" : "بدون فيديو"}</li>
           <li>{hasFiles ? "ملفات داخل الدرس" : "بدون ملفات"}</li>
-          <li>{hasAssignment ? "واجب" : "بدون واجب"}</li>
-          <li>{hasExam ? "اختبار" : "بدون اختبار"}</li>
+          <li>
+            {hasAssignment
+              ? assignmentHasQuestions
+                ? "واجب"
+                : "واجب بدون أسئلة"
+              : "بدون واجب"}
+          </li>
+          <li>
+            {hasExam
+              ? examHasQuestions
+                ? "اختبار"
+                : "اختبار بدون أسئلة"
+              : "بدون اختبار"}
+          </li>
           <li>{course?.thumbnailUrl ? "غلاف الكورس" : "بدون غلاف"}</li>
           <li>
             {lesson.lockStatus === "LOCKED"

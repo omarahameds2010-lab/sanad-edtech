@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/app/lib/auth";
 import { api, ApiError, type ExamQuestionType } from "@/app/lib/api";
@@ -16,6 +16,7 @@ interface ExamLessonEditorProps {
     questions?: any[];
   };
   examId?: string;
+  onSaved?: () => void;
 }
 
 interface OptionDraft {
@@ -50,6 +51,7 @@ export default function ExamLessonEditor({
   lessonId,
   initialData = {},
   examId: existingExamId,
+  onSaved,
 }: ExamLessonEditorProps) {
   const { token } = useAuth();
   const [form, setForm] = useState({
@@ -65,6 +67,35 @@ export default function ExamLessonEditor({
   const [savedExamId, setSavedExamId] = useState<string | null>(
     existingExamId ?? null,
   );
+  const [existingQuestionCount, setExistingQuestionCount] = useState<
+    number | null
+  >(existingExamId ? null : 0);
+  const [loadingExistingQuestions, setLoadingExistingQuestions] = useState(
+    Boolean(existingExamId),
+  );
+
+  useEffect(() => {
+    if (!token || !existingExamId) {
+      setLoadingExistingQuestions(false);
+      return;
+    }
+    let cancelled = false;
+    setLoadingExistingQuestions(true);
+    api
+      .getTeacherExam(token, existingExamId)
+      .then((exam) => {
+        if (!cancelled) setExistingQuestionCount(exam.questions.length);
+      })
+      .catch(() => {
+        if (!cancelled) setExistingQuestionCount(0);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingExistingQuestions(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, existingExamId]);
 
   const update = (key: string, value: any) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -152,6 +183,12 @@ export default function ExamLessonEditor({
     );
   };
 
+  const localQuestionCount = questions.filter(
+    (q) => q.text.trim() !== "",
+  ).length;
+  const totalQuestionCount = (existingQuestionCount ?? 0) + localQuestionCount;
+  const publishBlocked = !loadingExistingQuestions && totalQuestionCount === 0;
+
   async function saveExam(publish: boolean) {
     if (!token) {
       setError("سجّل الدخول أولًا لحفظ الاختبار.");
@@ -163,6 +200,17 @@ export default function ExamLessonEditor({
       setPhase("error");
       return;
     }
+
+    const newQuestions = questions.filter((q) => q.text.trim() !== "");
+    const totalAfterSave = (existingQuestionCount ?? 0) + newQuestions.length;
+    if (publish && totalAfterSave === 0) {
+      setError(
+        "الاختبار ما فيهوش أسئلة. أضف سؤالًا واحدًا على الأقل قبل النشر.",
+      );
+      setPhase("error");
+      return;
+    }
+
     setError(null);
     try {
       setPhase("saving-exam");
@@ -180,11 +228,11 @@ export default function ExamLessonEditor({
           })
         : await api.createExam(token, lessonId, payload);
 
-      if (!savedExamId) {
+      if (newQuestions.length > 0) {
         setPhase("saving-questions");
-        for (let i = 0; i < questions.length; i += 1) {
-          const q = questions[i];
-          if (q.text.trim() === "") continue;
+        const positionStart = existingQuestionCount ?? 0;
+        for (let i = 0; i < newQuestions.length; i += 1) {
+          const q = newQuestions[i];
           const needsOptions = q.type === "MCQ" || q.type === "TRUE_FALSE";
           const options = needsOptions
             ? q.options.filter((o) => o.text.trim() !== "")
@@ -193,13 +241,15 @@ export default function ExamLessonEditor({
             type: q.type,
             text: q.text.trim(),
             points: Number(q.points) || 1,
-            position: i,
+            position: positionStart + i,
             options: options?.map((o) => ({ id: o.id, text: o.text.trim() })),
             correctAnswer: q.correctOptionId
               ? { correctOptionId: q.correctOptionId }
               : undefined,
           });
         }
+        setExistingQuestionCount(totalAfterSave);
+        setQuestions([]);
       }
 
       setSavedExamId(exam.id);
@@ -208,6 +258,7 @@ export default function ExamLessonEditor({
         await api.publishExam(token, exam.id);
       }
       setPhase(publish ? "done" : "idle");
+      onSaved?.();
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
         setError(
@@ -348,7 +399,9 @@ export default function ExamLessonEditor({
             marginBottom: "var(--space-md)",
           }}
         >
-          <h4 style={{ margin: 0 }}>الأسئلة ({questions.length})</h4>
+          <h4 style={{ margin: 0 }}>
+            الأسئلة ({loadingExistingQuestions ? "…" : totalQuestionCount})
+          </h4>
           <button type="button" onClick={addQuestion} style={{ fontSize: 13 }}>
             + إضافة سؤال
           </button>
@@ -356,7 +409,9 @@ export default function ExamLessonEditor({
 
         {questions.length === 0 ? (
           <p style={{ color: "var(--text-muted)", fontSize: 13 }}>
-            لم تتم إضافة أسئلة بعد. أضف أول سؤال للبدء.
+            {existingQuestionCount && existingQuestionCount > 0
+              ? `الاختبار فيه ${existingQuestionCount} سؤال محفوظ. أي سؤال تضيفه هنا يتحفظ كسؤال جديد.`
+              : "لم تتم إضافة أسئلة بعد. أضف أول سؤال للبدء."}
           </p>
         ) : (
           <div style={{ display: "grid", gap: "var(--space-sm)" }}>
@@ -527,36 +582,56 @@ export default function ExamLessonEditor({
           }}
         >
           <p style={{ margin: "0 0 8px", fontWeight: 600 }}>
-            تم إنشاء الاختبار ونشره بنجاح ✅
+            تم حفظ الاختبار ونشره بنجاح ✅
           </p>
           <Link href={`/teacher/exams/${savedExamId}`}>
             فتح صفحة التصحيح والمتابعة
           </Link>
         </div>
       ) : (
-        <div
-          style={{ display: "flex", gap: "var(--space-sm)", flexWrap: "wrap" }}
-        >
-          <button
-            type="button"
-            onClick={() => void handleSaveDraft()}
-            disabled={phase !== "idle" && phase !== "error"}
-            style={{ fontWeight: 700 }}
+        <>
+          {publishBlocked ? (
+            <p
+              role="status"
+              style={{ color: "#fbbf24", fontSize: 16, margin: 0 }}
+            >
+              الاختبار ما فيهوش أسئلة — أضف سؤالًا واحدًا على الأقل قبل النشر.
+            </p>
+          ) : null}
+          <div
+            style={{
+              display: "flex",
+              gap: "var(--space-sm)",
+              flexWrap: "wrap",
+            }}
           >
-            {phase === "saving-exam" ? "جاري الحفظ…" : "حفظ كمسودة"}
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleSaveAndPublish()}
-            disabled={phase !== "idle" && phase !== "error"}
-            style={{ background: "#10b981", color: "white", fontWeight: 700 }}
-          >
-            {phase === "saving-exam" && "جاري حفظ الاختبار…"}
-            {phase === "saving-questions" && "جاري حفظ الأسئلة…"}
-            {phase === "publishing" && "جاري النشر…"}
-            {(phase === "idle" || phase === "error") && "حفظ ونشر الاختبار"}
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => void handleSaveDraft()}
+              disabled={phase !== "idle" && phase !== "error"}
+              style={{ fontWeight: 700 }}
+            >
+              {phase === "saving-exam" ? "جاري الحفظ…" : "حفظ كمسودة"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSaveAndPublish()}
+              disabled={
+                (phase !== "idle" && phase !== "error") || publishBlocked
+              }
+              style={{
+                background: "#10b981",
+                color: "white",
+                fontWeight: 700,
+              }}
+            >
+              {phase === "saving-exam" && "جاري حفظ الاختبار…"}
+              {phase === "saving-questions" && "جاري حفظ الأسئلة…"}
+              {phase === "publishing" && "جاري النشر…"}
+              {(phase === "idle" || phase === "error") && "حفظ ونشر الاختبار"}
+            </button>
+          </div>
+        </>
       )}
     </div>
   );
