@@ -1,0 +1,105 @@
+.lp-wizard {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--sc-hairline, rgba(255, 255, 255, 0.14));
+  border-radius: 18px;
+  background: var(--tc-glass, rgba(255, 255, 255, 0.01));
+  color: var(--tc-ink, #fafafa);
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+.lp-wizard-steps {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+}
+
+.lp-wizard-step {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.lp-wizard-step-button {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 12px;
+  border: 1px solid var(--sc-hairline, rgba(255, 255, 255, 0.14));
+  border-radius: 14px;
+  background: var(--tc-glass, rgba(255, 255, 255, 0.01));
+  color: var(--tc-ink, #fafafa);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.4;
+  text-align: start;
+  cursor: pointer;
+}
+
+.lp-wizard-step.is-current .lp-wizard-step-button,
+.lp-wizard-step-button[aria-current="step"] {
+  border-color: var(--tc-emerald-lit, #34d399);
+  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.12);
+}
+
+.lp-wizard-step-number {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--sc-hairline, rgba(255, 255, 255, 0.14));
+  font-weight: 700;
+}
+
+.lp-wizard-step-title {
+  font-weight: 700;
+}
+
+.lp-wizard-step-optional {
+  margin-inline-start: auto;
+  font-size: 16px;
+  color: var(--tc-ink-dim, #a1a1aa);
+}
+
+.lp-wizard-current,
+.lp-wizard-next {
+  margin: 0;
+  font-size: 18px;
+  color: var(--tc-ink-dim, #a1a1aa);
+}
+
+.lp-wizard-next {
+  font-weight: 700;
+  color: var(--tc-ink, #fafafa);
+}
+
+.lp-wizard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.lp-wizard-actions .pub-btn {
+  min-height: 48px;
+  font-size: 18px;
+}
+
+@media (max-width: 480px) {
+  .lp-wizard-step {
+    flex-basis: 100%;
+  }
+
+  .lp-wizard-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+}

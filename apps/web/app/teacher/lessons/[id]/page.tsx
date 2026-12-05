@@ -1,16 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/app/lib/auth";
 import {
   api,
-  ApiError,
+  apiFetch,
   type AssignmentListItem,
   type ExamListItem,
+  type TeacherCourse,
   type TeacherLessonDetail,
 } from "@/app/lib/api";
+import { useAutosave } from "@/app/hooks/useAutosave";
+import { LessonEditorShell } from "@/app/components/editor";
 import {
   LESSON_STATUS_LABELS,
   LESSON_TYPE_LABELS,
@@ -20,6 +23,8 @@ import {
   ExamLessonEditor,
   VideoLessonEditor,
 } from "@/app/components/editor";
+import WizardStepper from "@/app/teacher/components/WizardStepper";
+import PrePublishSummary from "@/app/teacher/components/PrePublishSummary";
 
 interface Notice {
   ok: boolean;
@@ -42,12 +47,21 @@ const UNLOCK_TYPE_OPTIONS: { value: string; label: string }[] = [
 const ASSIGNMENT_UNLOCK_TYPES = ["ENTER_ASSIGNMENT", "COMPLETE_ASSIGNMENT"];
 const EXAM_UNLOCK_TYPES = ["ENTER_EXAM", "COMPLETE_EXAM", "PASS_EXAM"];
 
+const WIZARD_STEPS = [
+  { id: "lesson-video", title: "الدرس والفيديو", optional: false },
+  { id: "files", title: "الملفات", optional: true },
+  { id: "assignment", title: "الواجب", optional: true },
+  { id: "exam", title: "الاختبار", optional: true },
+  { id: "review-publish", title: "المراجعة والنشر", optional: false },
+];
+
 export default function TeacherLessonPage() {
   const params = useParams();
   const lessonId = String(params.id);
   const { token } = useAuth();
 
   const [lesson, setLesson] = useState<TeacherLessonDetail | null>(null);
+  const [course, setCourse] = useState<TeacherCourse | null>(null);
   const [courseTitle, setCourseTitle] = useState("");
   const [sectionTitle, setSectionTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +71,9 @@ export default function TeacherLessonPage() {
   const [description, setDescription] = useState("");
   const [savingMeta, setSavingMeta] = useState(false);
   const [busyPublish, setBusyPublish] = useState(false);
+  const [activeStep, setActiveStep] = useState(0);
+  const [hasVideo, setHasVideo] = useState(false);
+  const [hasFiles, setHasFiles] = useState(false);
 
   const [unlockType, setUnlockType] = useState("NONE");
   const [unlockTargetId, setUnlockTargetId] = useState("");
@@ -92,7 +109,31 @@ export default function TeacherLessonPage() {
         api.listAssignments(token),
         api.listTeacherExams(token),
       ]);
+      setCourse(c);
       setCourseTitle(c.title);
+
+      try {
+        const [videos, resources] = await Promise.all([
+          apiFetch<Array<{ status?: string }>>(
+            `/api/video/lessons/${lessonId}/videos`,
+            { token },
+          ),
+          apiFetch<Array<unknown>>(
+            `/api/v1/teacher/lessons/${lessonId}/resources`,
+            { token },
+          ),
+        ]);
+        setHasVideo(
+          Boolean(l.videoId) ||
+            videos.some(
+              (v) => v.status === "READY" || v.status === "PUBLISHED",
+            ),
+        );
+        setHasFiles(resources.length > 0);
+      } catch {
+        setHasVideo(Boolean(l.videoId));
+        setHasFiles(false);
+      }
       setSectionTitle(
         sections.find((s) => s.id === l.sectionId)?.title ?? "الوحدة",
       );
@@ -109,8 +150,8 @@ export default function TeacherLessonPage() {
       setCourseExams(
         examList.exams.filter((e) => courseLessonIds.has(e.lessonId)),
       );
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "تعذر تحميل الدرس");
+    } catch {
+      setError("تعذر تحميل الدرس");
     }
   }, [token, lessonId]);
 
@@ -126,38 +167,56 @@ export default function TeacherLessonPage() {
     );
   }
 
-  async function saveMeta() {
-    if (!token || !lesson) return;
-    if (title.trim() === "") {
-      setNotice({ ok: false, text: "عنوان الدرس مطلوب." });
-      return;
-    }
-    setSavingMeta(true);
-    setNotice(null);
-    try {
-      const updated = await api.updateTeacherLesson(token, lesson.id, {
-        title: title.trim(),
-        description: description.trim() === "" ? undefined : description.trim(),
-      });
-      setLesson((prev) =>
-        prev
-          ? {
-              ...prev,
-              title: updated.title,
-              description: updated.description ?? null,
-            }
-          : prev,
-      );
-      setNotice({ ok: true, text: "اتحفظت بيانات الدرس ✓" });
-    } catch (e) {
-      setNotice({
-        ok: false,
-        text: e instanceof ApiError ? e.message : "تعذر حفظ بيانات الدرس",
-      });
-    } finally {
-      setSavingMeta(false);
-    }
-  }
+  const saveMetaData = useCallback(
+    async (data: { title: string; description: string }) => {
+      if (!token || !lesson) return;
+      const nextTitle = data.title.trim();
+      if (nextTitle === "") {
+        setNotice({ ok: false, text: "عنوان الدرس مطلوب." });
+        throw new Error("عنوان الدرس مطلوب.");
+      }
+      try {
+        const updated = await api.updateTeacherLesson(token, lesson.id, {
+          title: nextTitle,
+          description:
+            data.description.trim() === ""
+              ? undefined
+              : data.description.trim(),
+        });
+        setLesson((prev) =>
+          prev
+            ? {
+                ...prev,
+                title: updated.title,
+                description: updated.description ?? null,
+              }
+            : prev,
+        );
+        setNotice({ ok: true, text: "اتحفظت بيانات الدرس ✓" });
+      } catch {
+        setNotice({ ok: false, text: "تعذر حفظ بيانات الدرس" });
+        throw new Error("تعذر حفظ بيانات الدرس");
+      }
+    },
+    [token, lesson],
+  );
+
+  const metaData = useMemo(
+    () => ({ title, description }),
+    [title, description],
+  );
+
+  const {
+    status: metaSaveStatus,
+    lastSavedAt: metaLastSavedAt,
+    error: metaSaveError,
+    markDirty,
+    saveNow,
+  } = useAutosave({
+    data: metaData,
+    save: saveMetaData,
+    enabled: Boolean(token && lesson && title.trim() !== ""),
+  });
 
   async function togglePublish() {
     if (!token || !lesson) return;
@@ -176,11 +235,8 @@ export default function TeacherLessonPage() {
             ? "الدرس اتنشر — الطالب هيشوفه في صفحته ✓"
             : "الدرس اتشال من النشر.",
       });
-    } catch (e) {
-      setNotice({
-        ok: false,
-        text: e instanceof ApiError ? e.message : "تعذر تغيير حالة النشر",
-      });
+    } catch {
+      setNotice({ ok: false, text: "تعذر تغيير حالة النشر" });
     } finally {
       setBusyPublish(false);
     }
@@ -259,11 +315,8 @@ export default function TeacherLessonPage() {
           : prev,
       );
       setNotice({ ok: true, text: "قاعدة فتح الدرس اتحفظت ✓" });
-    } catch (e) {
-      setNotice({
-        ok: false,
-        text: e instanceof ApiError ? e.message : "تعذر حفظ قاعدة الفتح",
-      });
+    } catch {
+      setNotice({ ok: false, text: "تعذر حفظ قاعدة الفتح" });
     } finally {
       setSavingRule(false);
     }
@@ -289,6 +342,45 @@ export default function TeacherLessonPage() {
             حاول تاني
           </button>
         </div>
+      )}
+
+      {lesson && (
+        <LessonEditorShell
+          breadcrumb={{
+            course: courseTitle,
+            section: sectionTitle,
+            lesson: lesson.title,
+          }}
+          lessonType={LESSON_TYPE_LABELS[lesson.type] ?? lesson.type}
+          saveStatus={metaSaveStatus}
+          lastSavedAt={metaLastSavedAt}
+          saveError={metaSaveError}
+          onSave={() => void saveNow()}
+        >
+          <WizardStepper
+            steps={WIZARD_STEPS}
+            currentIndex={activeStep}
+            onSelect={setActiveStep}
+            onBack={() => setActiveStep((s) => Math.max(0, s - 1))}
+            onNext={() =>
+              setActiveStep((s) => Math.min(WIZARD_STEPS.length - 1, s + 1))
+            }
+            canBack={true}
+            canNext={activeStep < WIZARD_STEPS.length - 1}
+          />
+        </LessonEditorShell>
+      )}
+
+      {lesson && activeStep === WIZARD_STEPS.length - 1 && (
+        <PrePublishSummary
+          course={course}
+          lesson={lesson}
+          hasVideo={hasVideo}
+          hasFiles={hasFiles}
+          hasSection={Boolean(sectionTitle)}
+          lessonTitle={title}
+          lessonDescription={description}
+        />
       )}
 
       {lesson && (
@@ -371,7 +463,10 @@ export default function TeacherLessonPage() {
               <input
                 className="sc-input"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  markDirty();
+                }}
               />
             </div>
             <div>
@@ -380,7 +475,10 @@ export default function TeacherLessonPage() {
                 className="sc-input"
                 style={{ minHeight: 84, resize: "vertical" }}
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={(e) => {
+                  setDescription(e.target.value);
+                  markDirty();
+                }}
                 placeholder="اشرح للطالب ما سيتعلمه في الدرس"
               />
             </div>
@@ -388,10 +486,10 @@ export default function TeacherLessonPage() {
               type="button"
               className="pub-btn pub-btn-primary"
               style={{ justifySelf: "start" }}
-              disabled={savingMeta}
-              onClick={() => void saveMeta()}
+              disabled={metaSaveStatus === "saving"}
+              onClick={() => void saveNow()}
             >
-              {savingMeta ? "جاري الحفظ…" : "حفظ بيانات الدرس"}
+              {metaSaveStatus === "saving" ? "جاري الحفظ…" : "حفظ بيانات الدرس"}
             </button>
           </div>
         </article>
