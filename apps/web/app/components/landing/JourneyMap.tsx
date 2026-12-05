@@ -22,9 +22,9 @@ export default function JourneyMap() {
             color: "#F4F4F6",
           }}
         >
-          <p className="lp-eyebrow" style={{ color: "#34D399" }}>
+          <h2 className="lp-eyebrow" style={{ color: "#34D399" }}>
             {t.journey.eyebrow}
-          </p>
+          </h2>
           <div
             role="tablist"
             aria-label="Learning path stages"
@@ -92,8 +92,17 @@ export default function JourneyMap() {
               gap: 8,
             }}
           >
-            <h3 style={{ margin: 0, fontSize: 22, color: "#F4F4F6" }}>{node.title}</h3>
-            <p style={{ margin: 0, color: "#A7ADBA", lineHeight: 1.9, maxWidth: 640 }}>
+            <h3 style={{ margin: 0, fontSize: 22, color: "#F4F4F6" }}>
+              {node.title}
+            </h3>
+            <p
+              style={{
+                margin: 0,
+                color: "#A7ADBA",
+                lineHeight: 1.9,
+                maxWidth: 640,
+              }}
+            >
               {node.body}
             </p>
             <Link

@@ -84,6 +84,7 @@ export function LanguageSwitcher() {
 
   return (
     <LangSwitch
+      className="lp-lang-switch"
       value={lang}
       onChange={setLang}
       busy={switching ? lang : null}
