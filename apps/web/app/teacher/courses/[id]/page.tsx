@@ -456,6 +456,7 @@ export default function CourseWorkspacePage() {
       done: allLessons.some((lesson) => lesson.status === "PUBLISHED"),
     },
   ];
+  const firstRunComplete = firstRunSteps.every((step) => step.done);
 
   const emptyPublishedAssessment = allLessons.find(
     (lesson) => lesson.status === "PUBLISHED" && lessonContentBlock(lesson),
@@ -630,7 +631,7 @@ export default function CourseWorkspacePage() {
         </article>
       )}
 
-      {course && !firstRunDismissed && (
+      {course && !firstRunDismissed && !firstRunComplete && (
         <article className="tc-panel pub-course lp-first-run">
           <div className="pub-course-head">
             <div>
