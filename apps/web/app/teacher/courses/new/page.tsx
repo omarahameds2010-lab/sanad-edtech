@@ -6,6 +6,9 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth";
 import { api, ApiError } from "@/app/lib/api";
 import { PREP_GRADES, isPrepGrade } from "@/app/lib/teacher-content";
+import CoverPicker, {
+  defaultCourseCoverUrl,
+} from "@/app/teacher/components/CoverPicker";
 
 function slugifyLatin(input: string): string {
   return (
@@ -31,6 +34,7 @@ export default function NewCoursePage() {
   const [visibility, setVisibility] = useState("PUBLIC");
   const [price, setPrice] = useState("");
   const [grade, setGrade] = useState("");
+  const [thumbnailUrl, setThumbnailUrl] = useState(defaultCourseCoverUrl());
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [slugError, setSlugError] = useState<string | null>(null);
@@ -86,6 +90,7 @@ export default function NewCoursePage() {
         price: priceNumber,
         currency: "EGP",
         grade: grade === "" ? undefined : grade,
+        thumbnailUrl,
       });
       router.push(`/teacher/courses/${course.id}`);
     } catch (err) {
@@ -144,12 +149,12 @@ export default function NewCoursePage() {
               style={{
                 display: "block",
                 marginTop: 6,
-                fontSize: 12,
-                color: "var(--ink-500, #59636e)",
+                fontSize: 16,
+                color: "var(--tc-ink-dim, #a1a1aa)",
               }}
             >
-              حروف إنجليزية صغيرة، أرقام، وشرطات فقط (مثل: arabic-prep-1). لا
-              تضع رابط فيديو أو كلمات مسافات أو رموز غير مسموح به.
+              استخدم حروف إنجليزية صغيرة وأرقام وشرطات فقط، من غير مسافات أو
+              رموز أو رابط فيديو.
             </small>
             <input
               ref={slugInputRef}
@@ -241,6 +246,8 @@ export default function NewCoursePage() {
               <option value="UNLISTED">غير مدرج</option>
             </select>
           </div>
+
+          <CoverPicker value={thumbnailUrl} onChange={setThumbnailUrl} />
 
           {error && (
             <p className="pub-error" style={{ marginTop: 0 }}>

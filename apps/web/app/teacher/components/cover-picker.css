@@ -1,0 +1,61 @@
+.lp-cover-picker {
+  border: 1px solid var(--sc-hairline, rgba(255, 255, 255, 0.14));
+  border-radius: 16px;
+  padding: 16px;
+  margin: 0;
+}
+
+.lp-cover-picker legend {
+  font-size: 18px;
+  font-weight: 700;
+  padding: 0 8px;
+}
+
+.lp-cover-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.lp-cover-option {
+  appearance: none;
+  display: grid;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px;
+  border: 1px solid var(--sc-hairline, rgba(255, 255, 255, 0.14));
+  border-radius: 14px;
+  background: var(--tc-glass, rgba(255, 255, 255, 0.01));
+  color: var(--tc-ink, #fafafa);
+  font: inherit;
+  font-size: 16px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.lp-cover-option.is-selected,
+.lp-cover-option[aria-pressed="true"] {
+  border-color: var(--tc-emerald-lit, #34d399);
+  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.12);
+}
+
+.lp-cover-thumb {
+  display: block;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--sc-canvas, #070708);
+}
+
+.lp-cover-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lp-cover-label {
+  font-size: 16px;
+  line-height: 1.5;
+}

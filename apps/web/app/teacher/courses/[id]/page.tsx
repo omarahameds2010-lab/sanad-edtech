@@ -20,6 +20,9 @@ import {
 } from "@/app/lib/teacher-content";
 import ConfirmDialog from "@/app/student/components/ConfirmDialog";
 import { PREP_GRADES } from "@/app/lib/teacher-content";
+import CoverPicker, {
+  defaultCourseCoverUrl,
+} from "@/app/teacher/components/CoverPicker";
 
 const LESSON_TYPE_OPTIONS = [
   { value: "EXAM", label: "امتحان" },
@@ -56,6 +59,7 @@ export default function CourseWorkspacePage() {
   const [courseShortDescription, setCourseShortDescription] = useState("");
   const [courseVisibility, setCourseVisibility] = useState("PUBLIC");
   const [courseGrade, setCourseGrade] = useState("");
+  const [courseThumbnailUrl, setCourseThumbnailUrl] = useState("");
   const [savingCourse, setSavingCourse] = useState(false);
 
   const [busyCourse, setBusyCourse] = useState(false);
@@ -170,6 +174,7 @@ export default function CourseWorkspacePage() {
         shortDescription: courseShortDescription.trim(),
         visibility: courseVisibility,
         grade: courseGrade === "" ? undefined : courseGrade,
+        thumbnailUrl: courseThumbnailUrl || defaultCourseCoverUrl(),
       });
       setCourse(updated);
       setEditingCourse(false);
@@ -349,6 +354,9 @@ export default function CourseWorkspacePage() {
                   setCourseShortDescription(course.shortDescription ?? "");
                   setCourseVisibility(course.visibility ?? "PUBLIC");
                   setCourseGrade(course.grade ?? "");
+                  setCourseThumbnailUrl(
+                    course.thumbnailUrl ?? defaultCourseCoverUrl(),
+                  );
                   setEditingCourse((v) => !v);
                 }}
               >
@@ -438,6 +446,11 @@ export default function CourseWorkspacePage() {
                 ))}
               </select>
             </div>
+            <CoverPicker
+              value={courseThumbnailUrl || defaultCourseCoverUrl()}
+              onChange={setCourseThumbnailUrl}
+            />
+
             <div className="pub-course-links">
               <button
                 type="button"
