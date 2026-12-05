@@ -505,6 +505,8 @@ export interface CreateCourseInput {
   currency?: string;
   /** Prep grade (prep-1 | prep-2 | prep-3). */
   grade?: string;
+  /** Absolute cover image URL. */
+  thumbnailUrl?: string;
 }
 
 export interface CreatedCourse {
@@ -1190,11 +1192,7 @@ export interface AskSanadResult {
 // ---------------------------------------------------------------------------
 
 export const api = {
-  login: (
-    phone: string,
-    password: string,
-    options?: { tenantSlug?: string },
-  ) =>
+  login: (phone: string, password: string, options?: { tenantSlug?: string }) =>
     apiFetch<LoginResult>("/api/auth/login", {
       method: "POST",
       body: {
@@ -1437,7 +1435,12 @@ export const api = {
   createLesson: (
     token: string,
     sectionId: string,
-    input: { title: string; type: string; description?: string },
+    input: {
+      title: string;
+      type: string;
+      description?: string;
+      orderIndex?: number;
+    },
   ) =>
     apiFetch<TeacherLessonDetail>(
       `/api/v1/teacher/sections/${sectionId}/lessons`,
@@ -1467,6 +1470,25 @@ export const api = {
       method: "PATCH",
       body: input,
     }),
+
+  reorderLessons: async (
+    token: string,
+    sectionId: string,
+    items: Array<{ id: string; position: number }>,
+  ) => {
+    // Existing backend has a reorder endpoint, but TEACHER lacks `reorder`
+    // permission. Use `lesson:update` on each row instead; no backend change.
+    await Promise.all(
+      items.map((item) =>
+        apiFetch<TeacherSectionLesson>(`/api/v1/teacher/lessons/${item.id}`, {
+          token,
+          method: "PATCH",
+          body: { orderIndex: item.position },
+        }),
+      ),
+    );
+    return [];
+  },
 
   publishLesson: (token: string, lessonId: string) =>
     apiFetch<TeacherLessonDetail>(
