@@ -12,6 +12,7 @@
   border: 1px solid var(--paper-200, #d8d4cb);
   border-radius: 20px;
   background: var(--paper-50, #fff);
+  color: var(--ink-950, #0b0d10);
 }
 
 .cardTitle {
@@ -38,8 +39,18 @@
   border: 1px solid var(--paper-200, #d8d4cb);
   border-radius: 12px;
   background: var(--paper-0, #fdfcf9);
-  color: inherit;
+  color: var(--ink-950, #0b0d10);
+  -webkit-text-fill-color: var(--ink-950, #0b0d10);
+  color-scheme: light;
   font: inherit;
+}
+
+/* Native <option> colours are controlled through the control's
+   color-scheme + colour; no separate local option selector is needed. */
+.select option,
+.input option {
+  color: var(--ink-950, #0b0d10);
+  background-color: var(--paper-0, #fdfcf9);
 }
 
 .select:focus-visible,
