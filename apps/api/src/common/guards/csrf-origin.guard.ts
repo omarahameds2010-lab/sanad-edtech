@@ -54,7 +54,7 @@ export class CsrfOriginGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<{
       method: string;
       path: string;
-      headers: Record<string, string | undefined>;
+      headers: Record<string, string | string[] | undefined>;
     }>();
 
     // Rule 5: safe methods are exempted outright. A GET must never mutate, and
@@ -98,10 +98,23 @@ export class CsrfOriginGuard implements CanActivate {
   }
 
   private readHeader(
-    request: { headers: Record<string, string | undefined> },
+    request: { headers: Record<string, string | string[] | undefined> },
     name: string,
   ): string | undefined {
-    const value = request.headers[name];
+    const key = name.toLowerCase();
+    let value =
+      request.headers[name] ??
+      request.headers[key] ??
+      request.headers[name.toUpperCase()];
+    if (value === undefined) {
+      for (const [k, v] of Object.entries(request.headers)) {
+        if (k.toLowerCase() === key) {
+          value = v;
+          break;
+        }
+      }
+    }
+    if (Array.isArray(value)) return value.find((v) => v.length > 0);
     return typeof value === "string" && value.length > 0 ? value : undefined;
   }
 
@@ -112,14 +125,20 @@ export class CsrfOriginGuard implements CanActivate {
    * origin before comparison; `Origin` is already an origin.
    */
   private isAllowed(candidate: string): boolean {
-    const normalised = this.toOrigin(candidate);
+    const normalised = CsrfOriginGuard.toOrigin(candidate);
     if (!normalised) return false;
     return this.allowedOrigins().includes(normalised);
   }
 
-  private toOrigin(value: string): string | null {
+  /** Normalize an origin/full URL to `scheme://host[:port]`, stripping invisible Unicode. */
+  static toOrigin(value: string): string | null {
     try {
-      return new URL(value).origin;
+      const cleaned = value
+        .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF\u00AD]/g, "")
+        .replace(/^["']+|["']+$/g, "")
+        .trim();
+      if (!cleaned) return null;
+      return new URL(cleaned).origin;
     } catch {
       return null;
     }
@@ -129,23 +148,27 @@ export class CsrfOriginGuard implements CanActivate {
    * The closed allow-list. One env var, shared with the CORS configuration in
    * main.ts — two separate lists for the same concept is how they drift.
    *
-   * Defaults to the real front-end ports for this platform (the web app runs on
-   * :3001, the API on :3002), so a fresh clone cannot be locked out.
+   * `ALLOWED_ORIGINS` adds origins; the real production web domain is always
+   * allowed so a missing hosted env value cannot lock Arabic users out.
+   * Defaults to real local front-end ports in non-production.
    */
   static allowedOrigins(): string[] {
     const configured = (process.env.ALLOWED_ORIGINS ?? "")
       .split(",")
-      .map((v) => v.trim())
-      .filter(Boolean);
+      .map((v) => CsrfOriginGuard.toOrigin(v))
+      .filter((v): v is string => Boolean(v));
 
-    if (configured.length > 0) return configured;
+    const productionOrigins = ["https://sanad-edtech.vercel.app"];
+    const localOrigins = ["http://localhost:3001", "http://localhost:3000"];
+    const isProduction = process.env.NODE_ENV === "production";
 
-    // Nothing configured: allow localhost only, and never in production.
-    if (process.env.NODE_ENV !== "production") {
-      return ["http://localhost:3001", "http://localhost:3000"];
+    if (configured.length > 0) {
+      return Array.from(
+        new Set([...configured, ...(isProduction ? productionOrigins : [])]),
+      );
     }
 
-    return [];
+    return isProduction ? productionOrigins : localOrigins;
   }
 
   private allowedOrigins(): string[] {

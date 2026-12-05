@@ -39,7 +39,8 @@ function resolveCorsOrigin():
 
   return (origin, cb) => {
     if (!origin) return cb(null, false);
-    return cb(null, allow.includes(origin));
+    const normalised = CsrfOriginGuard.toOrigin(origin);
+    return cb(null, Boolean(normalised && allow.includes(normalised)));
   };
 }
 
@@ -132,7 +133,10 @@ async function bootstrap() {
     });
   });
 
-  if (process.env.NODE_ENV === "production" && process.env.MIGRATION_DATABASE_URL) {
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.MIGRATION_DATABASE_URL
+  ) {
     console.warn(
       "⚠️ MIGRATION_DATABASE_URL is set on the runtime host. It is for migrations/seeds only — remove it; the API never reads it.",
     );

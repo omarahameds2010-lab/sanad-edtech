@@ -213,11 +213,13 @@ describe("CsrfOriginGuard.allowedOrigins", () => {
     ]);
   });
 
-  it("fails closed in production when nothing is configured", () => {
+  it("allows the production web domain and rejects others when nothing is configured", () => {
     delete process.env.ALLOWED_ORIGINS;
     process.env.NODE_ENV = "production";
-    expect(CsrfOriginGuard.allowedOrigins()).toEqual([]);
-    // ...which means every credentialed cross-origin request is rejected.
+    expect(CsrfOriginGuard.allowedOrigins()).toEqual([
+      "https://sanad-edtech.vercel.app",
+    ]);
+    // Any other origin is still rejected.
     expect(() =>
       guard.canActivate(context(originHeader("http://localhost:3001"))),
     ).toThrow(ForbiddenException);

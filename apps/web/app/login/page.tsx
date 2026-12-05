@@ -8,6 +8,7 @@ import { ApiError, landingForRole, type LoginResult } from "@/app/lib/api";
 import { Magnetic } from "@/app/components/landing/interactive";
 import SiteFooter from "@/app/components/landing/SiteFooter";
 import { LanguageSwitcher, useLang } from "@/app/components/landing/i18n";
+import { authErrorMessage } from "@/app/lib/auth-error";
 import DemoAccess from "@/app/components/demo/DemoAccess";
 import SanadWelcomeCard from "@/app/components/welcome/SanadWelcomeCard";
 
@@ -33,7 +34,7 @@ function EyeIcon({ open }: { open: boolean }) {
 
 export default function LoginPage() {
   const { login } = useAuth();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -65,11 +66,9 @@ export default function LoginPage() {
       setWelcome(result.user);
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.status === 401
-            ? L.invalid
-            : err.message
-          : L.offline,
+        err instanceof ApiError && err.status === 401
+          ? L.invalid
+          : authErrorMessage(err, L.offline, lang),
       );
     } finally {
       setPending(false);

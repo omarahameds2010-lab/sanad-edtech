@@ -13,6 +13,7 @@ import {
   landingForRole,
   type LoginResult,
 } from "@/app/lib/api";
+import { authErrorMessage } from "@/app/lib/auth-error";
 import { Magnetic } from "@/app/components/landing/interactive";
 import SiteFooter from "@/app/components/landing/SiteFooter";
 import SanadWelcomeCard from "@/app/components/welcome/SanadWelcomeCard";
@@ -41,7 +42,7 @@ const TEACHER_HALO = "0 24px 60px -24px rgba(79, 70, 229, 0.40)";
 const STUDENT_HALO = "0 24px 60px -24px rgba(4, 120, 87, 0.35)";
 
 export default function SignupPage() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const { applySession } = useAuth();
   const router = useRouter();
   const S = t.signup;
@@ -145,13 +146,11 @@ export default function SignupPage() {
       setWelcome(result.user);
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.status === 409
-            ? S.duplicate
-            : err.status === 400
-              ? S.invalid
-              : err.message
-          : S.offline,
+        err instanceof ApiError && err.status === 409
+          ? S.duplicate
+          : err instanceof ApiError && err.status === 400
+            ? authErrorMessage(err, S.invalid, lang)
+            : authErrorMessage(err, S.offline, lang),
       );
     } finally {
       setPending(false);

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth";
 import { ApiError, landingForRole } from "@/app/lib/api";
 import { useLang } from "@/app/components/landing/i18n";
+import { authErrorMessage } from "@/app/lib/auth-error";
 import { DEMO_ACCOUNTS, DEMO_FILM_URL, type DemoRole } from "@/app/lib/demo";
 
 function StudentIcon() {
@@ -60,7 +61,7 @@ export default function DemoAccess({
   showManual?: boolean;
 }) {
   const { login } = useAuth();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const router = useRouter();
   const D = t.demo;
   const [pending, setPending] = useState<DemoRole | null>(null);
@@ -79,7 +80,9 @@ export default function DemoAccess({
       router.push(landingForRole(result.user.role));
     } catch (err) {
       setError(
-        err instanceof ApiError && err.status === 401 ? D.invalid : D.offline,
+        err instanceof ApiError && err.status === 401
+          ? D.invalid
+          : authErrorMessage(err, D.offline, lang),
       );
     } finally {
       setPending(null);
