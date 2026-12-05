@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth";
 import {
   api,
@@ -59,6 +59,7 @@ export default function TeacherLessonPage() {
   const params = useParams();
   const lessonId = String(params.id);
   const { token } = useAuth();
+  const router = useRouter();
 
   const [lesson, setLesson] = useState<TeacherLessonDetail | null>(null);
   const [course, setCourse] = useState<TeacherCourse | null>(null);
@@ -217,6 +218,48 @@ export default function TeacherLessonPage() {
     save: saveMetaData,
     enabled: Boolean(token && lesson && title.trim() !== ""),
   });
+
+  async function createSiblingLesson(type: "ASSIGNMENT" | "EXAM") {
+    if (!token || !lesson) return;
+    const title =
+      type === "ASSIGNMENT"
+        ? `واجب: ${lesson.title}`
+        : `اختبار: ${lesson.title}`;
+    try {
+      const sections = await api.listSections(token, lesson.section.courseId);
+      const section = sections.find((s) => s.id === lesson.sectionId);
+      const existing = (section?.lessons ?? []).sort(
+        (a, b) => a.orderIndex - b.orderIndex,
+      );
+      const created = await api.createLesson(token, lesson.sectionId, {
+        title,
+        type,
+      });
+
+      const currentIndex = existing.findIndex((l) => l.id === lesson.id);
+      const insertAt = currentIndex >= 0 ? currentIndex + 1 : existing.length;
+      const ordered = [
+        ...existing.slice(0, insertAt),
+        {
+          id: created.id,
+          title: created.title,
+          type: created.type,
+          orderIndex: insertAt,
+          status: created.status,
+        },
+        ...existing.slice(insertAt),
+      ];
+      await api.reorderLessons(
+        token,
+        lesson.sectionId,
+        ordered.map((l, index) => ({ id: l.id, position: index })),
+      );
+
+      router.push(`/teacher/lessons/${created.id}`);
+    } catch {
+      setNotice({ ok: false, text: "تعذر إنشاء الدرس التابع. حاول مرة أخرى." });
+    }
+  }
 
   async function togglePublish() {
     if (!token || !lesson) return;
@@ -644,77 +687,77 @@ export default function TeacherLessonPage() {
         </article>
       )}
 
+      {lesson && lesson.type === "VIDEO" && (
+        <article className="tc-panel pub-course">
+          <h2 className="pub-course-title">الواجب والاختبار (اختياريان)</h2>
+          <p className="pub-sub">
+            تُنشأ الواجبات والاختبارات كدروس منفصلة في نفس القسم، مباشرة بعد
+            وحدة الفيديو. اسم الدرس التابع قابل للتحرير.
+          </p>
+          <div className="pub-course-links">
+            <button
+              type="button"
+              className="pub-btn"
+              onClick={() => void createSiblingLesson("ASSIGNMENT")}
+            >
+              إنشاء واجب
+            </button>
+            <button
+              type="button"
+              className="pub-btn"
+              onClick={() => void createSiblingLesson("EXAM")}
+            >
+              إنشاء اختبار
+            </button>
+          </div>
+        </article>
+      )}
+
       {lesson && lesson.type === "EXAM" && (
         <article className="tc-panel pub-course">
           <h2 className="pub-course-title">الامتحان</h2>
+          <ExamLessonEditor
+            lessonId={lesson.id}
+            examId={lesson.exam?.id}
+            initialData={{
+              title: lesson.exam?.title ?? lesson.title,
+              timerMinutes: lesson.exam?.timerMinutes,
+            }}
+          />
           {lesson.exam ? (
-            <>
-              <p className="pub-sub" style={{ marginBottom: "var(--space-4)" }}>
-                الامتحان مربوط بالدرس ده: «{lesson.exam.title}» —{" "}
-                {lesson.exam.timerMinutes} دقيقة.
-              </p>
-              <div className="pub-course-links">
-                <Link
-                  className="pub-btn pub-btn-primary"
-                  href={`/teacher/exams/${lesson.exam.id}`}
-                >
-                  فتح صفحة الامتحان والتصحيح
-                </Link>
-              </div>
-              <p className="pub-note">
-                لما الدرس يبقى منشور، الطالب يشوف الامتحان في صفحة الاختبارات —
-                ودخوله الامتحان يفتح الدرس اللي بعده في المنهج.
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="pub-sub" style={{ marginBottom: "var(--space-4)" }}>
-                ارفع أسئلة الامتحان ودرجاته من هنا، وبعد «حفظ ونشر الاختبار»
-                هيتفتح لك رابط التصحيح.
-              </p>
-              <ExamLessonEditor
-                lessonId={lesson.id}
-                initialData={{ title: lesson.title }}
-              />
-            </>
-          )}
+            <div className="pub-course-links">
+              <Link
+                className="pub-btn pub-btn-primary"
+                href={`/teacher/exams/${lesson.exam.id}`}
+              >
+                فتح صفحة الامتحان والتصحيح
+              </Link>
+            </div>
+          ) : null}
         </article>
       )}
 
       {lesson && lesson.type === "ASSIGNMENT" && (
         <article className="tc-panel pub-course">
           <h2 className="pub-course-title">الواجب</h2>
+          <AssignmentLessonEditor
+            lessonId={lesson.id}
+            assignmentId={lesson.assignment?.id}
+            initialData={{
+              title: lesson.assignment?.title ?? lesson.title,
+              timerMinutes: lesson.assignment?.timerMinutes,
+            }}
+          />
           {lesson.assignment ? (
-            <>
-              <p className="pub-sub" style={{ marginBottom: "var(--space-4)" }}>
-                الواجب مربوط بالدرس ده: «{lesson.assignment.title}» —{" "}
-                {lesson.assignment.timerMinutes} دقيقة.
-              </p>
-              <div className="pub-course-links">
-                <Link
-                  className="pub-btn pub-btn-primary"
-                  href={`/teacher/assignments/${lesson.assignment.id}`}
-                >
-                  فتح صفحة تصحيح الواجب
-                </Link>
-              </div>
-              <p className="pub-note">
-                لما الدرس يبقى منشور، الطالب يشوف الواجب في صفحة الواجبات —
-                وتسليمه الواجب يفتح الامتحان المرتبط في المنهج.
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="pub-sub" style={{ marginBottom: "var(--space-4)" }}>
-                حدّد تعليمات الواجب والمدة وعدد المحاولات من هنا، وبعد «حفظ ونشر
-                الواجب» هيتفتح لك رابط التصحيح.
-              </p>
-              <AssignmentLessonEditor
-                lessonId={lesson.id}
-                initialData={{ title: lesson.title }}
-              />
-            </>
-          )}
+            <div className="pub-course-links">
+              <Link
+                className="pub-btn pub-btn-primary"
+                href={`/teacher/assignments/${lesson.assignment.id}`}
+              >
+                فتح صفحة تصحيح الواجب
+              </Link>
+            </div>
+          ) : null}
         </article>
       )}
 
