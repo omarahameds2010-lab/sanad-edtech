@@ -37,6 +37,7 @@ export default function PrePublishSummary({
     hasAssignment ? "واجب" : null,
     hasExam ? "اختبار" : null,
     isPublished ? "الدرس منشور" : null,
+    course?.thumbnailUrl ? "غلاف الكورس" : null,
   ].filter(Boolean) as string[];
 
   const missing = [
@@ -56,7 +57,7 @@ export default function PrePublishSummary({
   const coursePublishMissing = [
     course?.title?.trim() ? null : "عنوان الكورس",
     course?.shortDescription?.trim() ? null : "وصف الكورس المختصر",
-    course?.thumbnailUrl ? null : "صورة الكورس (thumbnailUrl)",
+    course?.thumbnailUrl ? null : "غلاف الكورس",
     hasSection ? null : "وحدة واحدة على الأقل",
     isPublished ? null : "درس منشور واحد على الأقل",
   ].filter(Boolean) as string[];
@@ -109,6 +110,7 @@ export default function PrePublishSummary({
           <li>{hasFiles ? "ملفات داخل الدرس" : "بدون ملفات"}</li>
           <li>{hasAssignment ? "واجب" : "بدون واجب"}</li>
           <li>{hasExam ? "اختبار" : "بدون اختبار"}</li>
+          <li>{course?.thumbnailUrl ? "غلاف الكورس" : "بدون غلاف"}</li>
           <li>
             {lesson.lockStatus === "LOCKED"
               ? "مقفول حسب القاعدة"
