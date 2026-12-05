@@ -7,6 +7,7 @@ import SiteFooter from "@/app/components/landing/SiteFooter";
 import TeacherCommandRegistrar from "./TeacherCommandRegistrar";
 import { TeacherMobileNav, TeacherSidebar } from "./components/TeacherNav";
 import DemoBanner from "@/app/components/demo/DemoBanner";
+import "./teacher-craft.css";
 
 /**
  * The teacher shell.
