@@ -6,9 +6,10 @@ import { useParams } from "next/navigation";
 import { useAuth } from "@/app/lib/auth";
 import {
   api,
-  ApiError,
+  apiFetch,
   type TeacherCourse,
   type TeacherSection,
+  type TeacherSectionLesson,
 } from "@/app/lib/api";
 import {
   COURSE_STATUS_LABELS,
@@ -18,6 +19,7 @@ import {
   isPrepGrade,
 } from "@/app/lib/teacher-content";
 import ConfirmDialog from "@/app/student/components/ConfirmDialog";
+import { PREP_GRADES } from "@/app/lib/teacher-content";
 
 const LESSON_TYPE_OPTIONS = [
   { value: "EXAM", label: "امتحان" },
@@ -30,6 +32,14 @@ interface Notice {
   text: string;
 }
 
+interface LessonStatusFlags {
+  lessonId: string;
+  hasVideo: boolean;
+  hasFiles: boolean;
+  hasAssignment: boolean;
+  hasExam: boolean;
+}
+
 export default function CourseWorkspacePage() {
   const params = useParams();
   const courseId = String(params.id);
@@ -37,8 +47,16 @@ export default function CourseWorkspacePage() {
 
   const [course, setCourse] = useState<TeacherCourse | null>(null);
   const [sections, setSections] = useState<TeacherSection[] | null>(null);
+  const [lessonStatuses, setLessonStatuses] = useState<LessonStatusFlags[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+
+  const [editingCourse, setEditingCourse] = useState(false);
+  const [courseTitle, setCourseTitle] = useState("");
+  const [courseShortDescription, setCourseShortDescription] = useState("");
+  const [courseVisibility, setCourseVisibility] = useState("PUBLIC");
+  const [courseGrade, setCourseGrade] = useState("");
+  const [savingCourse, setSavingCourse] = useState(false);
 
   const [busyCourse, setBusyCourse] = useState(false);
   const [busyLessonId, setBusyLessonId] = useState<string | null>(null);
@@ -68,8 +86,56 @@ export default function CourseWorkspacePage() {
       ]);
       setCourse(c);
       setSections(s);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "تعذر تحميل مساحة الكورس");
+
+      const lessons: TeacherSectionLesson[] = s.flatMap(
+        (section) => section.lessons ?? [],
+      );
+      const statuses = await Promise.all(
+        lessons.map(async (lesson) => {
+          let hasVideo = false;
+          let hasFiles = false;
+          let hasAssignment = false;
+          let hasExam = false;
+          try {
+            const detail = await api.getTeacherLesson(token, lesson.id);
+            hasAssignment = Boolean(detail.assignment);
+            hasExam = Boolean(detail.exam);
+            hasVideo = Boolean(detail.videoId);
+          } catch {
+            // Keep chip accurate as unknown-false; no fake state.
+          }
+          try {
+            const [videos, resources] = await Promise.all([
+              apiFetch<Array<{ status?: string }>>(
+                `/api/video/lessons/${lesson.id}/videos`,
+                { token },
+              ),
+              apiFetch<Array<unknown>>(
+                `/api/v1/teacher/lessons/${lesson.id}/resources`,
+                { token },
+              ),
+            ]);
+            hasVideo =
+              hasVideo ||
+              videos.some(
+                (v) => v.status === "READY" || v.status === "PUBLISHED",
+              );
+            hasFiles = resources.length > 0;
+          } catch {
+            // Existing endpoints may not have rows; don't invent state.
+          }
+          return {
+            lessonId: lesson.id,
+            hasVideo,
+            hasFiles,
+            hasAssignment,
+            hasExam,
+          };
+        }),
+      );
+      setLessonStatuses(statuses);
+    } catch {
+      setError("تعذر تحميل مساحة الكورس");
     }
   }, [token, courseId]);
 
@@ -90,6 +156,31 @@ export default function CourseWorkspacePage() {
       ? `/teacher/publish/${course.grade}`
       : "/teacher/publish";
 
+  async function saveCourse() {
+    if (!token || !course) return;
+    if (courseTitle.trim() === "") {
+      setNotice({ ok: false, text: "عنوان الكورس مطلوب." });
+      return;
+    }
+    setSavingCourse(true);
+    setNotice(null);
+    try {
+      const updated = await api.updateTeacherCourse(token, course.id, {
+        title: courseTitle.trim(),
+        shortDescription: courseShortDescription.trim(),
+        visibility: courseVisibility,
+        grade: courseGrade === "" ? undefined : courseGrade,
+      });
+      setCourse(updated);
+      setEditingCourse(false);
+      setNotice({ ok: true, text: "اتحفظت بيانات الكورس ✓" });
+    } catch {
+      setNotice({ ok: false, text: "تعذر حفظ بيانات الكورس" });
+    } finally {
+      setSavingCourse(false);
+    }
+  }
+
   async function toggleCoursePublish() {
     if (!token || !course) return;
     setBusyCourse(true);
@@ -107,13 +198,10 @@ export default function CourseWorkspacePage() {
             ? "الكورس اتنشر — الطالب هيشوف دروسه المنشورة ✓"
             : "الكورس اتشال من النشر.",
       });
-    } catch (e) {
+    } catch {
       setNotice({
         ok: false,
-        text:
-          e instanceof ApiError
-            ? `تعذر تغيير حالة النشر: ${e.message} (لازم الكورس يكون له وصف مختصر ودرس منشور واحد على الأقل قبل النشر)`
-            : "تعذر تغيير حالة النشر",
+        text: "تعذر تغيير حالة النشر. تحقق من الوصف المختصر وصورة الكورس ووجود وحدة ودرس منشور.",
       });
     } finally {
       setBusyCourse(false);
@@ -131,11 +219,8 @@ export default function CourseWorkspacePage() {
       setSections((prev) => [...(prev ?? []), created]);
       setNewSectionTitle("");
       setNotice({ ok: true, text: "اتضافت الوحدة ✓" });
-    } catch (e) {
-      setNotice({
-        ok: false,
-        text: e instanceof ApiError ? e.message : "تعذر إضافة الوحدة",
-      });
+    } catch {
+      setNotice({ ok: false, text: "تعذر إضافة الوحدة" });
     } finally {
       setAddingSection(false);
     }
@@ -161,8 +246,8 @@ export default function CourseWorkspacePage() {
         ok: true,
         text: "اتضاف الدرس — افتحه من «تحرير الدرس» وارفع محتواه، وبعدها انشره علشان الطالب يشوفه.",
       });
-    } catch (e) {
-      setLessonError(e instanceof ApiError ? e.message : "تعذر إضافة الدرس");
+    } catch {
+      setLessonError("تعذر إضافة الدرس");
     } finally {
       setCreatingLesson(false);
     }
@@ -179,11 +264,8 @@ export default function CourseWorkspacePage() {
         await api.publishLesson(token, lessonId);
       }
       await load();
-    } catch (e) {
-      setNotice({
-        ok: false,
-        text: e instanceof ApiError ? e.message : "تعذر تغيير حالة الدرس",
-      });
+    } catch {
+      setNotice({ ok: false, text: "تعذر تغيير حالة الدرس" });
     } finally {
       setBusyLessonId(null);
     }
@@ -197,15 +279,18 @@ export default function CourseWorkspacePage() {
       setDeleteTarget(null);
       await load();
       setNotice({ ok: true, text: "اتحذف الدرس من المنهج." });
-    } catch (e) {
-      setNotice({
-        ok: false,
-        text: e instanceof ApiError ? e.message : "تعذر حذف الدرس",
-      });
+    } catch {
+      setNotice({ ok: false, text: "تعذر حذف الدرس" });
     } finally {
       setDeleting(false);
     }
   }
+
+  const allLessons = (sections ?? []).flatMap(
+    (section) => section.lessons ?? [],
+  );
+  const continueLesson =
+    allLessons.find((l) => l.status !== "PUBLISHED") ?? allLessons[0];
 
   return (
     <section>
@@ -258,6 +343,19 @@ export default function CourseWorkspacePage() {
             <div className="pub-course-links">
               <button
                 type="button"
+                className="pub-btn"
+                onClick={() => {
+                  setCourseTitle(course.title);
+                  setCourseShortDescription(course.shortDescription ?? "");
+                  setCourseVisibility(course.visibility ?? "PUBLIC");
+                  setCourseGrade(course.grade ?? "");
+                  setEditingCourse((v) => !v);
+                }}
+              >
+                تحرير الكورس
+              </button>
+              <button
+                type="button"
                 className={
                   course.status === "PUBLISHED"
                     ? "pub-btn pub-btn-warn"
@@ -276,8 +374,9 @@ export default function CourseWorkspacePage() {
           </div>
           {course.status !== "PUBLISHED" && (
             <p className="pub-note">
-              الكورس مش منشور — الطالب مش هيشوفه غير بعد ما تنشره، والنشر بيحتاج
-              درس واحد منشور على الأقل.
+              الكورس مش منشور — الطالب مش هيشوفه غير بعد ما تنشره. نشر الكورس
+              يتحقق من العنوان والوصف المختصر وصورة الكورس ووجود وحدة ودرس منشور
+              واحد على الأقل.
             </p>
           )}
         </article>
@@ -289,6 +388,92 @@ export default function CourseWorkspacePage() {
             {notice.text}
           </span>
         </p>
+      )}
+
+      {course && editingCourse && (
+        <article className="tc-panel pub-course">
+          <h2 className="pub-course-title">تحرير الكورس</h2>
+          <div className="pub-form" style={{ marginTop: "var(--space-4)" }}>
+            <div>
+              <span className="pub-label">عنوان الكورس *</span>
+              <input
+                className="sc-input"
+                value={courseTitle}
+                onChange={(e) => setCourseTitle(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <span className="pub-label">وصف الكورس المختصر</span>
+              <input
+                className="sc-input"
+                value={courseShortDescription}
+                onChange={(e) => setCourseShortDescription(e.target.value)}
+              />
+            </div>
+            <div>
+              <span className="pub-label">الظهور</span>
+              <select
+                className="sc-input"
+                value={courseVisibility}
+                onChange={(e) => setCourseVisibility(e.target.value)}
+              >
+                <option value="PUBLIC">عام</option>
+                <option value="PRIVATE">خاص</option>
+                <option value="UNLISTED">غير مدرج</option>
+              </select>
+            </div>
+            <div>
+              <span className="pub-label">الصف الدراسي</span>
+              <select
+                className="sc-input"
+                value={courseGrade}
+                onChange={(e) => setCourseGrade(e.target.value)}
+              >
+                <option value="">بدون صف</option>
+                {PREP_GRADES.map((g) => (
+                  <option key={g.key} value={g.key}>
+                    {g.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="pub-course-links">
+              <button
+                type="button"
+                className="pub-btn pub-btn-primary"
+                disabled={savingCourse}
+                onClick={() => void saveCourse()}
+              >
+                {savingCourse ? "جاري الحفظ…" : "حفظ بيانات الكورس"}
+              </button>
+              <button
+                type="button"
+                className="pub-btn"
+                onClick={() => setEditingCourse(false)}
+              >
+                إلغاء
+              </button>
+            </div>
+          </div>
+        </article>
+      )}
+
+      {continueLesson && (
+        <article className="tc-panel pub-course">
+          <p className="pub-eyebrow" style={{ margin: 0 }}>
+            ما التالي؟
+          </p>
+          <h2 className="pub-course-title">تابع الدرس</h2>
+          <p className="pub-sub">{continueLesson.title}</p>
+          <Link
+            className="pub-btn pub-btn-primary"
+            href={`/teacher/lessons/${continueLesson.id}`}
+            style={{ minHeight: 48, fontSize: 18, justifySelf: "start" }}
+          >
+            تابع الدرس
+          </Link>
+        </article>
       )}
 
       {sections === null && !error && (
@@ -343,6 +528,29 @@ export default function CourseWorkspacePage() {
                         {LESSON_TYPE_LABELS[l.type] ?? l.type}
                       </span>
                       <span className="pub-lesson-title">{l.title}</span>
+                      <div className="pub-course-chips" aria-label="حالة الدرس">
+                        {(() => {
+                          const flags = lessonStatuses.find(
+                            (x) => x.lessonId === l.id,
+                          );
+                          return (
+                            <>
+                              <span className="pub-chip pub-chip-muted">
+                                فيديو: {flags?.hasVideo ? "موجود" : "ناقص"}
+                              </span>
+                              <span className="pub-chip pub-chip-muted">
+                                ملفات: {flags?.hasFiles ? "موجود" : "لا"}
+                              </span>
+                              <span className="pub-chip pub-chip-muted">
+                                واجب: {flags?.hasAssignment ? "موجود" : "لا"}
+                              </span>
+                              <span className="pub-chip pub-chip-muted">
+                                اختبار: {flags?.hasExam ? "موجود" : "لا"}
+                              </span>
+                            </>
+                          );
+                        })()}
+                      </div>
                       <div className="pub-lesson-actions">
                         <span
                           className={
