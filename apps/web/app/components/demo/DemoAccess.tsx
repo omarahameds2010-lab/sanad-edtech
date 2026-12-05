@@ -6,7 +6,14 @@ import { useAuth } from "@/app/lib/auth";
 import { ApiError, landingForRole } from "@/app/lib/api";
 import { useLang } from "@/app/components/landing/i18n";
 import { authErrorMessage } from "@/app/lib/auth-error";
-import { DEMO_ACCOUNTS, DEMO_FILM_URL, type DemoRole } from "@/app/lib/demo";
+import { DEMO_ACCOUNTS, type DemoRole } from "@/app/lib/demo";
+
+/**
+ * The teacher demo is a privileged entry point. It stays in the codebase but is
+ * hidden unless an operator explicitly opts in at build time.
+ */
+const SHOW_DEMO_TEACHER =
+  process.env.NEXT_PUBLIC_ENABLE_DEMO_TEACHER === "true";
 
 function StudentIcon() {
   return (
@@ -108,31 +115,38 @@ export default function DemoAccess({
           </span>
         </button>
 
-        <button
-          type="button"
-          className="lp-demo-btn lp-demo-btn-teacher"
-          onClick={() => void enter("teacher")}
-          disabled={Boolean(pending)}
-          aria-busy={pending === "teacher"}
-        >
-          <span className="lp-demo-btn-icon">
-            {pending === "teacher" ? <Spinner /> : <TeacherIcon />}
-          </span>
-          <span className="lp-demo-btn-copy">
-            <strong>{pending === "teacher" ? D.pending : D.teacherCta}</strong>
-            <span className="lp-demo-btn-hint">{D.teacherHint}</span>
-          </span>
-        </button>
+        {SHOW_DEMO_TEACHER ? (
+          <button
+            type="button"
+            className="lp-demo-btn lp-demo-btn-teacher"
+            onClick={() => void enter("teacher")}
+            disabled={Boolean(pending)}
+            aria-busy={pending === "teacher"}
+          >
+            <span className="lp-demo-btn-icon">
+              {pending === "teacher" ? <Spinner /> : <TeacherIcon />}
+            </span>
+            <span className="lp-demo-btn-copy">
+              <strong>
+                {pending === "teacher" ? D.pending : D.teacherCta}
+              </strong>
+              <span className="lp-demo-btn-hint">{D.teacherHint}</span>
+            </span>
+          </button>
+        ) : null}
       </div>
 
-      <p className="lp-demo-note">{D.noSignup}</p>
+      <p className="lp-demo-note">
+        {SHOW_DEMO_TEACHER
+          ? D.noSignup
+          : lang === "ar"
+            ? "حساب تجريبي جاهز للطالب."
+            : "A demo student account is ready."}
+      </p>
 
       {error && (
         <div className="lp-demo-error" role="alert">
           <span>{error}</span>
-          <a href={DEMO_FILM_URL} target="_blank" rel="noreferrer">
-            {D.film} ↗
-          </a>
         </div>
       )}
 
@@ -150,16 +164,19 @@ export default function DemoAccess({
                 <code dir="ltr">{DEMO_ACCOUNTS.student.password}</code>
               </span>
             </div>
-            <div>
-              <strong>{D.teacher}</strong>
-              <span>
-                {D.phone}: <code dir="ltr">{DEMO_ACCOUNTS.teacher.phone}</code>
-              </span>
-              <span>
-                {D.password}:{" "}
-                <code dir="ltr">{DEMO_ACCOUNTS.teacher.password}</code>
-              </span>
-            </div>
+            {SHOW_DEMO_TEACHER ? (
+              <div>
+                <strong>{D.teacher}</strong>
+                <span>
+                  {D.phone}:{" "}
+                  <code dir="ltr">{DEMO_ACCOUNTS.teacher.phone}</code>
+                </span>
+                <span>
+                  {D.password}:{" "}
+                  <code dir="ltr">{DEMO_ACCOUNTS.teacher.password}</code>
+                </span>
+              </div>
+            ) : null}
           </div>
         </details>
       )}
