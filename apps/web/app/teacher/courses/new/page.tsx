@@ -7,8 +7,10 @@ import { useAuth } from "@/app/lib/auth";
 import { api, ApiError } from "@/app/lib/api";
 import { PREP_GRADES, isPrepGrade } from "@/app/lib/teacher-content";
 import CoverPicker, {
+  CourseCoverPreview,
   defaultCourseCoverUrl,
 } from "@/app/teacher/components/CoverPicker";
+import "./new-course.css";
 
 function slugifyLatin(input: string): string {
   return (
@@ -112,6 +114,15 @@ export default function NewCoursePage() {
     }
   }
 
+  const previewInput = {
+    title,
+    shortDescription,
+    slug,
+    grade: grade || null,
+    price: price.trim() === "" ? 0 : Number(price),
+    currency: "EGP",
+  };
+
   return (
     <section>
       <Link href="/teacher/publish" className="pub-back">
@@ -127,156 +138,159 @@ export default function NewCoursePage() {
         </p>
       </header>
 
-      <article className="tc-panel" style={{ maxWidth: 680 }}>
-        <form className="pub-form" onSubmit={handleSubmit}>
-          <div>
-            <span className="pub-label">عنوان الكورس *</span>
-            <input
-              className="sc-input"
-              type="text"
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                if (!slugTouched) setSlug(slugifyLatin(e.target.value));
-              }}
-              required
-              placeholder="مثال: اللغة العربية — الأول الإعدادي"
-            />
-          </div>
+      <div className="lp-new-course-layout">
+        <article className="tc-panel">
+          <form className="pub-form" onSubmit={handleSubmit}>
+            <div>
+              <span className="pub-label">عنوان الكورس *</span>
+              <input
+                className="sc-input"
+                type="text"
+                value={title}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  if (!slugTouched) setSlug(slugifyLatin(e.target.value));
+                }}
+                required
+                placeholder="مثال: اللغة العربية — الأول الإعدادي"
+              />
+            </div>
 
-          <div>
-            <span className="pub-label">المعرّف (الرابط المختصر) *</span>
-            <small
+            <div>
+              <span className="pub-label">المعرّف (الرابط المختصر) *</span>
+              <small
+                style={{
+                  display: "block",
+                  marginTop: 6,
+                  fontSize: 16,
+                  color: "var(--tc-ink-dim, #a1a1aa)",
+                }}
+              >
+                استخدم حروف إنجليزية صغيرة وأرقام وشرطات فقط، من غير مسافات أو
+                رموز أو رابط فيديو.
+              </small>
+              <input
+                ref={slugInputRef}
+                className="sc-input"
+                type="text"
+                dir="ltr"
+                value={slugTouched ? slug : slugifyLatin(title)}
+                onChange={(e) => {
+                  setSlugTouched(true);
+                  setSlug(e.target.value);
+                }}
+                required
+                aria-invalid={Boolean(slugError)}
+                aria-describedby={slugError ? "course-slug-error" : undefined}
+                style={
+                  slugError
+                    ? { borderColor: "var(--hl-danger, #b4544a)" }
+                    : undefined
+                }
+              />
+              {slugError ? (
+                <p
+                  className="pub-error"
+                  id="course-slug-error"
+                  role="alert"
+                  style={{ marginTop: 8 }}
+                >
+                  {slugError}
+                </p>
+              ) : null}
+            </div>
+
+            <div>
+              <span className="pub-label">وصف مختصر</span>
+              <input
+                className="sc-input"
+                type="text"
+                value={shortDescription}
+                onChange={(e) => setShortDescription(e.target.value)}
+                placeholder="سطر واحد يوضح للطالب محتوى الكورس"
+              />
+            </div>
+
+            <div
               style={{
-                display: "block",
-                marginTop: 6,
-                fontSize: 16,
-                color: "var(--tc-ink-dim, #a1a1aa)",
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: "var(--space-3)",
               }}
             >
-              استخدم حروف إنجليزية صغيرة وأرقام وشرطات فقط، من غير مسافات أو
-              رموز أو رابط فيديو.
-            </small>
-            <input
-              ref={slugInputRef}
-              className="sc-input"
-              type="text"
-              dir="ltr"
-              value={slugTouched ? slug : slugifyLatin(title)}
-              onChange={(e) => {
-                setSlugTouched(true);
-                setSlug(e.target.value);
-              }}
-              required
-              aria-invalid={Boolean(slugError)}
-              aria-describedby={slugError ? "course-slug-error" : undefined}
-              style={
-                slugError
-                  ? { borderColor: "var(--hl-danger, #b4544a)" }
-                  : undefined
-              }
-            />
-            {slugError ? (
-              <p
-                className="pub-error"
-                id="course-slug-error"
-                role="alert"
-                style={{ marginTop: 8 }}
-              >
-                {slugError}
-              </p>
-            ) : null}
-          </div>
+              <div>
+                <span className="pub-label">الصف الدراسي</span>
+                <select
+                  className="sc-input"
+                  value={grade}
+                  onChange={(e) => setGrade(e.target.value)}
+                >
+                  <option value="">بدون صف</option>
+                  {PREP_GRADES.map((g) => (
+                    <option key={g.key} value={g.key}>
+                      {g.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div>
-            <span className="pub-label">وصف مختصر</span>
-            <input
-              className="sc-input"
-              type="text"
-              value={shortDescription}
-              onChange={(e) => setShortDescription(e.target.value)}
-              placeholder="سطر واحد يوضح للطالب محتوى الكورس"
-            />
-          </div>
+              <div>
+                <span className="pub-label">السعر (جنيه)</span>
+                <input
+                  className="sc-input"
+                  type="number"
+                  min={0}
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="0"
+                />
+              </div>
+            </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "var(--space-3)",
-            }}
-          >
             <div>
-              <span className="pub-label">الصف الدراسي</span>
+              <span className="pub-label">الظهور</span>
               <select
                 className="sc-input"
-                value={grade}
-                onChange={(e) => setGrade(e.target.value)}
+                value={visibility}
+                onChange={(e) => setVisibility(e.target.value)}
               >
-                <option value="">بدون صف</option>
-                {PREP_GRADES.map((g) => (
-                  <option key={g.key} value={g.key}>
-                    {g.label}
-                  </option>
-                ))}
+                <option value="PUBLIC">عام</option>
+                <option value="PRIVATE">خاص</option>
+                <option value="UNLISTED">غير مدرج</option>
               </select>
             </div>
 
-            <div>
-              <span className="pub-label">السعر (جنيه)</span>
-              <input
-                className="sc-input"
-                type="number"
-                min={0}
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="0"
-              />
-            </div>
-          </div>
+            <CoverPicker
+              value={thumbnailUrl}
+              onChange={setThumbnailUrl}
+              showPreview={false}
+              preview={previewInput}
+            />
 
-          <div>
-            <span className="pub-label">الظهور</span>
-            <select
-              className="sc-input"
-              value={visibility}
-              onChange={(e) => setVisibility(e.target.value)}
+            {error && (
+              <p className="pub-error" style={{ marginTop: 0 }}>
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="pub-btn pub-btn-primary"
+              disabled={pending}
+              style={{ justifySelf: "start" }}
             >
-              <option value="PUBLIC">عام</option>
-              <option value="PRIVATE">خاص</option>
-              <option value="UNLISTED">غير مدرج</option>
-            </select>
-          </div>
+              {pending ? "جاري الإنشاء…" : "إنشاء الكورس"}
+            </button>
+          </form>
+        </article>
 
-          <CoverPicker
-            value={thumbnailUrl}
-            onChange={setThumbnailUrl}
-            preview={{
-              title,
-              shortDescription,
-              slug,
-              grade: grade || null,
-              price: price.trim() === "" ? 0 : Number(price),
-              currency: "EGP",
-            }}
-          />
-
-          {error && (
-            <p className="pub-error" style={{ marginTop: 0 }}>
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            className="pub-btn pub-btn-primary"
-            disabled={pending}
-            style={{ justifySelf: "start" }}
-          >
-            {pending ? "جاري الإنشاء…" : "إنشاء الكورس"}
-          </button>
-        </form>
-      </article>
+        <aside
+          className="lp-new-course-preview"
+          aria-label="معاينة بطاقة الكورس"
+        >
+          <CourseCoverPreview coverUrl={thumbnailUrl} preview={previewInput} />
+        </aside>
+      </div>
     </section>
   );
 }

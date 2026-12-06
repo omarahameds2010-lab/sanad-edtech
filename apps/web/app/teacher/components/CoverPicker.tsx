@@ -83,24 +83,22 @@ interface CoverPickerProps {
   value: string | null | undefined;
   onChange: (url: string) => void;
   preview?: CoverPreviewInput;
+  showPreview?: boolean;
 }
 
-export default function CoverPicker({
-  value,
-  onChange,
+export function CourseCoverPreview({
+  coverUrl,
   preview,
-}: CoverPickerProps) {
-  const currentUrl = value || defaultCourseCoverUrl();
-  const selected =
-    COURSE_COVERS.find((c) => c.url === currentUrl) ?? COURSE_COVERS[0];
-  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
-
+}: {
+  coverUrl: string;
+  preview?: CoverPreviewInput;
+}) {
   const previewCourse: PublicCatalogCourse = {
     id: "cover-preview",
     title: preview?.title?.trim() || "عنوان الكورس",
     slug: preview?.slug ?? "course-preview",
     shortDescription: preview?.shortDescription ?? null,
-    thumbnailUrl: currentUrl,
+    thumbnailUrl: coverUrl,
     level: null,
     language: "ar",
     grade: preview?.grade ?? null,
@@ -116,6 +114,25 @@ export default function CoverPicker({
     durationMin: preview?.durationMin ?? 0,
     createdAt: new Date(0).toISOString(),
   };
+
+  return (
+    <div className="lp-cover-preview" inert>
+      <p className="lp-cover-preview-title">هكذا سيظهر الكورس</p>
+      <CourseCard course={previewCourse} className="lp-cover-preview-card" />
+    </div>
+  );
+}
+
+export default function CoverPicker({
+  value,
+  onChange,
+  preview,
+  showPreview = true,
+}: CoverPickerProps) {
+  const currentUrl = value || defaultCourseCoverUrl();
+  const selected =
+    COURSE_COVERS.find((c) => c.url === currentUrl) ?? COURSE_COVERS[0];
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   function moveSelection(index: number, event: React.KeyboardEvent) {
     const keys = [
@@ -192,10 +209,9 @@ export default function CoverPicker({
         })}
       </div>
 
-      <div className="lp-cover-preview" inert>
-        <p className="lp-cover-preview-title">هكذا سيظهر الكورس</p>
-        <CourseCard course={previewCourse} className="lp-cover-preview-card" />
-      </div>
+      {showPreview ? (
+        <CourseCoverPreview coverUrl={currentUrl} preview={preview} />
+      ) : null}
     </fieldset>
   );
 }

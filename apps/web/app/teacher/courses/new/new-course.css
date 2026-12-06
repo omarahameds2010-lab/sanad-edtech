@@ -1,0 +1,38 @@
+/* New-course page: form + cover preview side by side on wide screens. */
+.lp-new-course-layout {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+  min-width: 0;
+}
+
+.lp-new-course-layout > * {
+  min-width: 0;
+}
+
+.lp-new-course-preview {
+  width: 100%;
+  max-width: 360px;
+  min-width: 0;
+}
+
+/* Explicit dark tokens for native inputs/selects on this page. */
+.lp-new-course-layout .sc-input {
+  min-height: 48px;
+  font-size: 18px;
+  color: var(--tc-ink, #fafafa);
+  background-color: var(--tc-canvas, #000000);
+  color-scheme: dark;
+}
+
+.lp-new-course-layout select.sc-input option {
+  color: #fafafa;
+  background-color: #000000;
+}
+
+@media (min-width: 1200px) {
+  .lp-new-course-layout {
+    grid-template-columns: minmax(0, 680px) minmax(280px, 360px);
+    justify-content: start;
+  }
+}
