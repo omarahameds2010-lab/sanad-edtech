@@ -68,7 +68,7 @@ The demo credentials are not listed in this document. Use the demo button on the
 - `main` is `234dac1`; the teacher wizard craft pass is deployed.
 - API **459/459**, web **221/221**, monorepo build **4/4**.
 - Live API: local `:3002` through the Cloudflare quick tunnel; hosted API cutover remains pending.
-- Known live issue: `/teacher/certificates` returns 500 because the hosted database is missing the certificates migration. See [`docs/STATUS.md`](docs/STATUS.md).
+- Teacher certificates endpoint restored on 6 December 2026 after applying the pending hosted-database migration (`GET /api/v1/teacher/certificates` → 200).
 - Canonical detail: [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md).
 
 ---
