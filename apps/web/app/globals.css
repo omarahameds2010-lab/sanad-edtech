@@ -17798,3 +17798,14 @@ a.lc-side-cta:focus-visible {
     transform: scaleX(1);
   }
 }
+
+/* Teacher finance statement: printing the sheet hides the workspace shell.
+   Scoped with :has([data-finance-page]) so every other route is untouched. */
+@media print {
+  body:has([data-finance-page]) .tn-rail,
+  body:has([data-finance-page]) .tn-mobile,
+  body:has([data-finance-page]) footer,
+  body:has([data-finance-page]) .lp-demo-banner {
+    display: none !important;
+  }
+}

@@ -451,6 +451,133 @@ export interface OrderListResult {
   totalPages: number;
 }
 
+/** Real totals derived from the tenant's clearing ledger entries. */
+export interface FinanceTotals {
+  collectedMinor: string;
+  refundedMinor: string;
+  netAfterRefundsMinor: string;
+  captureCount: number;
+  refundCount: number;
+}
+
+export interface FinanceOverview {
+  period: { key: string; start: string; end: string };
+  currency: string;
+  asOf: string;
+  totals: FinanceTotals;
+  /** Distinct students with at least one capture in the period. */
+  payingStudents: number;
+  /** Commission is a product decision but is not recorded in the ledger yet. */
+  commission: { recorded: false };
+  /** Pending / available / paid-out states need availability + payout records. */
+  balances: { tracked: false };
+  nextPayout: null;
+  pendingGatewayConfirmation: number;
+  availablePeriods: string[];
+  hasActivity: boolean;
+}
+
+export interface FinanceTransactionRow {
+  id: string;
+  occurredAt: string;
+  kind: "CAPTURE" | "REFUND";
+  direction: "IN" | "OUT";
+  amountMinor: string;
+  currency: string;
+  description: string;
+  courseNames: string[];
+  orderNumber: string | null;
+  paymentId: string | null;
+  provider: string | null;
+  providerTransactionId: string | null;
+  paymentStatus: string | null;
+  refundReason: string | null;
+}
+
+export interface FinanceTransactionsPage {
+  period: { key: string; start: string; end: string };
+  currency: string;
+  asOf: string;
+  rows: FinanceTransactionRow[];
+  nextCursor: string | null;
+  totals: FinanceTotals;
+}
+
+export interface FinanceTransactionsQuery {
+  period?: string;
+  state?: "all" | "received" | "refunded";
+  courseId?: string;
+  q?: string;
+  cursor?: string;
+  limit?: number;
+}
+
+export interface FinanceTrendMonth {
+  key: string;
+  collectedMinor: string;
+  refundedMinor: string;
+  netMinor: string;
+}
+
+export interface FinanceTrend {
+  currency: string;
+  asOf: string;
+  months: FinanceTrendMonth[];
+}
+
+export interface FinanceCourseBreakdownRow {
+  courseId: string | null;
+  courseName: string;
+  collectedMinor: string;
+  refundedMinor: string;
+  netMinor: string;
+  movements: number;
+}
+
+export interface FinanceCourseBreakdown {
+  period: { key: string; start: string; end: string };
+  currency: string;
+  asOf: string;
+  rows: FinanceCourseBreakdownRow[];
+  /** Entries whose order has no course item to attribute them to. */
+  unattributed: { collectedMinor: string; refundedMinor: string };
+  /** Entries examined; `truncated` means the scan cap was hit. */
+  lineCount: number;
+  truncated: boolean;
+  method: "proportional-order-items";
+}
+
+export interface FinanceEntryLine {
+  id: string;
+  accountCode: string;
+  entryType: "DEBIT" | "CREDIT";
+  amountMinor: string;
+  currency: string;
+  reference: string | null;
+}
+
+export interface FinanceTransactionDetail {
+  row: FinanceTransactionRow;
+  /** Every ledger line in the same capture/refund group (the derivation). */
+  entries: FinanceEntryLine[];
+  order: {
+    number: string;
+    items: Array<{ name: string; totalMinor: string }>;
+  } | null;
+  payment: {
+    provider: string;
+    providerTransactionId: string | null;
+    status: string;
+    createdAt: string;
+  } | null;
+  refund: {
+    status: string;
+    reason: string | null;
+    createdAt: string;
+  } | null;
+  commission: { recorded: false };
+}
+
 export interface CreateOrderInput {
   items: Array<{
     resourceType: string;
@@ -1332,8 +1459,55 @@ export const api = {
   listSessions: (token: string) =>
     apiFetch<AuthSessionSummary[]>("/api/auth/sessions", { token }),
 
+  logoutAll: (token: string) =>
+    apiFetch<{ message: string }>("/api/auth/logout-all", {
+      token,
+      method: "POST",
+    }),
+
   listOrders: (token: string) =>
     apiFetch<OrderListResult>("/api/payments/orders", { token }),
+
+  getFinanceOverview: (token: string, period?: string) =>
+    apiFetch<FinanceOverview>(
+      `/api/v1/teacher/finance/overview${period ? `?period=${encodeURIComponent(period)}` : ""}`,
+      { token },
+    ),
+
+  getFinanceTransactions: (
+    token: string,
+    query: FinanceTransactionsQuery = {},
+  ) => {
+    const params = new URLSearchParams();
+    if (query.period) params.set("period", query.period);
+    if (query.state && query.state !== "all") params.set("state", query.state);
+    if (query.courseId) params.set("courseId", query.courseId);
+    if (query.q) params.set("q", query.q);
+    if (query.cursor) params.set("cursor", query.cursor);
+    if (query.limit) params.set("limit", String(query.limit));
+    const suffix = params.toString();
+    return apiFetch<FinanceTransactionsPage>(
+      `/api/v1/teacher/finance/transactions${suffix ? `?${suffix}` : ""}`,
+      { token },
+    );
+  },
+
+  getFinanceTransactionDetail: (token: string, entryId: string) =>
+    apiFetch<FinanceTransactionDetail>(
+      `/api/v1/teacher/finance/transactions/${encodeURIComponent(entryId)}`,
+      { token },
+    ),
+
+  getFinanceTrend: (token: string, months = 6) =>
+    apiFetch<FinanceTrend>(`/api/v1/teacher/finance/trend?months=${months}`, {
+      token,
+    }),
+
+  getFinanceBreakdown: (token: string, period?: string) =>
+    apiFetch<FinanceCourseBreakdown>(
+      `/api/v1/teacher/finance/breakdown${period ? `?period=${encodeURIComponent(period)}` : ""}`,
+      { token },
+    ),
 
   createOrder: (token: string, input: CreateOrderInput) =>
     apiFetch<CreateOrderResult>("/api/payments/orders", {

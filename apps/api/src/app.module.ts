@@ -25,6 +25,7 @@ import { VideoModule } from "./modules/video/video.module";
 import { CoursesModule } from "./modules/courses/courses.module";
 import { AnalyticsModule } from "./modules/analytics/analytics.module";
 import { CertificatesModule } from "./modules/certificates/certificates.module";
+import { FinanceModule } from "./modules/finance/finance.module";
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import { CertificatesModule } from "./modules/certificates/certificates.module";
     CoursesModule,
     AnalyticsModule,
     CertificatesModule,
+    FinanceModule,
   ],
   controllers: [HealthController],
   providers: [
