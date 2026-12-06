@@ -7,6 +7,7 @@ import { useAuth } from "@/app/lib/auth";
 import {
   api,
   apiFetch,
+  SERVICE_ERROR_MESSAGE,
   type TeacherCourse,
   type TeacherSection,
   type TeacherSectionLesson,
@@ -172,7 +173,7 @@ export default function CourseWorkspacePage() {
       );
       setLessonStatuses(statuses);
     } catch {
-      setError("تعذر تحميل مساحة الكورس");
+      setError(SERVICE_ERROR_MESSAGE);
     }
   }, [token, courseId]);
 

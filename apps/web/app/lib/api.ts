@@ -45,6 +45,10 @@ export class ApiError extends Error {
   }
 }
 
+/** One Arabic message for service outages, without any backend detail. */
+export const SERVICE_ERROR_MESSAGE =
+  "تعذّر تحميل البيانات بسبب خطأ في الخدمة. حاول مرة أخرى بعد قليل.";
+
 /**
  * Fired on the window when the session is no longer usable.
  *
@@ -159,7 +163,13 @@ async function sendRequest(
   path: string,
   opts: ApiOptions,
 ): Promise<{ response: Response; payload: any }> {
-  const res = await fetch(`${API_BASE_URL}${path}`, requestInit(opts));
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, requestInit(opts));
+  } catch {
+    // Network failure: no server text exists, so use the shared service copy.
+    throw new ApiError(0, SERVICE_ERROR_MESSAGE, "NETWORK_ERROR");
+  }
   let payload: any = null;
   try {
     payload = await res.json();
@@ -209,7 +219,9 @@ export async function apiFetch<T>(
   if (!response.ok) {
     throw new ApiError(
       response.status,
-      payload?.message ?? `Request failed with status ${response.status}`,
+      response.status >= 500
+        ? SERVICE_ERROR_MESSAGE
+        : (payload?.message ?? `Request failed with status ${response.status}`),
       payload?.code,
     );
   }

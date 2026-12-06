@@ -6,6 +6,7 @@ import { useAuth } from "@/app/lib/auth";
 import {
   api,
   ApiError,
+  SERVICE_ERROR_MESSAGE,
   type TeacherAnalyticsOverview,
 } from "@/app/lib/api";
 import { CourseEnrollmentChart } from "../components/dashboard/CourseEnrollmentChart";
@@ -58,6 +59,9 @@ function analyticsErrorMessage(cause: unknown) {
     }
     if (cause.status === 403) {
       return "مالكش صلاحية الوصول لتحليلات الأكاديمية.";
+    }
+    if (cause.status >= 500 || cause.status === 0) {
+      return SERVICE_ERROR_MESSAGE;
     }
   }
   return "تعذر تحميل تحليلات المعلم";
@@ -365,9 +369,7 @@ export default function TeacherAnalyticsPage() {
                       aria-valuemax={100}
                       aria-label={`نسبة إنجاز ${course.title}`}
                     >
-                      <span
-                        style={{ width: `${course.completionRate}%` }}
-                      />
+                      <span style={{ width: `${course.completionRate}%` }} />
                     </div>
                     <Link
                       className="ta-link"
@@ -387,7 +389,9 @@ export default function TeacherAnalyticsPage() {
           <article className="td-card" aria-label="التحاقات الطلاب الجديدة">
             <header className="td-card-head">
               <div>
-                <span className="td-card-kicker">آخر {overview.windowDays} يومًا</span>
+                <span className="td-card-kicker">
+                  آخر {overview.windowDays} يومًا
+                </span>
                 <h2 className="td-card-title">التحاقات الطلاب الجديدة</h2>
               </div>
               <span className="td-card-note">

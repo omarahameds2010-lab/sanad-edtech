@@ -7,6 +7,7 @@ import { useAuth } from "@/app/lib/auth";
 import {
   api,
   apiFetch,
+  SERVICE_ERROR_MESSAGE,
   type AssignmentListItem,
   type ExamListItem,
   type TeacherCourse,
@@ -173,7 +174,7 @@ export default function TeacherLessonPage() {
         examList.exams.filter((e) => courseLessonIds.has(e.lessonId)),
       );
     } catch {
-      setError("تعذر تحميل الدرس");
+      setError(SERVICE_ERROR_MESSAGE);
     }
   }, [token, lessonId]);
 
