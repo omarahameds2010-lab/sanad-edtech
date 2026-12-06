@@ -384,6 +384,14 @@ export default function TeacherLessonPage() {
     lesson?.type === "ASSIGNMENT";
   const examLessonExists =
     sectionLessons.some((l) => l.type === "EXAM") || lesson?.type === "EXAM";
+  const siblingAssignmentLesson =
+    lesson?.type === "ASSIGNMENT"
+      ? lesson
+      : (sectionLessons.find((l) => l.type === "ASSIGNMENT") ?? null);
+  const siblingExamLesson =
+    lesson?.type === "EXAM"
+      ? lesson
+      : (sectionLessons.find((l) => l.type === "EXAM") ?? null);
 
   const stepStatuses: WizardStepStatus[] = [
     title.trim() !== "" && hasVideo ? "done" : "incomplete",
@@ -735,11 +743,31 @@ export default function TeacherLessonPage() {
                 </div>
               ) : null}
             </>
-          ) : assignmentLessonExists ? (
-            <p className="pub-note">
-              يوجد درس واجب في هذه الوحدة. هذه الخطوة لا تعرض محررًا خارج
-              الواجب.
-            </p>
+          ) : siblingAssignmentLesson ? (
+            <div className="pub-course-links">
+              <p className="pub-note" style={{ marginTop: 0 }}>
+                الواجب موجود في هذه الوحدة كدرس منفصل:{" "}
+                <strong>{siblingAssignmentLesson.title}</strong>{" "}
+                <span className="pub-chip">
+                  {siblingAssignmentLesson.status === "PUBLISHED"
+                    ? "منشور"
+                    : "مسودة"}
+                </span>
+              </p>
+              <Link
+                className="pub-btn pub-btn-primary"
+                href={`/teacher/lessons/${siblingAssignmentLesson.id}`}
+              >
+                فتح الواجب
+              </Link>
+              <button
+                type="button"
+                className="pub-btn"
+                onClick={() => setActiveStep(0)}
+              >
+                العودة لدرس الفيديو
+              </button>
+            </div>
           ) : (
             <>
               <p className="pub-note" style={{ marginTop: 0 }}>
@@ -784,11 +812,29 @@ export default function TeacherLessonPage() {
                 </div>
               ) : null}
             </>
-          ) : examLessonExists ? (
-            <p className="pub-note">
-              يوجد درس اختبار في هذه الوحدة. هذه الخطوة لا تعرض محررًا خارج
-              الاختبار.
-            </p>
+          ) : siblingExamLesson ? (
+            <div className="pub-course-links">
+              <p className="pub-note" style={{ marginTop: 0 }}>
+                الاختبار موجود في هذه الوحدة كدرس منفصل:{" "}
+                <strong>{siblingExamLesson.title}</strong>{" "}
+                <span className="pub-chip">
+                  {siblingExamLesson.status === "PUBLISHED" ? "منشور" : "مسودة"}
+                </span>
+              </p>
+              <Link
+                className="pub-btn pub-btn-primary"
+                href={`/teacher/lessons/${siblingExamLesson.id}`}
+              >
+                فتح الاختبار
+              </Link>
+              <button
+                type="button"
+                className="pub-btn"
+                onClick={() => setActiveStep(0)}
+              >
+                العودة لدرس الفيديو
+              </button>
+            </div>
           ) : (
             <>
               <p className="pub-note" style={{ marginTop: 0 }}>
