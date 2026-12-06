@@ -29,7 +29,7 @@
   .lp-wizard-steps::after {
     content: "";
     position: absolute;
-    inset-inline-start: 24px;
+    inset-inline-start: 27px;
     top: 29px;
     height: 2px;
     pointer-events: none;
@@ -37,12 +37,12 @@
   }
 
   .lp-wizard-steps::before {
-    inset-inline-end: 24px;
+    inset-inline-end: 27px;
     background: rgba(255, 255, 255, 0.14);
   }
 
   .lp-wizard-steps::after {
-    width: calc((100% - 48px) * var(--lp-progress, 0));
+    width: calc((100% - 54px) * var(--lp-progress, 0));
     background: var(--tc-emerald-lit, #34d399);
     transition: width 160ms ease;
   }
@@ -100,9 +100,8 @@ button.lp-wizard-step-button:hover {
 .lp-wizard-step-title {
   min-width: 0;
   font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .lp-wizard-step-status {
@@ -333,6 +332,7 @@ button.lp-wizard-step-button:hover {
 
   .lp-wizard-step {
     flex: 1 1 0;
+    min-width: 140px;
   }
 
   .lp-wizard-sheet {
@@ -341,6 +341,17 @@ button.lp-wizard-step-button:hover {
 
   .lp-wizard-step-button {
     min-height: 58px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 900px) {
+  .lp-wizard-steps {
+    flex-wrap: wrap;
+  }
+
+  .lp-wizard-steps::before,
+  .lp-wizard-steps::after {
+    display: none;
   }
 }
 

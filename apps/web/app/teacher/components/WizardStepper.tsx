@@ -25,7 +25,7 @@ interface WizardStepperProps {
 }
 
 const STATUS_LABELS: Record<WizardStepStatus, string> = {
-  done: "✓ تم",
+  done: "تم",
   current: "الحالية",
   "not-added": "لم يُضَف",
   incomplete: "! غير مكتمل",
@@ -98,8 +98,9 @@ export default function WizardStepper({
 
   const renderStep = (step: WizardStepDef, index: number) => {
     const isDone =
-      step.status === "done" ||
-      stepStatus(step, index, currentIndex) === "done";
+      index !== currentIndex &&
+      (step.status === "done" ||
+        stepStatus(step, index, currentIndex) === "done");
     return (
       <li
         key={step.id}
