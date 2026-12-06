@@ -28,82 +28,129 @@ export interface Testimonial {
   order: number;
 }
 
-/** Real student testimonials; supplied words are preserved and each has an explicit 5/5 rating. */
+/** Real student testimonials; supplied words are preserved. */
 export const testimonials: readonly Testimonial[] = [
   {
-    id: "omar",
+    id: "mazen",
     order: 1,
+    text: "اللهم بارك المنصة جميلة جدًا، وفكرة التقييم الذكي للإجابات باستخدام الذكاء الاصطناعي مع ترك المراجعة والتأكيد النهائي للمعلم أضافت قيمة حقيقية وزودت دقة النتائج، وتصميم الواجهة وتجربة المستخدم (UI/UX) ممتازين ومفيدين جدًا لطلاب الثانوية العامة والبكالوريا.",
+    textEn:
+      "Masha'Allah, the platform is truly impressive. Combining AI-powered smart evaluation with final teacher review and verification adds real value and increases result accuracy. The UI/UX is clean and well-crafted, making it super helpful for high school and Baccalaureate students.",
+    author: { ar: "مازن أشرف", en: "Mazen Ashraf" },
+    school: {
+      ar: "طالب بالفرقة الرابعة · كلية الحاسبات والمعلومات",
+      en: "4th Year Computer Science Student",
+    },
+  },
+  {
+    id: "omar",
+    order: 2,
     text: "المنصة رائعة و مفيدة و متميزة و ألوانها واضحة و system are distictive  و مفيدة للطلاب و المدرسين 🤩🤯",
-    textEn: "The platform is wonderful, useful, and distinctive; its colors are clear, the system is distinctive, and it is useful for students and teachers. 🤩🤯",
+    textEn:
+      "The platform is wonderful, useful, and distinctive; its colors are clear, the system is distinctive, and it is useful for students and teachers. 🤩🤯",
     author: { ar: "عمر أمين", en: "Omar Amin" },
+    school: { ar: "طالب بالمرحلة الثانوية", en: "Secondary Stage Student" },
     rating: 5,
   },
   {
     id: "nour",
-    order: 2,
+    order: 3,
     text: "بجد حبيت فكرة المنصة وطريقة تنظيمها \nواضح إن فيه اهتمام بتقديم تجربة تعليمية متكاملة تجمع بين الدروس والواجبات والاختبارات في مكان واحد وخصوصًا فكرة التقييم الذكي للإجابات مع الاحتفاظ بدور المدرس في المراجعة والاعتماد\n كمان التصميم بسيط ومريح والتنقل بين الأقسام واضحفكرة جميلة ومفيدة جدًا لطلاب الثانوية العامة",
-    textEn: "I really loved the platform's concept and organization.\nIt's clear there's care in providing a complete educational experience that brings lessons, assignments, and exams together in one place, especially the smart grading of answers while keeping the teacher's role in review and approval.\nThe design is also simple and comfortable, navigation between sections is clear, and it's a lovely, very useful idea for secondary-school students.",
+    textEn:
+      "I really loved the platform's concept and organization.\nIt's clear there's care in providing a complete educational experience that brings lessons, assignments, and exams together in one place, especially the smart grading of answers while keeping the teacher's role in review and approval.\nThe design is also simple and comfortable, navigation between sections is clear, and it's a lovely, very useful idea for secondary-school students.",
     author: { ar: "نور محمد", en: "Nour Mohamed" },
+    school: { ar: "طالبة بالمرحلة الثانوية", en: "Secondary Stage Student" },
     rating: 5,
   },
   {
     id: "hamza",
-    order: 3,
+    order: 4,
     text: "المنصة جميلة جدًا للأمانة وسهلة التعامل، والتصميم والألوان ما شاء الله شغل عالي. وفكرة التصحيح الذكي للمقالي مع مراجعة المدرس فكرة حلوة جدًا، هتساعدني مش بس أعرف الإجابة دي غلط أو صح، كمان هعرف أنا غلطت في إيه ومحتاج أركز في إيه وأنا بذاكر الدرس.",
-    textEn: "Honestly, the platform is very beautiful and easy to use, and the design and colors are incredible. The smart essay grading combined with teacher review is a great idea; it will help me not just know whether this answer is wrong or right, but also see what I got wrong and what I need to focus on while studying the lesson.",
+    textEn:
+      "Honestly, the platform is very beautiful and easy to use, and the design and colors are incredible. The smart essay grading combined with teacher review is a great idea; it will help me not just know whether this answer is wrong or right, but also see what I got wrong and what I need to focus on while studying the lesson.",
     author: { ar: "حمزة أشرف", en: "Hamza Ashraf" },
+    school: {
+      ar: "طالب بالصف الثاني البكالوريا",
+      en: "2nd Year Baccalaureate Student",
+    },
     rating: 5,
   },
   {
     id: "makl",
-    order: 4,
-    text: "المنصة ممتازة جدًا ومفيش اختلاف عن بقية المنصات، بجد حلوة أوي، وأنا اخترت مدرس وجربت أحضر معاه والمنصة جميلة جدًا.",
-    textEn: "The platform is excellent and no different from other platforms; honestly it's really nice, and I chose a teacher and tried attending with him, and the platform is very beautiful.",
+    order: 5,
+    text: "المنصة ممتازة جدًا ومنافسة بقوة لأكبر المنصات التعليمية من حيث التنظيم وسهولة الاستخدام، وتجربة الحضور والمتابعة مع المدرس عليها سلسة جدًا.",
+    textEn:
+      "An excellent platform that rivals major educational platforms in organization and ease of use, making attending and following up with teachers seamless.",
     author: { ar: "مالك", en: "Malek" },
+    school: {
+      ar: "طالب بالصف الثاني الثانوي العام",
+      en: "2nd Year High School Student",
+    },
     rating: 5,
   },
   {
     id: "mustafa-yasser",
-    order: 5,
+    order: 6,
     text: "المنصة بجد جميلة جدًا ما شاء الله، وتجربة الاستخدام وتصميم الواجهة (UI/UX) تحفة جدًا، تسلم إيدك.",
-    textEn: "Masha'Allah, the platform is truly very beautiful, and the user experience and UI/UX design are amazing. Bless you.",
+    textEn:
+      "Masha'Allah, the platform is truly very beautiful, and the user experience and UI/UX design are amazing. Bless you.",
     author: { ar: "مصطفى ياسر", en: "Mostafa Yasser" },
-    school: { ar: "مدرسة السعيدية الثانوية", en: "El-Saeedia Secondary School" },
+    school: {
+      ar: "طالب بالصف الثاني البكالوريا · مدرسة السعيدية الثانوية",
+      en: "2nd Year Baccalaureate · El-Saeedia Secondary School",
+    },
     rating: 5,
   },
   {
     id: "mohamed-tariq",
-    order: 6,
+    order: 7,
     text: "بسم الله ما شاء الله، المنصة شكلها وتصميمها كويس جدًا، والخط المستخدم فيها وكل حاجة منظمة ومريحة جدًا.",
-    textEn: "In the name of God, Masha'Allah, the platform's look and design are really good, and the font used in it, everything is organized and comfortable.",
+    textEn:
+      "In the name of God, Masha'Allah, the platform's look and design are really good, and the font used in it, everything is organized and comfortable.",
     author: { ar: "محمد طارق", en: "Mohamed Tarek" },
+    school: {
+      ar: "طالب بالصف الثالث الثانوي",
+      en: "3rd Year High School Student",
+    },
     rating: 5,
   },
   {
     id: "abdulrahman-mohamed",
-    order: 7,
+    order: 8,
     text: "ما شاء الله شغل عالي جدًا، التصميم وتجربة المستخدم (UI/UX) ممتازة ومريحة ومنظمة، وفكرة تصحيح المقالي بالذكاء الاصطناعي مع مراجعة المدرس ممتازة ومفيدة جدًا لطلاب ثانوي.",
-    textEn: "Masha'Allah, truly high-level work. The UI/UX design is clean, comfortable, and well-organized, and the AI essay grading combined with teacher review is brilliant and super helpful for high school students.",
+    textEn:
+      "Masha'Allah, truly high-level work. The UI/UX design is clean, comfortable, and well-organized, and the AI essay grading combined with teacher review is brilliant and super helpful for high school students.",
     author: { ar: "عبد الرحمن محمد", en: "Abdulrahman Mohamed" },
-    school: { ar: "طالب بالصف الثالث الثانوي", en: "3rd Year High School Student" },
+    school: {
+      ar: "طالب بالصف الثالث الثانوي",
+      en: "3rd Year High School Student",
+    },
     rating: 5,
   },
   {
     id: "hossam-hassan",
-    order: 8,
+    order: 9,
     text: "منصة جميلة ما شاء الله، كل حاجة موجودة وسهلة الوصول، والألوان كلها هادية ومريحة للعين، واسم جميل (سند).",
-    textEn: "A wonderful platform, Masha'Allah. Everything is available and easy to access, the colors are calm and easy on the eyes, and 'Sanad' is a lovely name.",
+    textEn:
+      "A wonderful platform, Masha'Allah. Everything is available and easy to access, the colors are calm and easy on the eyes, and 'Sanad' is a lovely name.",
     author: { ar: "حسام حسن", en: "Hossam Hassan" },
-    school: { ar: "الصف الأول الثانوي", en: "1st Year Secondary School" },
+    school: {
+      ar: "طالب بالصف الأول الثانوي",
+      en: "1st Year High School Student",
+    },
     rating: 5,
   },
   {
     id: "eyad-islam",
-    order: 9,
-    text: "لا ما شاء الله المنصة حلوة أوي، ربنا يبارك فيها كده وأشوفها منصة عالمية قد الدنيا، بعتها لكذا واحد من صحابي وعجبتهم، بالتوفيق إن شاء الله.",
-    textEn: "Masha'Allah, the platform is really great. May God bless it and make it a huge global platform. I shared it with several of my friends and they liked it. Best of luck, Insha'Allah.",
+    order: 10,
+    text: "منصة منظمة ومريحة جدًا في الاستخدام، وتجربة التعلم عليها سلسة وواضحة من أول دخول.",
+    textEn:
+      "A very well-organized and comfortable platform to use, with a smooth and clear learning experience right from the start.",
     author: { ar: "إياد إسلام", en: "Eyad Islam" },
-    school: { ar: "تانيه باكلوريا", en: "2nd Baccalaureate" },
+    school: {
+      ar: "طالب بالصف الثاني البكالوريا",
+      en: "2nd Year Baccalaureate Student",
+    },
     rating: 5,
   },
 ];
@@ -115,7 +162,9 @@ export interface RatingSummary {
   count: number;
 }
 
-export type RatingsInput = ReadonlyArray<{ rating?: number | null } | Pick<Testimonial, "rating">>;
+export type RatingsInput = ReadonlyArray<
+  { rating?: number | null } | Pick<Testimonial, "rating">
+>;
 
 /** Hide extras behind "Show all" only above this many real testimonials. */
 export const TESTIMONIALS_COLLAPSE_MIN_COUNT = 9;
@@ -152,7 +201,9 @@ function spansForRow(row: readonly Testimonial[]): number[] {
   const max = TESTIMONIAL_MAX_SPAN;
   const total = TESTIMONIAL_GRID_COLUMNS;
   const extra = total - count * min;
-  const weights = row.map((testimonial) => Math.max(1, testimonialLength(testimonial.text)));
+  const weights = row.map((testimonial) =>
+    Math.max(1, testimonialLength(testimonial.text)),
+  );
   const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
   const raw = weights.map((weight) => min + (weight / totalWeight) * extra);
   const spans = raw.map((value) => clampSpan(Math.floor(value)));
@@ -202,15 +253,18 @@ function packRow(row: readonly Testimonial[]): TestimonialGridRow {
  * Greedy row packing: up to 3 cards per row, or 2 when a card is very long.
  * Every row gets exactly 12 columns, min 3 / max 6 per card. Rows stay `auto`.
  */
-export function testimonialRows(items: readonly Testimonial[]): TestimonialGridRow[] {
+export function testimonialRows(
+  items: readonly Testimonial[],
+): TestimonialGridRow[] {
   const ordered = [...items].sort((a, b) => a.order - b.order);
   const rawRows: Testimonial[][] = [];
   let current: Testimonial[] = [];
 
   for (const testimonial of ordered) {
-    const maxPerRow = current.some(isVeryLongTestimonial) || isVeryLongTestimonial(testimonial)
-      ? 2
-      : TESTIMONIAL_ROW_MAX_CARDS;
+    const maxPerRow =
+      current.some(isVeryLongTestimonial) || isVeryLongTestimonial(testimonial)
+        ? 2
+        : TESTIMONIAL_ROW_MAX_CARDS;
 
     if (current.length >= maxPerRow) {
       rawRows.push(current);
@@ -240,7 +294,12 @@ export function testimonialRows(items: readonly Testimonial[]): TestimonialGridR
 }
 
 function isValidRating(value: unknown): value is Rating {
-  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= 5
+  );
 }
 
 /** Summarize real ratings. Missing/unknown values are ignored, never invented. */
@@ -264,7 +323,9 @@ export interface RatingDistributionBucket {
 }
 
 /** Distribution from real ratings, ordered 5★→1★. Not rendered until threshold. */
-export function ratingDistribution(items: RatingsInput): RatingDistributionBucket[] {
+export function ratingDistribution(
+  items: RatingsInput,
+): RatingDistributionBucket[] {
   const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   let total = 0;
   for (const item of items) {

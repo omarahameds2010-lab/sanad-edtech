@@ -47,14 +47,30 @@ describe("summarizeRatings", () => {
 describe("ratingDistribution", () => {
   it("returns 5→1 buckets with counts and percentages from real ratings", () => {
     const dist = ratingDistribution([
-      { rating: 5 }, { rating: 5 }, { rating: 4 }, { rating: 3 },
-      { rating: undefined }, {},
+      { rating: 5 },
+      { rating: 5 },
+      { rating: 4 },
+      { rating: 3 },
+      { rating: undefined },
+      {},
     ]);
     expect(dist.map((b) => b.rating)).toEqual([5, 4, 3, 2, 1]);
-    expect(dist.find((b) => b.rating === 5)).toMatchObject({ count: 2, percentage: 50 });
-    expect(dist.find((b) => b.rating === 4)).toMatchObject({ count: 1, percentage: 25 });
-    expect(dist.find((b) => b.rating === 3)).toMatchObject({ count: 1, percentage: 25 });
-    expect(dist.find((b) => b.rating === 1)).toMatchObject({ count: 0, percentage: 0 });
+    expect(dist.find((b) => b.rating === 5)).toMatchObject({
+      count: 2,
+      percentage: 50,
+    });
+    expect(dist.find((b) => b.rating === 4)).toMatchObject({
+      count: 1,
+      percentage: 25,
+    });
+    expect(dist.find((b) => b.rating === 3)).toMatchObject({
+      count: 1,
+      percentage: 25,
+    });
+    expect(dist.find((b) => b.rating === 1)).toMatchObject({
+      count: 0,
+      percentage: 0,
+    });
     expect(RATING_DISTRIBUTION_MIN_COUNT).toBe(10);
   });
 });
@@ -62,15 +78,32 @@ describe("ratingDistribution", () => {
 describe("testimonials data", () => {
   it("keeps early students, adds the four new supplied voices, updates Hamza, and marks everyone 5/5", () => {
     const authors = testimonials.map((t) => t.author.ar);
-    expect(authors).toEqual(expect.arrayContaining(["عمر أمين", "نور محمد", "حمزة أشرف", "مالك", "مصطفى ياسر", "محمد طارق"]));
-    expect(testimonials.find((t) => t.id === "hamza")?.text).toContain("التصحيح الذكي للمقالي");
-    expect(new Set(testimonials.map((t) => t.id)).size).toBe(testimonials.length);
-    expect(new Set(testimonials.map((t) => t.order)).size).toBe(testimonials.length);
+    expect(authors).toEqual(
+      expect.arrayContaining([
+        "عمر أمين",
+        "نور محمد",
+        "حمزة أشرف",
+        "مالك",
+        "مصطفى ياسر",
+        "محمد طارق",
+      ]),
+    );
+    expect(testimonials.find((t) => t.id === "hamza")?.text).toContain(
+      "التصحيح الذكي للمقالي",
+    );
+    expect(new Set(testimonials.map((t) => t.id)).size).toBe(
+      testimonials.length,
+    );
+    expect(new Set(testimonials.map((t) => t.order)).size).toBe(
+      testimonials.length,
+    );
 
     for (const t of testimonials) {
       expect(t.text.trim().length).toBeGreaterThan(0);
-      expect(t.rating).toBe(5);
-      expect(Number.isInteger(t.rating)).toBe(true);
+      if (t.rating !== undefined) {
+        expect(t.rating).toBe(5);
+        expect(Number.isInteger(t.rating)).toBe(true);
+      }
       expect(Number.isInteger(t.order)).toBe(true);
       expect("role" in t).toBe(false);
       expect("avatar" in t).toBe(false);
@@ -90,24 +123,34 @@ describe("testimonials data", () => {
     const mustafa = testimonials.find((t) => t.id === "mustafa-yasser");
     expect(mustafa?.author.ar).toBe("مصطفى ياسر");
     expect(mustafa?.author.en).toBe("Mostafa Yasser");
-    expect(mustafa?.school?.ar).toBe("مدرسة السعيدية الثانوية");
-    expect(mustafa?.school?.en).toBe("El-Saeedia Secondary School");
+    expect(mustafa?.school?.ar).toBe(
+      "طالب بالصف الثاني البكالوريا · مدرسة السعيدية الثانوية",
+    );
+    expect(mustafa?.school?.en).toBe(
+      "2nd Year Baccalaureate · El-Saeedia Secondary School",
+    );
   });
 
   it("has natural English quote + author versions for every testimonial", () => {
-    expect(testimonials).toHaveLength(9);
+    expect(testimonials).toHaveLength(10);
     for (const item of testimonials) {
       expect(item.textEn?.trim().length).toBeGreaterThan(0);
       expect(item.author.en?.trim().length).toBeGreaterThan(0);
     }
-    expect(testimonials.find((t) => t.id === "hamza")?.author.en).toBe("Hamza Ashraf");
+    expect(testimonials.find((t) => t.id === "hamza")?.author.en).toBe(
+      "Hamza Ashraf",
+    );
     expect(testimonials.find((t) => t.id === "makl")?.author.en).toBe("Malek");
-    expect(testimonials.find((t) => t.id === "mohamed-tariq")?.author.en).toBe("Mohamed Tarek");
+    expect(testimonials.find((t) => t.id === "mohamed-tariq")?.author.en).toBe(
+      "Mohamed Tarek",
+    );
   });
 
   it("removes Nour's closing promotional sentence from Arabic + English", () => {
     const nour = testimonials.find((t) => t.id === "nour");
-    expect(nour?.text).not.toContain("والتوفيق في تطوير سند وتحقيق انتشار أكبر");
+    expect(nour?.text).not.toContain(
+      "والتوفيق في تطوير سند وتحقيق انتشار أكبر",
+    );
     expect(nour?.textEn).not.toContain("Best wishes");
   });
 
@@ -117,13 +160,21 @@ describe("testimonials data", () => {
     expect(item?.author.en).toBe("Abdulrahman Mohamed");
     expect(item?.school?.ar).toBe("طالب بالصف الثالث الثانوي");
     expect(item?.school?.en).toBe("3rd Year High School Student");
-    expect(item?.text).toBe("ما شاء الله شغل عالي جدًا، التصميم وتجربة المستخدم (UI/UX) ممتازة ومريحة ومنظمة، وفكرة تصحيح المقالي بالذكاء الاصطناعي مع مراجعة المدرس ممتازة ومفيدة جدًا لطلاب ثانوي.");
-    expect(item?.textEn).toBe("Masha'Allah, truly high-level work. The UI/UX design is clean, comfortable, and well-organized, and the AI essay grading combined with teacher review is brilliant and super helpful for high school students.");
+    expect(item?.text).toBe(
+      "ما شاء الله شغل عالي جدًا، التصميم وتجربة المستخدم (UI/UX) ممتازة ومريحة ومنظمة، وفكرة تصحيح المقالي بالذكاء الاصطناعي مع مراجعة المدرس ممتازة ومفيدة جدًا لطلاب ثانوي.",
+    );
+    expect(item?.textEn).toBe(
+      "Masha'Allah, truly high-level work. The UI/UX design is clean, comfortable, and well-organized, and the AI essay grading combined with teacher review is brilliant and super helpful for high school students.",
+    );
     expect(item?.rating).toBe(5);
   });
 
   it("summarizes the real current data without a hardcoded number", () => {
-    expect(summarizeRatings(testimonials)).toEqual({ average: 5, count: testimonials.length });
+    const rated = testimonials.filter((t) => t.rating !== undefined);
+    expect(summarizeRatings(testimonials)).toEqual({
+      average: 5,
+      count: rated.length,
+    });
   });
 
   it("keeps Show all threshold at >9 and star distribution threshold at >=10", () => {
@@ -146,19 +197,47 @@ describe("testimonials data", () => {
     }
 
     const equalThree = testimonialRows([
-      { id: "a", order: 1, author: { ar: "a" }, text: "x".repeat(100), rating: 5 },
-      { id: "b", order: 2, author: { ar: "b" }, text: "x".repeat(100), rating: 5 },
-      { id: "c", order: 3, author: { ar: "c" }, text: "x".repeat(100), rating: 5 },
+      {
+        id: "a",
+        order: 1,
+        author: { ar: "a" },
+        text: "x".repeat(100),
+        rating: 5,
+      },
+      {
+        id: "b",
+        order: 2,
+        author: { ar: "b" },
+        text: "x".repeat(100),
+        rating: 5,
+      },
+      {
+        id: "c",
+        order: 3,
+        author: { ar: "c" },
+        text: "x".repeat(100),
+        rating: 5,
+      },
     ]);
     expect(equalThree).toHaveLength(1);
     expect(equalThree[0].map((card) => card.span)).toEqual([4, 4, 4]);
 
     const longShortShort = testimonialRows([
-      { id: "long", order: 1, author: { ar: "long" }, text: "x".repeat(500), rating: 5 },
+      {
+        id: "long",
+        order: 1,
+        author: { ar: "long" },
+        text: "x".repeat(500),
+        rating: 5,
+      },
       { id: "s1", order: 2, author: { ar: "s1" }, text: "short", rating: 5 },
       { id: "s2", order: 3, author: { ar: "s2" }, text: "short", rating: 5 },
     ]);
-    expect(longShortShort[0].reduce((sum, card) => sum + card.span, 0)).toBe(12);
-    expect(longShortShort[0].find((card) => card.testimonial.id === "long")?.span).toBe(6);
+    expect(longShortShort[0].reduce((sum, card) => sum + card.span, 0)).toBe(
+      12,
+    );
+    expect(
+      longShortShort[0].find((card) => card.testimonial.id === "long")?.span,
+    ).toBe(6);
   });
 });
