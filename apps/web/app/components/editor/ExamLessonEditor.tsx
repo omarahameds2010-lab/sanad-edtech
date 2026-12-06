@@ -528,6 +528,18 @@ export default function ExamLessonEditor({
                           }
                           aria-label="الإجابة الصحيحة"
                         />
+                        {question.correctOptionId === opt.id ? (
+                          <span
+                            style={{
+                              fontSize: 14,
+                              fontWeight: 700,
+                              color: "#34d399",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            الإجابة الصحيحة
+                          </span>
+                        ) : null}
                         <input
                           value={opt.text}
                           onChange={(e) =>
