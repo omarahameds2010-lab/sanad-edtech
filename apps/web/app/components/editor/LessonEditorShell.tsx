@@ -179,7 +179,7 @@ export default function LessonEditorShell({
                 إعادة المحاولة
               </button>
             ) : null}
-            <span className="lp-save-kbd" aria-hidden="true">
+            <span className="lp-save-kbd" aria-hidden="true" dir="ltr">
               <kbd>Ctrl</kbd>+<kbd>S</kbd>
             </span>
           </div>
@@ -194,8 +194,8 @@ export default function LessonEditorShell({
             style={{
               background: "var(--bg-surface)",
               border: "1px solid var(--border-subtle)",
-              minHeight: 44,
-              fontSize: 16,
+              minHeight: 48,
+              fontSize: 18,
             }}
           >
             حفظ
@@ -207,8 +207,8 @@ export default function LessonEditorShell({
               style={{
                 background: "var(--bg-surface)",
                 border: "1px solid var(--border-subtle)",
-                minHeight: 44,
-                fontSize: 16,
+                minHeight: 48,
+                fontSize: 18,
               }}
             >
               معاينة
@@ -218,7 +218,8 @@ export default function LessonEditorShell({
             <button
               type="button"
               onClick={onPublish}
-              style={{ minHeight: 44, fontSize: 16 }}
+              className="pub-btn pub-btn-primary"
+              style={{ minHeight: 48, fontSize: 18 }}
             >
               نشر
             </button>
