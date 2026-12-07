@@ -79,6 +79,10 @@ export default function StudentAssignmentRunnerPage({
     [],
   );
   const [unlockedLessonIds, setUnlockedLessonIds] = useState<string[]>([]);
+  const [nextLesson, setNextLesson] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitStartedAt, setSubmitStartedAt] = useState(0);
@@ -233,6 +237,18 @@ export default function StudentAssignmentRunnerPage({
         setSubmitElapsedMs(elapsed);
         setTheaterDone(true);
 
+        // The exam lesson was unlocked when this attempt was entered; fetch
+        // the next node so the result screen can hand the student straight
+        // to it instead of making them hunt through the course map.
+        if (view?.lessonId) {
+          try {
+            const next = await api.getNextLesson(token, view.lessonId);
+            setNextLesson(next ? { id: next.id, title: next.title } : null);
+          } catch {
+            setNextLesson(null);
+          }
+        }
+
         // A delegated read failure must never turn a successful submission
         // into an error. Keep the server-confirmed attempt as a local fallback.
         let mine: AssignmentSubmissionSummary[] = [];
@@ -334,12 +350,15 @@ export default function StudentAssignmentRunnerPage({
           )}
 
           <div className="ar-result-actions">
-            {unlockedLessonIds[0] ? (
+            {(nextLesson?.id ?? unlockedLessonIds[0]) ? (
               <Link
-                href={`/student/lessons/${unlockedLessonIds[0]}`}
+                href={`/student/lessons/${nextLesson?.id ?? unlockedLessonIds[0]}`}
                 className="sc-btn sc-btn-primary"
               >
-                الدرس المفتوح <span aria-hidden>←</span>
+                {nextLesson
+                  ? `الخطوة الجاية: ${nextLesson.title}`
+                  : "الدرس المفتوح"}{" "}
+                <span aria-hidden>←</span>
               </Link>
             ) : null}
             {view?.lessonId ? (
@@ -506,6 +525,13 @@ export default function StudentAssignmentRunnerPage({
                   رجوع للواجبات
                 </Link>
               </div>
+              <p
+                className="sc-meta"
+                style={{ marginTop: "var(--space-3)", fontSize: 12 }}
+              >
+                أول ما تبدأ الواجب، امتحان المحاضرة اللي بعده بيتفتح لك
+                تلقائيًا.
+              </p>
             </div>
           </article>
         </div>

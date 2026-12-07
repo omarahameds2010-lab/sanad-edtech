@@ -401,28 +401,6 @@ export function nextTask(
 }
 
 /**
- * The first task the student can actually open, in server order.
- * Used for the "ابدأ من هنا" shortcut so the journey never starts with a
- * guess. A locked/expired node is skipped; nothing is invented when all are
- * locked (the caller simply renders no shortcut).
- */
-export function nextOpenTask(tasks: CurriculumTask[]): CurriculumTask | null {
-  return (
-    tasks.find(
-      (task) =>
-        task.lesson.lockStatus !== "LOCKED" &&
-        task.lesson.lockStatus !== "EXPIRED",
-    ) ?? null
-  );
-}
-
-function isOpen(task: CurriculumTask): boolean {
-  return (
-    task.lesson.lockStatus !== "LOCKED" && task.lesson.lockStatus !== "EXPIRED"
-  );
-}
-
-/**
  * Whether the student has finished their part of a task, from server state
  * only: a watched video, an exam attempt that is no longer running, an
  * assignment attempt that was handed in. Missing enrichment counts as not
@@ -452,7 +430,14 @@ export function taskFinished(task: CurriculumTask): boolean {
  * keeps "ابدأ من هنا" from pointing back at a video already watched.
  */
 export function nextStep(tasks: CurriculumTask[]): CurriculumTask | null {
-  return tasks.find((task) => isOpen(task) && !taskFinished(task)) ?? null;
+  return (
+    tasks.find(
+      (task) =>
+        task.lesson.lockStatus !== "LOCKED" &&
+        task.lesson.lockStatus !== "EXPIRED" &&
+        !taskFinished(task),
+    ) ?? null
+  );
 }
 
 /**
@@ -472,7 +457,6 @@ export interface LectureChapter {
   sectionTitle: string;
   orderIndex: number;
   slots: LectureSlot[];
-  openCount: number;
   totalCount: number;
   /** Tasks the student has actually finished (server state). */
   finishedCount: number;
@@ -510,7 +494,6 @@ export function lectureChapters(tasks: CurriculumTask[]): LectureChapter[] {
         { kind: "homework", task: homework },
         { kind: "exam", task: exam },
       ] as LectureSlot[],
-      openCount: sectionTasks.filter(isOpen).length,
       totalCount: sectionTasks.length,
       finishedCount: sectionTasks.filter(taskFinished).length,
       state: "upcoming" as LectureChapter["state"],

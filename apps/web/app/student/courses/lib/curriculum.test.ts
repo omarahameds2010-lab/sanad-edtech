@@ -11,7 +11,6 @@ import {
   formatDuration,
   lectureChapters,
   mapWithConcurrency,
-  nextOpenTask,
   nextStep,
   nextTask,
   questionCountLabel,
@@ -660,20 +659,6 @@ describe("curriculum structure", () => {
     expect(nextTask(tasks, "l4")).toBeNull();
     expect(nextTask(tasks, "missing")).toBeNull();
   });
-
-  it("points the start shortcut at the first open task", () => {
-    const tasks = flattenCurriculum(structure);
-    expect(nextOpenTask(tasks)?.lesson.id).toBe("l1");
-    expect(
-      nextOpenTask([
-        task({ id: "locked-first", lockStatus: "LOCKED" }),
-        task({ id: "open-second" }),
-      ])?.lesson.id,
-    ).toBe("open-second");
-    expect(
-      nextOpenTask([task({ id: "only-locked", lockStatus: "LOCKED" })]),
-    ).toBeNull();
-  });
 });
 
 describe("lectureChapters", () => {
@@ -709,7 +694,6 @@ describe("lectureChapters", () => {
     ]);
     expect(chapter.slots[0].task?.lesson.id).toBe("v1");
     expect(chapter.slots[2].task?.lesson.id).toBe("e1");
-    expect(chapter.openCount).toBe(2);
     expect(chapter.totalCount).toBe(3);
     expect(chapter.finishedCount).toBe(0);
     expect(chapter.state).toBe("active");

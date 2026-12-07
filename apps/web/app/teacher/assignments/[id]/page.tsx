@@ -4,22 +4,17 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/app/lib/auth";
 import SanadAiCard from "@/app/components/SanadAiCard";
-import SanadServiceBadge from "@/app/components/sanad/SanadServiceBadge";
+import SanadEvidenceDrawer from "@/app/components/sanad/SanadEvidenceDrawer";
 import "@/app/components/sanad/sanad-console.css";
 import {
   api,
   ApiError,
   type AiCriterionResult,
   type AiEvaluation,
-  type AskSanadPassage,
   type AssignmentDetail,
   type GradingSubmission,
 } from "@/app/lib/api";
 import { SANAD_BRANCHES as BRANCHES } from "@/app/lib/sanad-branches";
-
-function branchColor(branch: string): string {
-  return BRANCHES.find((b) => b.id === branch)?.color ?? "#6b7280";
-}
 
 const statusConfig: Record<string, { label: string; color: string }> = {
   SUBMITTED: { label: "مُسلّم", color: "#fbbf24" },
@@ -54,9 +49,6 @@ export default function TeacherAssignmentGradingPage({
   const [grading, setGrading] = useState(false);
   // ---- SANAD AI panel ----
   const [askBranch, setAskBranch] = useState("all");
-  const [askQuestion, setAskQuestion] = useState("");
-  const [passages, setPassages] = useState<AskSanadPassage[]>([]);
-  const [asking, setAsking] = useState(false);
   const [aiResult, setAiResult] = useState<AiEvaluation | null>(null);
   const [evaluating, setEvaluating] = useState(false);
   const [refAnswer, setRefAnswer] = useState("");
@@ -110,23 +102,6 @@ export default function TeacherAssignmentGradingPage({
       setNotice(e instanceof ApiError ? e.message : "تعذر حفظ الدرجة");
     } finally {
       setGrading(false);
-    }
-  }
-
-  async function handleAsk() {
-    if (!token || !assignmentId || askQuestion.trim() === "") return;
-    setAsking(true);
-    setNotice(null);
-    try {
-      const res = await api.askSanad(token, assignmentId, {
-        question: askQuestion.trim(),
-        branch: askBranch,
-      });
-      setPassages(res.data.passages);
-    } catch (e) {
-      setNotice(e instanceof ApiError ? e.message : "تعذر سؤال سند");
-    } finally {
-      setAsking(false);
     }
   }
 
@@ -467,7 +442,6 @@ export default function TeacherAssignmentGradingPage({
                   setFeedback("");
                   setNotice(null);
                   setAiResult(null);
-                  setPassages([]);
                 }}
                 style={{
                   width: "100%",
@@ -479,85 +453,30 @@ export default function TeacherAssignmentGradingPage({
               </button>
             </div>
 
+            <div style={{ marginTop: "var(--space-md)" }}>
+              <SanadEvidenceDrawer token={token} title="اسأل سند" />
+            </div>
+
             <div className="card" style={{ marginTop: "var(--space-md)" }}>
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 8,
-                  marginBottom: "var(--space-sm)",
-                }}
+              <h3 style={{ margin: "0 0 var(--space-sm)" }}>التقييم بالذكاء</h3>
+              <label
+                htmlFor="ask-branch"
+                style={{ display: "block", fontSize: 14, marginBottom: 4 }}
               >
-                <h3 style={{ margin: 0 }}>
-                  اسأل سند <span className="badge">SANAD</span>
-                </h3>
-                <SanadServiceBadge token={token} />
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: 6,
-                  marginBottom: "var(--space-sm)",
-                }}
+                نطاق المعرفة
+              </label>
+              <select
+                id="ask-branch"
+                value={askBranch}
+                onChange={(e) => setAskBranch(e.target.value)}
+                style={{ width: "100%", marginBottom: 6 }}
               >
                 {BRANCHES.map((b) => (
-                  <button
-                    key={b.id}
-                    onClick={() => setAskBranch(b.id)}
-                    style={{
-                      padding: "4px 10px",
-                      fontSize: 14,
-                      borderRadius: 999,
-                      border: `1px solid ${b.color}`,
-                      background:
-                        askBranch === b.id ? `${b.color}26` : "transparent",
-                      color: askBranch === b.id ? b.color : "var(--text-muted)",
-                      fontWeight: askBranch === b.id ? 700 : 400,
-                    }}
-                  >
+                  <option key={b.id} value={b.id}>
                     {b.label}
-                  </button>
+                  </option>
                 ))}
-              </div>
-              <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
-                <input
-                  value={askQuestion}
-                  onChange={(e) => setAskQuestion(e.target.value)}
-                  placeholder="اكتب سؤالًا من المنهج…"
-                  style={{ flex: 1 }}
-                />
-                <button
-                  onClick={() => void handleAsk()}
-                  disabled={asking || askQuestion.trim() === ""}
-                >
-                  {asking ? "…" : "اسأل"}
-                </button>
-              </div>
-              {passages.map((p) => (
-                <div
-                  key={p.chunk_id}
-                  style={{
-                    borderRight: `3px solid ${branchColor(p.branch)}`,
-                    background: "var(--bg-surface)",
-                    borderRadius: 8,
-                    padding: 8,
-                    fontSize: 16,
-                    marginBottom: 6,
-                  }}
-                >
-                  <div style={{ fontSize: 14, color: "var(--text-muted)" }}>
-                    {p.source_id} · {p.branch}
-                  </div>
-                  <div>{p.text.slice(0, 220)}</div>
-                </div>
-              ))}
-
-              <h3 style={{ margin: "var(--space-md) 0 var(--space-sm)" }}>
-                التقييم بالذكاء
-              </h3>
+              </select>
               <textarea
                 value={refAnswer}
                 onChange={(e) => setRefAnswer(e.target.value)}

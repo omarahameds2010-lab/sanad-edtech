@@ -1334,11 +1334,6 @@ export interface AskSanadPassage {
   score: number;
 }
 
-export interface AskSanadResult {
-  passages: AskSanadPassage[];
-  branch: string;
-}
-
 /** Live health of the SANAD RAG microservice, probed by the LMS API. */
 export interface SanadServiceStatus {
   service: "SANAD";
@@ -1905,16 +1900,6 @@ export const api = {
   ) =>
     apiFetch<{ success: boolean; data: AiEvaluation; message: string }>(
       `/api/v1/assignments/${assignmentId}/evaluate-ai`,
-      { token, method: "POST", body: input },
-    ),
-
-  askSanad: (
-    token: string,
-    assignmentId: string,
-    input: { question: string; branch?: string },
-  ) =>
-    apiFetch<{ success: boolean; data: AskSanadResult }>(
-      `/api/v1/assignments/${assignmentId}/ask-sanad`,
       { token, method: "POST", body: input },
     ),
 

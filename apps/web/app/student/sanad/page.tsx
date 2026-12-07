@@ -8,10 +8,7 @@ export const metadata = {
 export default function StudentSanadPage() {
   return (
     <div className="sc-canvas">
-      <div
-        className="lp-container"
-        style={{ maxWidth: 1120, margin: "0 auto" }}
-      >
+      <div className="lp-container" style={{ maxWidth: 1120 }}>
         <SanadConsole role="student" />
       </div>
     </div>

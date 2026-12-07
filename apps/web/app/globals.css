@@ -15300,6 +15300,24 @@ html[data-theme="light"] .lc-task-card {
     padding: 4px 8px;
     font-size: 10.5px;
   }
+
+  .lc-unit-head {
+    flex-wrap: wrap;
+  }
+
+  .lc-unit-side {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .lc-chapter-steps {
+    gap: 4px 10px;
+  }
+
+  .lc-chapter-step + .lc-chapter-step::before {
+    width: 10px;
+    margin-inline-end: 4px;
+  }
 }
 
 @media (max-width: 390px) {

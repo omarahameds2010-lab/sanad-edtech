@@ -215,63 +215,6 @@ function Money({
   );
 }
 
-function Kpi({
-  label,
-  value,
-  definition,
-  tone,
-  onClick,
-  actionLabel,
-}: {
-  label: string;
-  value: React.ReactNode;
-  definition: string;
-  tone?: "emerald" | "burgundy" | "muted";
-  onClick?: () => void;
-  actionLabel?: string;
-}) {
-  const toneClass =
-    tone === "emerald"
-      ? s.kpiValueEmerald
-      : tone === "burgundy"
-        ? s.kpiValueBurgundy
-        : tone === "muted"
-          ? s.kpiValueMuted
-          : "";
-
-  const body = (
-    <>
-      <p className={s.kpiLabel}>{label}</p>
-      <p className={`${s.kpiValue} ${toneClass}`}>{value}</p>
-      <p className={s.kpiDefinition}>{definition}</p>
-      {onClick ? (
-        <span className={s.kpiAction}>
-          {actionLabel ?? "اعرض الحركات"}
-          <span aria-hidden> ←</span>
-        </span>
-      ) : null}
-    </>
-  );
-
-  if (onClick) {
-    return (
-      <button
-        type="button"
-        className={`${s.kpi} ${s.kpiInteractive}`}
-        onClick={onClick}
-      >
-        {body}
-      </button>
-    );
-  }
-
-  return (
-    <div className={`${s.kpi} ${tone === "muted" ? s.kpiQuiet : ""}`}>
-      {body}
-    </div>
-  );
-}
-
 function TrendStrip({
   trend,
   activePeriod,
@@ -797,13 +740,9 @@ function OverviewPanel({
 
         <JourneyBar overview={overview} onFilter={onShowLedger} />
 
-        <div className={s.untracked}>
-          <span>لسه مش متتبع:</span>
-          <span className={s.untrackedChip}>قيد الانتظار</span>
-          <span className={s.untrackedChip}>متاح</span>
-          <span className={s.untrackedChip}>عمولة المنصة</span>
-          <span className={s.untrackedChip}>تم التحويل</span>
-        </div>
+        <p className={s.untrackedNote}>
+          لسه مش متتبع: قيد الانتظار، متاح، عمولة المنصة، والتحويلات.
+        </p>
       </section>
 
       <div className={s.statStrip}>
@@ -1040,6 +979,7 @@ function RowDetails({
   detail: DetailState;
   onRetry?: () => void;
 }) {
+  const numerals = useNumerals();
   const current = detail && detail.id === row.id ? detail : null;
   const ready = current?.state === "ready" ? current.detail : undefined;
   const details: Array<{
@@ -1108,7 +1048,7 @@ function RowDetails({
                     {entrySideLabel(line.entryType)}
                   </span>
                   <bdi className={s.derivationAmount}>
-                    {formatMoneyMinor(line.amountMinor)}
+                    {formatMoneyMinor(line.amountMinor, "EGP", numerals)}
                   </bdi>
                 </li>
               ))}
@@ -1574,8 +1514,8 @@ export default function TeacherFinancePage() {
       window.setTimeout(() => setExportDone(false), 2200);
       setExportNotice(
         truncated
-          ? `اتصدّر أول ${formatCount(rows.length)} حركة؛ الفلتر فيه أكتر من كده.`
-          : `اتصدّر ${formatCount(rows.length)} حركة.`,
+          ? `اتصدّر أول ${formatCount(rows.length, numerals)} حركة؛ الفلتر فيه أكتر من كده.`
+          : `اتصدّر ${formatCount(rows.length, numerals)} حركة.`,
       );
     } catch (cause) {
       setExportNotice(errorMessage(cause));
@@ -1777,32 +1717,6 @@ export default function TeacherFinancePage() {
                 </p>
                 <EmptyJourney />
               </section>
-              <div className={s.kpis}>
-                <Kpi
-                  label="محصّل"
-                  tone="emerald"
-                  value={<Money value="0" />}
-                  definition="مفيش حركة تحصيل في الفترة دي."
-                />
-                <Kpi
-                  label="مرتجع"
-                  tone="burgundy"
-                  value={<Money value="0" />}
-                  definition="مفيش استرداد في الفترة دي."
-                />
-                <Kpi
-                  label="عمولة المنصة"
-                  tone="muted"
-                  value="غير مسجلة"
-                  definition="العمولة لسه مش متسجلة في الدفتر."
-                />
-                <Kpi
-                  label="التحويلات"
-                  tone="muted"
-                  value="غير متتبعة"
-                  definition="مفيش سجل تحويلات لسه."
-                />
-              </div>
             </>
           )
         ) : null}
@@ -2198,26 +2112,10 @@ export default function TeacherFinancePage() {
           ) : null}
         </section>
 
-        <section
-          className={s.statements}
-          aria-labelledby="finance-statements-title"
-        >
-          <h2 className={s.sectionTitle} id="finance-statements-title">
-            الكشوف الشهرية
-          </h2>
-          <div className={s.statementEmpty}>
-            <p className={s.statementEmptyTitle}>مفيش كشف مختوم لسه</p>
-            <p className={s.statementEmptyBody}>
-              الكشف المختوم بيتولّد من نسخة محفوظة (snapshot) فيها بصمة محتوى،
-              مش من بيانات حية. إغلاق الفترات والختم لسه مش منفذين، فلما يتم أول
-              إغلاق هتلاقي الكشف هنا مع رقم تحقق.
-            </p>
-          </div>
-        </section>
-
         <p className={s.footerNote}>
           ده كشف حساب مش فاتورة ضريبية. كل الأرقام من دفتر الحسابات؛ العمولة
-          والتحويلات مش متتبعة لسه، ومفيش رقم تقديري بيتعرض مكانهم.
+          والتحويلات مش متتبعة لسه، ومفيش رقم تقديري بيتعرض مكانهم. الكشوف
+          المختومة هتظهر هنا بعد أول إغلاق فترة.
         </p>
 
         <div className={s.printFooter} aria-hidden>
@@ -2247,6 +2145,7 @@ function RowGroup({
   onToggle: () => void;
   onRetryDetail: () => void;
 }) {
+  const numerals = useNumerals();
   return (
     <>
       <tr
