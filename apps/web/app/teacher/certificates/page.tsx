@@ -78,6 +78,10 @@ export default function TeacherCertificatesPage() {
   const [historyFilter, setHistoryFilter] = useState<
     "all" | "active" | "revoked"
   >("all");
+  const [historyCourseId, setHistoryCourseId] = useState("all");
+  const [historyStudent, setHistoryStudent] = useState("all");
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [copyFailedCode, setCopyFailedCode] = useState<string | null>(null);
 
   const load = useCallback(() => {
     if (!token) return;
@@ -139,6 +143,31 @@ export default function TeacherCertificatesPage() {
     return { total, revoked, active: total - revoked };
   }, [certificates]);
 
+  const courseTitleOf = useCallback(
+    (certificate: CertificateRecord) =>
+      certificate.course?.title ??
+      courses?.find((course) => course.id === certificate.courseId)?.title ??
+      "كورس غير معروف",
+    [courses],
+  );
+
+  const historyCourseOptions = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const certificate of certificates ?? []) {
+      if (!seen.has(certificate.courseId)) {
+        seen.set(certificate.courseId, courseTitleOf(certificate));
+      }
+    }
+    return [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1], "ar"));
+  }, [certificates, courseTitleOf]);
+
+  const historyStudentOptions = useMemo(() => {
+    const names = new Set(
+      (certificates ?? []).map((certificate) => certificate.studentName),
+    );
+    return [...names].sort((a, b) => a.localeCompare(b, "ar"));
+  }, [certificates]);
+
   const filteredCertificates = useMemo(() => {
     if (!certificates) return [];
     const query = historyQuery.trim().toLowerCase();
@@ -147,16 +176,49 @@ export default function TeacherCertificatesPage() {
         return false;
       if (historyFilter === "revoked" && certificate.status !== "REVOKED")
         return false;
+      if (historyCourseId !== "all" && certificate.courseId !== historyCourseId)
+        return false;
+      if (
+        historyStudent !== "all" &&
+        certificate.studentName !== historyStudent
+      )
+        return false;
       if (!query) return true;
-      const courseTitle =
-        certificate.course?.title ??
-        courses?.find((course) => course.id === certificate.courseId)?.title ??
-        "";
-      return [certificate.studentName, certificate.code, courseTitle].some(
-        (value) => value.toLowerCase().includes(query),
-      );
+      return [
+        certificate.studentName,
+        certificate.code,
+        courseTitleOf(certificate),
+      ].some((value) => value.toLowerCase().includes(query));
     });
-  }, [certificates, courses, historyFilter, historyQuery]);
+  }, [
+    certificates,
+    courseTitleOf,
+    historyCourseId,
+    historyFilter,
+    historyQuery,
+    historyStudent,
+  ]);
+
+  async function copyVerifyLink(code: string) {
+    const url = `${window.location.origin}/verify/${encodeURIComponent(code)}`;
+    setCopyFailedCode(null);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedCode(code);
+      window.setTimeout(
+        () => setCopiedCode((current) => (current === code ? null : current)),
+        2000,
+      );
+    } catch {
+      setCopiedCode(null);
+      setCopyFailedCode(code);
+      window.setTimeout(
+        () =>
+          setCopyFailedCode((current) => (current === code ? null : current)),
+        2500,
+      );
+    }
+  }
 
   const canSubmit =
     Boolean(token) &&
@@ -610,6 +672,32 @@ export default function TeacherCertificatesPage() {
                   {label}
                 </button>
               ))}
+              <select
+                className={`${styles.select} ${styles.historySelect}`}
+                value={historyCourseId}
+                onChange={(event) => setHistoryCourseId(event.target.value)}
+                aria-label="فلترة بالكورس"
+              >
+                <option value="all">كل الكورسات</option>
+                {historyCourseOptions.map(([id, title]) => (
+                  <option value={id} key={id}>
+                    {title}
+                  </option>
+                ))}
+              </select>
+              <select
+                className={`${styles.select} ${styles.historySelect}`}
+                value={historyStudent}
+                onChange={(event) => setHistoryStudent(event.target.value)}
+                aria-label="فلترة بالطالب"
+              >
+                <option value="all">كل الطلاب</option>
+                {historyStudentOptions.map((name) => (
+                  <option value={name} key={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
             </div>
 
             {filteredCertificates.length === 0 ? (
@@ -652,6 +740,18 @@ export default function TeacherCertificatesPage() {
                       </span>
 
                       <div className={styles.historyActions}>
+                        <button
+                          type="button"
+                          className={styles.ghostBtn}
+                          onClick={() => void copyVerifyLink(certificate.code)}
+                          aria-live="polite"
+                        >
+                          {copiedCode === certificate.code
+                            ? "تم النسخ ✓"
+                            : copyFailedCode === certificate.code
+                              ? "تعذر النسخ"
+                              : "نسخ رابط التحقق"}
+                        </button>
                         <Link
                           className={styles.rowLink}
                           href={`/verify/${encodeURIComponent(certificate.code)}`}

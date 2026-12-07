@@ -12,6 +12,7 @@ import {
 } from "@/app/lib/api";
 import { useLang } from "@/app/components/landing/i18n";
 import { useTheme } from "@/app/lib/theme-provider";
+import { useMotionPreference } from "@/app/components/preferences/MotionPreference";
 import {
   useCommandPalette,
   type CommandAction,
@@ -54,8 +55,9 @@ type LoadState = "loading" | "ready" | "error";
 
 export default function TeacherSettingsPage() {
   const { token, logout, userName } = useAuth();
-  const { lang, t, dir } = useLang();
+  const { lang, t, dir, setLang } = useLang();
   const { theme, setTheme } = useTheme();
+  const { motion, setMotion } = useMotionPreference();
   const { open: openCommandPalette } = useCommandPalette();
   const copy: SettingsCopy = settingsCopyFor(lang);
 
@@ -752,6 +754,56 @@ export default function TeacherSettingsPage() {
                   {copy.visibility.private}
                 </span>
               </div>
+            </div>
+            <div className={styles.row}>
+              <dt className={styles.rowLabel}>{copy.rows.language}</dt>
+              <dd className={styles.rowValue}>
+                <span
+                  style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}
+                >
+                  <button
+                    type="button"
+                    className={styles.tagAction}
+                    aria-pressed={lang === "ar"}
+                    onClick={() => setLang("ar")}
+                  >
+                    <span>العربية</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.tagAction}
+                    aria-pressed={lang === "en"}
+                    onClick={() => setLang("en")}
+                  >
+                    <span>English</span>
+                  </button>
+                </span>
+              </dd>
+            </div>
+            <div className={styles.row}>
+              <dt className={styles.rowLabel}>{copy.rows.motion}</dt>
+              <dd className={styles.rowValue}>
+                <span
+                  style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}
+                >
+                  <button
+                    type="button"
+                    className={styles.tagAction}
+                    aria-pressed={motion === "system"}
+                    onClick={() => setMotion("system")}
+                  >
+                    <span>{copy.actions.motionSystem}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.tagAction}
+                    aria-pressed={motion === "reduce"}
+                    onClick={() => setMotion("reduce")}
+                  >
+                    <span>{copy.actions.motionReduce}</span>
+                  </button>
+                </span>
+              </dd>
             </div>
           </dl>
 

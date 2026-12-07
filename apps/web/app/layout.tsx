@@ -6,6 +6,7 @@ import { AuthProvider } from "@/app/lib/auth";
 import { ThemeProvider } from "@/app/lib/theme-provider";
 import { THEME_INIT_SCRIPT } from "@/app/lib/theme";
 import { LangProvider } from "@/app/components/landing/i18n";
+import { MotionPreferenceProvider } from "@/app/components/preferences/MotionPreference";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://sanad-edtech.vercel.app";
@@ -60,7 +61,11 @@ export default function RootLayout({
         <ThemeProvider>
           <CommandPaletteProvider>
             <AuthProvider>
-              <LangProvider>{children as any}</LangProvider>
+              <LangProvider>
+                <MotionPreferenceProvider>
+                  {children as any}
+                </MotionPreferenceProvider>
+              </LangProvider>
             </AuthProvider>
           </CommandPaletteProvider>
         </ThemeProvider>

@@ -321,6 +321,12 @@
   min-width: 0;
 }
 
+.historySelect {
+  flex: 0 1 190px;
+  min-width: 0;
+  font-size: 16px;
+}
+
 .filterPill {
   padding: 6px 14px;
   border-radius: 999px;

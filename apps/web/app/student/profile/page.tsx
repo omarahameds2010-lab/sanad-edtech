@@ -14,6 +14,7 @@ import {
 import { certificateCopy } from "@/app/components/certificates/certificate-types";
 import LogoutButton from "@/app/components/LogoutButton";
 import { useTheme } from "@/app/lib/theme-provider";
+import { useMotionPreference } from "@/app/components/preferences/MotionPreference";
 
 const roleLabels: Record<string, string> = {
   STUDENT: "طالب",
@@ -165,6 +166,7 @@ function PassportCard({ profile }: { profile: UserProfile }) {
 function AccountDetails({ profile }: { profile: UserProfile }) {
   const [showPhone, setShowPhone] = useState(false);
   const { theme, setTheme } = useTheme();
+  const { motion, setMotion } = useMotionPreference();
   const phone = profile.phone?.trim() || null;
   const masked = phone
     ? `${phone.slice(0, 3)}••••${phone.slice(-2)}`
@@ -210,6 +212,51 @@ function AccountDetails({ profile }: { profile: UserProfile }) {
         <span style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
           {themeButton("dark", "داكن")}
           {themeButton("light", "فاتح")}
+        </span>
+      ),
+    },
+    {
+      label: "الحركة",
+      value: (
+        <span style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={() => setMotion("system")}
+            aria-pressed={motion === "system"}
+            style={{
+              fontSize: 16,
+              padding: "4px 14px",
+              borderRadius: 999,
+              cursor: "pointer",
+              background:
+                motion === "system"
+                  ? "var(--color-action-strong)"
+                  : "var(--bg-surface)",
+              color: motion === "system" ? "#fff" : "var(--ink-950)",
+              border: "1px solid var(--border-subtle)",
+            }}
+          >
+            حسب النظام
+          </button>
+          <button
+            type="button"
+            onClick={() => setMotion("reduce")}
+            aria-pressed={motion === "reduce"}
+            style={{
+              fontSize: 16,
+              padding: "4px 14px",
+              borderRadius: 999,
+              cursor: "pointer",
+              background:
+                motion === "reduce"
+                  ? "var(--color-action-strong)"
+                  : "var(--bg-surface)",
+              color: motion === "reduce" ? "#fff" : "var(--ink-950)",
+              border: "1px solid var(--border-subtle)",
+            }}
+          >
+            تقليل الحركة
+          </button>
         </span>
       ),
     },

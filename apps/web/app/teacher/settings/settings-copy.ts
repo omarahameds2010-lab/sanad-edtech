@@ -28,6 +28,8 @@ export interface SettingsCopy {
     phone: string;
     sessions: string;
     theme: string;
+    language: string;
+    motion: string;
     valueEmpty: string;
     valueUnavailable: string;
     valueSessions: string;
@@ -50,6 +52,8 @@ export interface SettingsCopy {
     copyFocusFailed: string;
     themeDark: string;
     themeLight: string;
+    motionSystem: string;
+    motionReduce: string;
   };
   hero: {
     urlLabel: string;
@@ -118,6 +122,8 @@ const ar: SettingsCopy = {
     phone: "رقم الموبايل",
     sessions: "الجلسات النشطة",
     theme: "المظهر",
+    language: "اللغة",
+    motion: "الحركة",
     valueEmpty: "غير محدد",
     valueUnavailable: "غير متاح",
     valueSessions: "جلسة",
@@ -140,6 +146,8 @@ const ar: SettingsCopy = {
     copyFocusFailed: "حدّد النص لتقوم بنسخه يدويًا.",
     themeDark: "داكن",
     themeLight: "فاتح",
+    motionSystem: "حسب النظام",
+    motionReduce: "تقليل الحركة",
   },
   hero: {
     urlLabel: "رابط تسجيل الطلاب",
@@ -216,6 +224,8 @@ const en: SettingsCopy = {
     phone: "Phone number",
     sessions: "Active sessions",
     theme: "Theme",
+    language: "Language",
+    motion: "Motion",
     valueEmpty: "Not set",
     valueUnavailable: "Unavailable",
     valueSessions: "session",
@@ -238,6 +248,8 @@ const en: SettingsCopy = {
     copyFocusFailed: "Select the text to copy it manually.",
     themeDark: "Dark",
     themeLight: "Light",
+    motionSystem: "Follow system",
+    motionReduce: "Reduce motion",
   },
   hero: {
     urlLabel: "Student registration URL",
