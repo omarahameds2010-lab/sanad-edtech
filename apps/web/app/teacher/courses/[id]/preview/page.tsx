@@ -100,6 +100,14 @@ export default function CoursePreviewPage() {
     [structure],
   );
 
+  const draftCount = useMemo(
+    () =>
+      (sections ?? [])
+        .flatMap((section) => section.lessons ?? [])
+        .filter((lesson) => lesson.status !== "PUBLISHED").length,
+    [sections],
+  );
+
   return (
     <section>
       <div
@@ -115,6 +123,14 @@ export default function CoursePreviewPage() {
         }}
       >
         <span className="pub-chip pub-chip-on">معاينة كطالب</span>
+        {sections ? (
+          <span
+            className="pub-chip pub-chip-muted"
+            title="عدد الدروس غير المنشورة الظاهرة في المعاينة"
+          >
+            {draftCount > 0 ? `${draftCount} مسودة ظاهرة` : "كل الدروس منشورة"}
+          </span>
+        ) : null}
         <span style={{ flex: "1 1 220px", minWidth: 0, fontSize: 16 }}>
           أنت بتشوف الكورس بنفس واجهة الطالب، وكل الدروس ظاهرة — حتى المسودات.
           ده عرض فقط: مفيش تسليمات أو محاولات بتتحسب.

@@ -378,6 +378,11 @@ function CourseLedger({
     URL.revokeObjectURL(url);
   }
 
+  const ariaSort = (key: SortKey): "ascending" | "descending" | "none" => {
+    if (sortKey !== key) return "none";
+    return key === "title" ? "ascending" : "descending";
+  };
+
   const sortHeader = (key: SortKey, label: string) => (
     <button
       type="button"
@@ -428,11 +433,17 @@ function CourseLedger({
           <table className={styles.table}>
             <thead>
               <tr>
-                <th scope="col">{sortHeader("title", "الكورس")}</th>
-                <th scope="col">{sortHeader("lessons", "الدروس")}</th>
-                <th scope="col">{sortHeader("enrollments", "الالتحاق")}</th>
+                <th scope="col" aria-sort={ariaSort("title")}>
+                  {sortHeader("title", "الكورس")}
+                </th>
+                <th scope="col" aria-sort={ariaSort("lessons")}>
+                  {sortHeader("lessons", "الدروس")}
+                </th>
+                <th scope="col" aria-sort={ariaSort("enrollments")}>
+                  {sortHeader("enrollments", "الالتحاق")}
+                </th>
                 <th scope="col">دروس مكتملة</th>
-                <th scope="col">
+                <th scope="col" aria-sort={ariaSort("completionRate")}>
                   {sortHeader("completionRate", "نسبة الإنجاز")}
                 </th>
               </tr>
