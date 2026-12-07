@@ -11,7 +11,7 @@ import {
 } from "@/app/lib/api";
 
 const statusConfig: Record<string, { label: string; color: string }> = {
-  SUBMITTED: { label: "مُسلّم", color: "#3b82f6" },
+  SUBMITTED: { label: "مُسلّم", color: "#fbbf24" },
   GRADED: { label: "مُصحّح", color: "#10b981" },
   IN_PROGRESS: { label: "جاري", color: "#f59e0b" },
   TIMED_OUT: { label: "انتهى الوقت", color: "#ef4444" },
@@ -143,9 +143,11 @@ export default function TeacherExamGradingPage({
           marginBottom: "var(--space-sm)",
         }}
       >
-        <Link href="/teacher/exams">الاختبارات</Link> › {exam.title}
+        <Link href="/teacher/exams">الاختبارات</Link> › <bdi>{exam.title}</bdi>
       </nav>
-      <h1 style={{ marginBottom: "var(--space-md)" }}>تصحيح: {exam.title}</h1>
+      <h1 style={{ marginBottom: "var(--space-md)" }}>
+        تصحيح: <bdi>{exam.title}</bdi>
+      </h1>
 
       <div
         style={{
@@ -162,7 +164,7 @@ export default function TeacherExamGradingPage({
           </div>
         </div>
         <div className="card" style={{ textAlign: "center" }}>
-          <div style={{ fontSize: 28, fontWeight: 700, color: "#3b82f6" }}>
+          <div style={{ fontSize: 28, fontWeight: 700, color: "#fbbf24" }}>
             {stats.pending}
           </div>
           <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
@@ -213,7 +215,7 @@ export default function TeacherExamGradingPage({
                   >
                     <td style={{ padding: "var(--space-md)", fontWeight: 600 }}>
                       <Link href={`/teacher/students/${att.student.id}`}>
-                        {att.student.name}
+                        <bdi>{att.student.name}</bdi>
                       </Link>
                       <div
                         style={{
@@ -269,7 +271,11 @@ export default function TeacherExamGradingPage({
                       <button
                         onClick={() => {
                           setSelectedId(att.id);
-                          setScore(att.score === null || att.score === undefined ? "" : String(att.score));
+                          setScore(
+                            att.score === null || att.score === undefined
+                              ? ""
+                              : String(att.score),
+                          );
                           setFeedback("");
                           setNotice(null);
                         }}
@@ -288,14 +294,15 @@ export default function TeacherExamGradingPage({
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "1fr 320px",
+            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
             gap: "var(--space-lg)",
             maxWidth: 1200,
           }}
         >
           <div className="card">
             <h3 style={{ marginBottom: "var(--space-md)" }}>
-              إجابات {selected.student.name} (محاولة #{selected.attemptNumber})
+              إجابات <bdi>{selected.student.name}</bdi> (محاولة #
+              {selected.attemptNumber})
             </h3>
             <div style={{ display: "grid", gap: "var(--space-sm)" }}>
               {(selected.answers ?? []).map((ans, idx) => {
@@ -393,7 +400,11 @@ export default function TeacherExamGradingPage({
                   marginBottom: "var(--space-sm)",
                 }}
               >
-                {grading ? "جاري الحفظ…" : selected.status === "GRADED" ? "تعديل التقييم" : "حفظ الدرجة"}
+                {grading
+                  ? "جاري الحفظ…"
+                  : selected.status === "GRADED"
+                    ? "تعديل التقييم"
+                    : "حفظ الدرجة"}
               </button>
               <button
                 onClick={() => {

@@ -62,7 +62,11 @@ export default function TeacherCard({
               loading="eager"
               priority
               onError={() => setSalehBannerFailed(true)}
-              style={{ objectFit: "cover", objectPosition: "center 30%", zIndex: 0 }}
+              style={{
+                objectFit: "cover",
+                objectPosition: "center 30%",
+                zIndex: 0,
+              }}
             />
           ) : null}
           <span className="tp-cover-aurora" aria-hidden style={{ zIndex: 1 }} />
@@ -92,7 +96,9 @@ export default function TeacherCard({
         </div>
 
         <div className="tp-body">
-          <h2 className="tp-name">{teacherName}</h2>
+          <h2 className="tp-name">
+            <bdi>{teacherName}</bdi>
+          </h2>
           {tagline && <p className="tp-tagline">{tagline}</p>}
           <p className="tp-focus">{focusAreas}</p>
           {meta && <p className="tp-meta">{meta}</p>}

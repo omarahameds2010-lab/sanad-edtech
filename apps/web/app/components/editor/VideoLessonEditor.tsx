@@ -77,8 +77,8 @@ export default function VideoLessonEditor({
         </h3>
         <p
           style={{
-            fontSize: 13,
-            color: "var(--text-muted)",
+            fontSize: 16,
+            color: "var(--tc-ink, #f4f4f6)",
             marginBottom: "var(--space-md)",
           }}
         >
@@ -90,8 +90,8 @@ export default function VideoLessonEditor({
             style={{
               display: "block",
               marginBottom: 4,
-              fontSize: 13,
-              color: "var(--text-muted)",
+              fontSize: 16,
+              color: "var(--tc-ink, #f4f4f6)",
             }}
           >
             عنوان الفيديو
@@ -101,6 +101,7 @@ export default function VideoLessonEditor({
             onChange={(e) => setYoutubeTitle(e.target.value)}
             style={inputStyle}
             placeholder="مثال: شرح المتغيرات"
+            dir="auto"
           />
         </label>
         <label style={{ display: "block", marginBottom: "var(--space-md)" }}>
@@ -108,8 +109,8 @@ export default function VideoLessonEditor({
             style={{
               display: "block",
               marginBottom: 4,
-              fontSize: 13,
-              color: "var(--text-muted)",
+              fontSize: 16,
+              color: "var(--tc-ink, #f4f4f6)",
             }}
           >
             معرّف الفيديو (Video ID) *
@@ -123,8 +124,8 @@ export default function VideoLessonEditor({
           />
         </label>
         {ytPhase === "error" && ytError && (
-          <p role="alert" style={{ color: "#ef4444", fontSize: 13 }}>
-            {ytError}
+          <p role="alert" style={{ color: "#ef4444", fontSize: 16 }}>
+            <bdi>{ytError}</bdi>
             {!token && (
               <>
                 {" "}
@@ -142,7 +143,7 @@ export default function VideoLessonEditor({
             type="button"
             onClick={() => void handleAttachYouTube()}
             disabled={ytPhase === "saving"}
-            style={{ background: "#ef4444", color: "white", fontWeight: 700 }}
+            style={{ background: "#10b981", color: "white", fontWeight: 700 }}
           >
             {ytPhase === "saving" ? "جاري الربط…" : "ربط فيديو يوتيوب"}
           </button>
@@ -196,9 +197,9 @@ const inputStyle: React.CSSProperties = {
   background: "var(--bg-surface)",
   border: "1px solid var(--border-subtle)",
   borderRadius: "var(--radius-control)",
-  color: "var(--text-primary)",
+  color: "var(--tc-ink, #f4f4f6)",
   fontFamily: "inherit",
-  fontSize: 14,
+  fontSize: 16,
 };
 
 function formatDuration(sec: number) {

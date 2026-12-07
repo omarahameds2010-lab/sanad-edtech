@@ -20,18 +20,25 @@ interface CurriculumBoardProps {
   structure: CourseStructure;
   tasks: CurriculumTask[];
   enriching: boolean;
+  /**
+   * Optional destination override (teacher preview). Returning null renders
+   * the row as non-clickable, exactly like a locked student task.
+   */
+  linkForTask?: (task: CurriculumTask) => string | null;
 }
 
 function TaskRow({
   task,
   courseId,
+  linkForTask,
 }: {
   task: CurriculumTask;
   courseId: string;
+  linkForTask?: (task: CurriculumTask) => string | null;
 }) {
   const locked =
     task.lesson.lockStatus === "LOCKED" || task.lesson.lockStatus === "EXPIRED";
-  const href = taskHref(task, courseId);
+  const href = linkForTask ? linkForTask(task) : taskHref(task, courseId);
   const status = taskStatus(task);
   const icon = typeIconKind(task.lesson.type);
   const note = taskNote(task);
@@ -81,12 +88,11 @@ export function CurriculumBoard({
   structure,
   tasks,
   enriching,
+  linkForTask,
 }: CurriculumBoardProps) {
   const { course } = structure;
   const summary = summarizeCurriculum(tasks);
-  const hasExpired = tasks.some(
-    (task) => task.lesson.lockStatus === "EXPIRED",
-  );
+  const hasExpired = tasks.some((task) => task.lesson.lockStatus === "EXPIRED");
   const description = course.description ?? course.shortDescription;
 
   return (

@@ -1,7 +1,13 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
 import { useAuth } from "@/app/lib/auth";
 import {
   api,
@@ -68,6 +74,10 @@ export default function TeacherCertificatesPage() {
   const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [revokeError, setRevokeError] = useState<string | null>(null);
+  const [historyQuery, setHistoryQuery] = useState("");
+  const [historyFilter, setHistoryFilter] = useState<
+    "all" | "active" | "revoked"
+  >("all");
 
   const load = useCallback(() => {
     if (!token) return;
@@ -120,6 +130,33 @@ export default function TeacherCertificatesPage() {
     () => courses?.find((course) => course.id === courseId) ?? null,
     [courses, courseId],
   );
+
+  const certificateCounts = useMemo(() => {
+    const total = certificates?.length ?? 0;
+    const revoked =
+      certificates?.filter((certificate) => certificate.status === "REVOKED")
+        .length ?? 0;
+    return { total, revoked, active: total - revoked };
+  }, [certificates]);
+
+  const filteredCertificates = useMemo(() => {
+    if (!certificates) return [];
+    const query = historyQuery.trim().toLowerCase();
+    return certificates.filter((certificate) => {
+      if (historyFilter === "active" && certificate.status === "REVOKED")
+        return false;
+      if (historyFilter === "revoked" && certificate.status !== "REVOKED")
+        return false;
+      if (!query) return true;
+      const courseTitle =
+        certificate.course?.title ??
+        courses?.find((course) => course.id === certificate.courseId)?.title ??
+        "";
+      return [certificate.studentName, certificate.code, courseTitle].some(
+        (value) => value.toLowerCase().includes(query),
+      );
+    });
+  }, [certificates, courses, historyFilter, historyQuery]);
 
   const canSubmit =
     Boolean(token) &&
@@ -290,7 +327,11 @@ export default function TeacherCertificatesPage() {
       </header>
 
       <div className={styles.layout}>
-        <form className={styles.card} onSubmit={handleSubmit} aria-label="نموذج إصدار الشهادة">
+        <form
+          className={styles.card}
+          onSubmit={handleSubmit}
+          aria-label="نموذج إصدار الشهادة"
+        >
           <h2 className={styles.cardTitle}>بيانات الشهادة</h2>
 
           <div className={styles.field}>
@@ -313,7 +354,7 @@ export default function TeacherCertificatesPage() {
             </select>
             {selectedCourse ? (
               <span className={styles.hint}>
-                الشهادة هتتربط بكورس «{selectedCourse.title}».
+                الشهادة هتتربط بكورس «<bdi>{selectedCourse.title}</bdi>».
               </span>
             ) : null}
           </div>
@@ -449,8 +490,15 @@ export default function TeacherCertificatesPage() {
               </span>
               <h2 className={styles.resultTitle}>تم إصدار الشهادة وحفظها</h2>
               <p className={styles.resultBody}>
-                الشهادة محفوظة باسم «{issued.studentName}» على كورس{" "}
-                {selectedCourse ? `«${selectedCourse.title}»` : "محدد"}.
+                الشهادة محفوظة باسم «<bdi>{issued.studentName}</bdi>» على كورس{" "}
+                {selectedCourse ? (
+                  <>
+                    «<bdi>{selectedCourse.title}</bdi>»
+                  </>
+                ) : (
+                  "محدد"
+                )}
+                .
               </p>
 
               <div className={styles.codeBlock}>
@@ -467,9 +515,7 @@ export default function TeacherCertificatesPage() {
                 </div>
                 <div>
                   <dt>الحالة</dt>
-                  <dd>
-                    {issued.status === "REVOKED" ? "ملغاة" : "سارية"}
-                  </dd>
+                  <dd>{issued.status === "REVOKED" ? "ملغاة" : "سارية"}</dd>
                 </div>
               </dl>
 
@@ -499,11 +545,15 @@ export default function TeacherCertificatesPage() {
             </div>
           ) : (
             <div className={styles.sideNote}>
-              <h2 className={styles.sideNoteTitle}>إيه اللي بيحصل بعد الإصدار؟</h2>
+              <h2 className={styles.sideNoteTitle}>
+                إيه اللي بيحصل بعد الإصدار؟
+              </h2>
               <ul className={styles.sideNoteList}>
                 <li>بتتحفظ الشهادة في قاعدة بيانات منصتك برمز فريد.</li>
                 <li>الطالب أو أي حد معاه الرمز يقدر يتحقق منها.</li>
-                <li>لو احتجت، تقدر تلغي الشهادة من قائمة «آخر الشهادات» تحت.</li>
+                <li>
+                  لو احتجت، تقدر تلغي الشهادة من قائمة «آخر الشهادات» تحت.
+                </li>
               </ul>
             </div>
           )}
@@ -514,7 +564,8 @@ export default function TeacherCertificatesPage() {
         <div className={styles.historyHead}>
           <h2 className={styles.cardTitle}>آخر الشهادات الصادرة</h2>
           <span className={styles.historyCount}>
-            {certificates.length} شهادة
+            {certificateCounts.total} شهادة · {certificateCounts.active} سارية ·{" "}
+            {certificateCounts.revoked} ملغاة
           </span>
         </div>
 
@@ -530,90 +581,132 @@ export default function TeacherCertificatesPage() {
             الإصدار.
           </p>
         ) : (
-          <ul className={styles.historyList}>
-            {certificates.map((certificate) => {
-              const revoked = certificate.status === "REVOKED";
-              const courseTitle =
-                certificate.course?.title ??
-                courses.find((course) => course.id === certificate.courseId)
-                  ?.title;
+          <>
+            <div className={styles.historyTools}>
+              <input
+                className={`${styles.input} ${styles.historySearch}`}
+                type="search"
+                value={historyQuery}
+                onChange={(event) => setHistoryQuery(event.target.value)}
+                placeholder="ابحث بالاسم أو رمز الشهادة أو الكورس"
+                aria-label="البحث في الشهادات"
+                dir="auto"
+              />
+              {(
+                [
+                  ["all", "الكل"],
+                  ["active", "سارية"],
+                  ["revoked", "ملغاة"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={styles.filterPill}
+                  data-active={historyFilter === value}
+                  aria-pressed={historyFilter === value}
+                  onClick={() => setHistoryFilter(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
-              return (
-                <li key={certificate.id} className={styles.historyRow}>
-                  <div className={styles.historyMain}>
-                    <span className={styles.historyName}>
-                      {certificate.studentName}
-                    </span>
-                    <span className={styles.historyMeta}>
-                      {courseTitle ? `${courseTitle} — ` : ""}
-                      <code dir="ltr">{certificate.code}</code>
-                      {" — "}
-                      {formatIssuedAt(certificate.issuedAt)}
-                    </span>
-                  </div>
+            {filteredCertificates.length === 0 ? (
+              <p className={styles.hint}>مفيش شهادات مطابقة للبحث أو الفلتر.</p>
+            ) : (
+              <ul className={styles.historyList}>
+                {filteredCertificates.map((certificate) => {
+                  const revoked = certificate.status === "REVOKED";
+                  const courseTitle =
+                    certificate.course?.title ??
+                    courses.find((course) => course.id === certificate.courseId)
+                      ?.title;
 
-                  <span
-                    className={
-                      revoked ? styles.badgeRevoked : styles.badgeIssued
-                    }
-                  >
-                    {revoked ? "ملغاة" : "سارية"}
-                  </span>
+                  return (
+                    <li key={certificate.id} className={styles.historyRow}>
+                      <div className={styles.historyMain}>
+                        <span className={styles.historyName}>
+                          <bdi>{certificate.studentName}</bdi>
+                        </span>
+                        <span className={styles.historyMeta}>
+                          {courseTitle ? (
+                            <>
+                              <bdi>{courseTitle}</bdi> —{" "}
+                            </>
+                          ) : (
+                            ""
+                          )}
+                          <code dir="ltr">{certificate.code}</code>
+                          {" — "}
+                          {formatIssuedAt(certificate.issuedAt)}
+                        </span>
+                      </div>
 
-                  <div className={styles.historyActions}>
-                    <Link
-                      className={styles.rowLink}
-                      href={`/verify/${encodeURIComponent(certificate.code)}`}
-                    >
-                      تحقق
-                    </Link>
-
-                    {revoked ? null : (
-                      <Link
-                        className={styles.rowLink}
-                        href={`/certificates/${encodeURIComponent(
-                          certificate.code,
-                        )}/print`}
+                      <span
+                        className={
+                          revoked ? styles.badgeRevoked : styles.badgeIssued
+                        }
                       >
-                        طباعة
-                      </Link>
-                    )}
+                        {revoked ? "ملغاة" : "سارية"}
+                      </span>
 
-                    {revoked ? null : confirmRevokeId === certificate.id ? (
-                      <>
-                        <button
-                          type="button"
-                          className={styles.dangerBtn}
-                          onClick={() => handleRevoke(certificate.id)}
-                          disabled={revokingId === certificate.id}
+                      <div className={styles.historyActions}>
+                        <Link
+                          className={styles.rowLink}
+                          href={`/verify/${encodeURIComponent(certificate.code)}`}
                         >
-                          {revokingId === certificate.id
-                            ? "جارٍ الإلغاء…"
-                            : "تأكيد الإلغاء"}
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.ghostBtn}
-                          onClick={() => setConfirmRevokeId(null)}
-                          disabled={revokingId === certificate.id}
-                        >
-                          تراجع
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        className={styles.ghostBtn}
-                        onClick={() => setConfirmRevokeId(certificate.id)}
-                      >
-                        إلغاء الشهادة
-                      </button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                          تحقق
+                        </Link>
+
+                        {revoked ? null : (
+                          <Link
+                            className={styles.rowLink}
+                            href={`/certificates/${encodeURIComponent(
+                              certificate.code,
+                            )}/print`}
+                          >
+                            طباعة
+                          </Link>
+                        )}
+
+                        {revoked ? null : confirmRevokeId === certificate.id ? (
+                          <>
+                            <button
+                              type="button"
+                              className={styles.dangerBtn}
+                              onClick={() => handleRevoke(certificate.id)}
+                              disabled={revokingId === certificate.id}
+                            >
+                              {revokingId === certificate.id
+                                ? "جارٍ الإلغاء…"
+                                : "تأكيد الإلغاء"}
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.ghostBtn}
+                              onClick={() => setConfirmRevokeId(null)}
+                              disabled={revokingId === certificate.id}
+                            >
+                              تراجع
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            className={styles.ghostBtn}
+                            onClick={() => setConfirmRevokeId(certificate.id)}
+                          >
+                            إلغاء الشهادة
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </>
         )}
       </section>
     </section>

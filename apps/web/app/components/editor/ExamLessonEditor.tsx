@@ -300,8 +300,8 @@ export default function ExamLessonEditor({
           style={{
             display: "block",
             marginBottom: 4,
-            fontSize: 13,
-            color: "var(--text-muted)",
+            fontSize: 16,
+            color: "var(--tc-ink, #f4f4f6)",
           }}
         >
           عنوان الاختبار *
@@ -310,6 +310,7 @@ export default function ExamLessonEditor({
           value={form.title}
           onChange={(e) => update("title", e.target.value)}
           style={inputStyle}
+          dir="auto"
         />
       </label>
 
@@ -325,8 +326,8 @@ export default function ExamLessonEditor({
             style={{
               display: "block",
               marginBottom: 4,
-              fontSize: 13,
-              color: "var(--text-muted)",
+              fontSize: 16,
+              color: "var(--tc-ink, #f4f4f6)",
             }}
           >
             المدة (دقائق)
@@ -343,8 +344,8 @@ export default function ExamLessonEditor({
             style={{
               display: "block",
               marginBottom: 4,
-              fontSize: 13,
-              color: "var(--text-muted)",
+              fontSize: 16,
+              color: "var(--tc-ink, #f4f4f6)",
             }}
           >
             درجة النجاح (%)
@@ -361,8 +362,8 @@ export default function ExamLessonEditor({
             style={{
               display: "block",
               marginBottom: 4,
-              fontSize: 13,
-              color: "var(--text-muted)",
+              fontSize: 16,
+              color: "var(--tc-ink, #f4f4f6)",
             }}
           >
             المحاولات
@@ -401,9 +402,10 @@ export default function ExamLessonEditor({
           }}
         >
           <h4 style={{ margin: 0 }}>
-            الأسئلة ({loadingExistingQuestions ? "…" : totalQuestionCount})
+            الأسئلة (
+            <bdi>{loadingExistingQuestions ? "…" : totalQuestionCount}</bdi>)
           </h4>
-          <button type="button" onClick={addQuestion} style={{ fontSize: 13 }}>
+          <button type="button" onClick={addQuestion} style={{ fontSize: 16 }}>
             + إضافة سؤال
           </button>
         </div>
@@ -443,7 +445,7 @@ export default function ExamLessonEditor({
                     marginBottom: "var(--space-sm)",
                   }}
                 >
-                  <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                  <span style={{ fontSize: 16, color: "var(--text-muted)" }}>
                     سؤال {index + 1}
                   </span>
                   <button
@@ -451,10 +453,10 @@ export default function ExamLessonEditor({
                     onClick={() => removeQuestion(question.localId)}
                     style={{
                       padding: "2px 8px",
-                      fontSize: 12,
+                      fontSize: 16,
                       background: "transparent",
                       border: "none",
-                      color: "var(--text-muted)",
+                      color: "var(--tc-ink, #f4f4f6)",
                     }}
                   >
                     حذف
@@ -463,7 +465,7 @@ export default function ExamLessonEditor({
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "1fr 130px 90px",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
                     gap: "var(--space-sm)",
                     marginBottom: "var(--space-sm)",
                   }}
@@ -475,6 +477,7 @@ export default function ExamLessonEditor({
                     }
                     placeholder="نص السؤال"
                     style={inputStyle}
+                    dir="auto"
                   />
                   <select
                     value={question.type}
@@ -514,7 +517,9 @@ export default function ExamLessonEditor({
                         style={{
                           display: "flex",
                           alignItems: "center",
-                          gap: 8,
+                          flexWrap: "wrap",
+                          gap: 12,
+                          minWidth: 0,
                         }}
                       >
                         <input
@@ -531,7 +536,7 @@ export default function ExamLessonEditor({
                         {question.correctOptionId === opt.id ? (
                           <span
                             style={{
-                              fontSize: 14,
+                              fontSize: 16,
                               fontWeight: 700,
                               color: "#34d399",
                               whiteSpace: "nowrap",
@@ -550,7 +555,12 @@ export default function ExamLessonEditor({
                             )
                           }
                           placeholder="نص الاختيار"
-                          style={{ ...inputStyle, flex: 1 }}
+                          style={{
+                            ...inputStyle,
+                            flex: "1 1 180px",
+                            minWidth: 0,
+                          }}
+                          dir="auto"
                         />
                         {question.type === "MCQ" && (
                           <button
@@ -560,10 +570,10 @@ export default function ExamLessonEditor({
                             }
                             style={{
                               padding: "2px 8px",
-                              fontSize: 12,
+                              fontSize: 16,
                               background: "transparent",
                               border: "none",
-                              color: "var(--text-muted)",
+                              color: "var(--tc-ink, #f4f4f6)",
                             }}
                           >
                             ✕
@@ -575,7 +585,7 @@ export default function ExamLessonEditor({
                       <button
                         type="button"
                         onClick={() => addOption(question.localId)}
-                        style={{ fontSize: 12, justifySelf: "start" }}
+                        style={{ fontSize: 16, justifySelf: "start" }}
                       >
                         + اختيار
                       </button>
@@ -589,8 +599,8 @@ export default function ExamLessonEditor({
       </div>
 
       {phase === "error" && error && (
-        <p role="alert" style={{ color: "#ef4444", fontSize: 13, margin: 0 }}>
-          {error}
+        <p role="alert" style={{ color: "#ef4444", fontSize: 16, margin: 0 }}>
+          <bdi>{error}</bdi>
         </p>
       )}
 
@@ -667,5 +677,6 @@ const inputStyle: React.CSSProperties = {
   borderRadius: "var(--radius-control)",
   color: "var(--tc-ink, #f4f4f6)",
   fontFamily: "inherit",
-  fontSize: 14,
+  fontSize: 16,
+  minWidth: 0,
 };

@@ -41,8 +41,12 @@ export default function EmptyState({
         <circle cx="60" cy="64" r="3" fill="currentColor" />
       </svg>
       <div>
-        <h3>{title}</h3>
-        <p>{body}</p>
+        <h3>
+          <bdi>{title}</bdi>
+        </h3>
+        <p>
+          <bdi>{body}</bdi>
+        </p>
         {actionLabel && onAction ? (
           <button
             type="button"

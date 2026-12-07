@@ -4,9 +4,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { ComponentType } from "react";
 import { useAuth } from "@/app/lib/auth";
-import { api, type CurrentTenant, type TeacherCourse, type UserProfile } from "@/app/lib/api";
+import {
+  api,
+  type CurrentTenant,
+  type TeacherCourse,
+  type UserProfile,
+} from "@/app/lib/api";
 import { useLang } from "@/app/components/landing/i18n";
-import { useCommandPalette, type CommandAction } from "@/app/hooks/useCommandPalette";
+import { useTheme } from "@/app/lib/theme-provider";
+import {
+  useCommandPalette,
+  type CommandAction,
+} from "@/app/hooks/useCommandPalette";
 import LogoutButton from "@/app/components/LogoutButton";
 import TeacherCard from "@/app/components/TeacherCard";
 import { AlertIcon, CheckIcon, CloseIcon } from "../components/TeacherIcons";
@@ -24,7 +33,11 @@ import {
 } from "./SettingsIcons";
 import { settingsCopyFor, type SettingsCopy } from "./settings-copy";
 import { settingsRegistry, settingsSectionName } from "./settings-registry";
-import { buildRegistrationUrl, maskPhone, tenantStatusLabel } from "./settings-utils";
+import {
+  buildRegistrationUrl,
+  maskPhone,
+  tenantStatusLabel,
+} from "./settings-utils";
 import { countWord } from "@/app/lib/format";
 import styles from "./settings.module.css";
 
@@ -42,6 +55,7 @@ type LoadState = "loading" | "ready" | "error";
 export default function TeacherSettingsPage() {
   const { token, logout, userName } = useAuth();
   const { lang, t, dir } = useLang();
+  const { theme, setTheme } = useTheme();
   const { open: openCommandPalette } = useCommandPalette();
   const copy: SettingsCopy = settingsCopyFor(lang);
 
@@ -54,8 +68,12 @@ export default function TeacherSettingsPage() {
   const [offline, setOffline] = useState(false);
 
   const [showPhone, setShowPhone] = useState(false);
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
-  const [slugCopyState, setSlugCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
+  const [slugCopyState, setSlugCopyState] = useState<
+    "idle" | "copied" | "failed"
+  >("idle");
   const [announcement, setAnnouncement] = useState("");
   const urlRef = useRef<HTMLInputElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -82,12 +100,13 @@ export default function TeacherSettingsPage() {
       setLoadState("loading");
       setError(null);
 
-      const [tenantResult, profileResult, sessionsResult, coursesResult] = await Promise.allSettled([
-        api.getCurrentTenant(tok),
-        api.getProfile(tok),
-        api.listSessions(tok),
-        api.listTeacherCourses(tok),
-      ]);
+      const [tenantResult, profileResult, sessionsResult, coursesResult] =
+        await Promise.allSettled([
+          api.getCurrentTenant(tok),
+          api.getProfile(tok),
+          api.listSessions(tok),
+          api.listTeacherCourses(tok),
+        ]);
 
       if (tenantResult.status === "rejected") {
         setLoadState("error");
@@ -103,7 +122,10 @@ export default function TeacherSettingsPage() {
         setProfile(null);
       }
 
-      if (sessionsResult.status === "fulfilled" && Array.isArray(sessionsResult.value)) {
+      if (
+        sessionsResult.status === "fulfilled" &&
+        Array.isArray(sessionsResult.value)
+      ) {
         setSessionCount(sessionsResult.value.length);
       }
 
@@ -126,7 +148,11 @@ export default function TeacherSettingsPage() {
 
   useEffect(() => {
     const update = () => {
-      setOffline(typeof window !== "undefined" && typeof navigator !== "undefined" && !navigator.onLine);
+      setOffline(
+        typeof window !== "undefined" &&
+          typeof navigator !== "undefined" &&
+          !navigator.onLine,
+      );
     };
     update();
     window.addEventListener("online", update);
@@ -199,16 +225,22 @@ export default function TeacherSettingsPage() {
   }, [copy, tenant]);
 
   const openPublic = useCallback(() => {
-    if (tenant) window.open(`/teachers/${tenant.slug}`, "_blank", "noopener,noreferrer");
+    if (tenant)
+      window.open(`/teachers/${tenant.slug}`, "_blank", "noopener,noreferrer");
   }, [tenant]);
 
   const handleShare = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
       if (!tenant) return;
       const message = copy.hero.whatsappMessage(tenant.name, registrationUrl);
-      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      if (
+        typeof navigator !== "undefined" &&
+        typeof navigator.share === "function"
+      ) {
         event.preventDefault();
-        navigator.share({ title: tenant.name, text: message, url: registrationUrl }).catch(() => null);
+        navigator
+          .share({ title: tenant.name, text: message, url: registrationUrl })
+          .catch(() => null);
         return;
       }
       window.location.assign(whatsappHref);
@@ -231,14 +263,29 @@ export default function TeacherSettingsPage() {
         id: "settings:registration",
         title: copy.palette.jumpRegistration,
         category: copy.palette.category,
-        keywords: ["registration", "signup", "register", "share", "copy", "رابط"],
+        keywords: [
+          "registration",
+          "signup",
+          "register",
+          "share",
+          "copy",
+          "رابط",
+        ],
         perform: () => jumpTo("registration"),
       },
       {
         id: "settings:security",
         title: copy.palette.jumpSecurity,
         category: copy.palette.category,
-        keywords: ["security", "session", "logout", "signout", "phone", "أمان", "جلسة"],
+        keywords: [
+          "security",
+          "session",
+          "logout",
+          "signout",
+          "phone",
+          "أمان",
+          "جلسة",
+        ],
         perform: () => jumpTo("security"),
       },
       {
@@ -268,20 +315,29 @@ export default function TeacherSettingsPage() {
     return () => {
       actions.forEach((action) => unregisterAction(action.id));
     };
-  }, [copy, jumpTo, logout, openPublic, performCopy, registerAction, unregisterAction]);
+  }, [
+    copy,
+    jumpTo,
+    logout,
+    openPublic,
+    performCopy,
+    registerAction,
+    unregisterAction,
+  ]);
 
   useEffect(() => {
     if (loadState !== "ready" || !tenant) return;
-    const sections = SECTION_IDS.map((id) => document.getElementById(id)).filter(
-      (el): el is HTMLElement => el !== null,
-    );
+    const sections = SECTION_IDS.map((id) =>
+      document.getElementById(id),
+    ).filter((el): el is HTMLElement => el !== null);
     if (sections.length === 0) return;
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible.length > 0) setActiveSection(visible[0].target.id as SectionId);
+        if (visible.length > 0)
+          setActiveSection(visible[0].target.id as SectionId);
       },
       { rootMargin: "-96px 0px -60% 0px", threshold: 0 },
     );
@@ -292,7 +348,9 @@ export default function TeacherSettingsPage() {
   useEffect(() => {
     const nav = indexRef.current;
     if (!nav) return;
-    const link = nav.querySelector<HTMLElement>(`[data-settings-index-item="${activeSection}"]`);
+    const link = nav.querySelector<HTMLElement>(
+      `[data-settings-index-item="${activeSection}"]`,
+    );
     if (!link) return;
     setIndexIndicator({ left: link.offsetLeft, width: link.offsetWidth });
   }, [activeSection, loadState]);
@@ -305,14 +363,20 @@ export default function TeacherSettingsPage() {
   const isArabic = lang === "ar";
   const statusLabel = tenant ? tenantStatusLabel(tenant.status, lang) : "";
   const statusUpper = tenant?.status?.toUpperCase() ?? "unknown";
-  const teacherName = profile?.name ?? userName ?? (isArabic ? "حسابك" : "Your account");
-  const phoneValue = showPhone && profile?.phone ? profile.phone : maskPhone(profile?.phone);
+  const teacherName =
+    profile?.name ?? userName ?? (isArabic ? "حسابك" : "Your account");
+  const phoneValue =
+    showPhone && profile?.phone ? profile.phone : maskPhone(profile?.phone);
   const phoneText = phoneValue || copy.rows.valueEmpty;
   const directoryTeacher = useMemo(
-    () => t.teacherSpaces.teachers.find((teacher) => teacher.tenantSlug === tenant?.slug) ?? null,
+    () =>
+      t.teacherSpaces.teachers.find(
+        (teacher) => teacher.tenantSlug === tenant?.slug,
+      ) ?? null,
     [t, tenant],
   );
-  const initialOf = (value: string) => Array.from(value).find((char) => /\S/.test(char)) ?? value.slice(0, 1);
+  const initialOf = (value: string) =>
+    Array.from(value).find((char) => /\S/.test(char)) ?? value.slice(0, 1);
 
   const header = (
     <header className={styles.header}>
@@ -326,7 +390,11 @@ export default function TeacherSettingsPage() {
         <p className={styles.notice}>{copy.notice}</p>
       </div>
       <div className={styles.headerAction}>
-        <button type="button" className={styles.commandTrigger} onClick={openCommandPalette}>
+        <button
+          type="button"
+          className={styles.commandTrigger}
+          onClick={openCommandPalette}
+        >
           <SearchIcon size={15} />
           <span>{copy.commandLabel}</span>
           <kbd className={styles.kbd}>Ctrl K</kbd>
@@ -348,7 +416,10 @@ export default function TeacherSettingsPage() {
       <span
         className={styles.indexIndicator}
         aria-hidden="true"
-        style={{ left: `${indexIndicator.left}px`, width: `${indexIndicator.width}px` }}
+        style={{
+          left: `${indexIndicator.left}px`,
+          width: `${indexIndicator.width}px`,
+        }}
       />
       {visibleRegistrySections.map((section) => {
         const Icon = SECTION_ICONS[section.icon] ?? BuildingIcon;
@@ -375,7 +446,10 @@ export default function TeacherSettingsPage() {
 
   const skeletonIndex = (
     <nav className={styles.index} aria-hidden="true">
-      <span className={styles.indexIndicator} style={{ left: "0px", width: "0px" }} />
+      <span
+        className={styles.indexIndicator}
+        style={{ left: "0px", width: "0px" }}
+      />
       <span className={styles.indexLink} style={{ minHeight: 48 }} />
       <span className={styles.indexLink} style={{ minHeight: 48 }} />
       <span className={styles.indexLink} style={{ minHeight: 48 }} />
@@ -399,13 +473,19 @@ export default function TeacherSettingsPage() {
   const sections = (
     <>
       {visibleRegistrySections.some((section) => section.id === "identity") ? (
-        <section id="identity" className={styles.section} aria-labelledby="teacher-settings-space">
+        <section
+          id="identity"
+          className={styles.section}
+          aria-labelledby="teacher-settings-space"
+        >
           <header className={styles.sectionHead}>
             <span className={styles.sectionIcon}>
               <BuildingIcon size={18} />
             </span>
             <div>
-              <h2 className={styles.sectionTitle} id="teacher-settings-space">{copy.section.identity.title}</h2>
+              <h2 className={styles.sectionTitle} id="teacher-settings-space">
+                {copy.section.identity.title}
+              </h2>
               <p className={styles.sectionLead}>{copy.section.identity.lead}</p>
             </div>
           </header>
@@ -413,7 +493,9 @@ export default function TeacherSettingsPage() {
           <dl className={styles.ledger}>
             <div className={styles.row}>
               <dt className={styles.rowLabel}>{copy.rows.spaceName}</dt>
-              <dd className={styles.rowValue}>{tenant?.name}</dd>
+              <dd className={styles.rowValue}>
+                <bdi>{tenant?.name}</bdi>
+              </dd>
               <div className={styles.rowEnd}>
                 <span className={styles.visibilityTag} data-visibility="public">
                   <EyeIcon size={12} />
@@ -424,7 +506,9 @@ export default function TeacherSettingsPage() {
             <div className={styles.row}>
               <dt className={styles.rowLabel}>{copy.rows.slug}</dt>
               <dd className={styles.rowValue}>
-                <bdi dir="ltr" className={styles.rowMono}>{tenant?.slug}</bdi>
+                <bdi dir="ltr" className={styles.rowMono}>
+                  {tenant?.slug}
+                </bdi>
               </dd>
               <div className={styles.rowEnd}>
                 <button
@@ -433,8 +517,16 @@ export default function TeacherSettingsPage() {
                   onClick={() => void copySlug()}
                   aria-label={copy.actions.copySlug}
                 >
-                  {slugCopyState === "copied" ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
-                  <span>{slugCopyState === "copied" ? copy.actions.slugCopied : copy.actions.copySlug}</span>
+                  {slugCopyState === "copied" ? (
+                    <CheckIcon size={14} />
+                  ) : (
+                    <CopyIcon size={14} />
+                  )}
+                  <span>
+                    {slugCopyState === "copied"
+                      ? copy.actions.slugCopied
+                      : copy.actions.copySlug}
+                  </span>
                 </button>
                 <span className={styles.visibilityTag} data-visibility="public">
                   <EyeIcon size={12} />
@@ -446,34 +538,61 @@ export default function TeacherSettingsPage() {
               <dt className={styles.rowLabel}>{copy.rows.status}</dt>
               <dd className={styles.rowValue}>
                 <span className={styles.statusChip} data-status={statusUpper}>
-                  {statusUpper === "ACTIVE" ? <CheckIcon size={13} /> : <AlertIcon size={13} />}
+                  {statusUpper === "ACTIVE" ? (
+                    <CheckIcon size={13} />
+                  ) : (
+                    <AlertIcon size={13} />
+                  )}
                   {statusLabel}
                 </span>
               </dd>
             </div>
           </dl>
 
-          <a className={styles.publicLink} href={`/teachers/${tenant?.slug}`} target="_blank" rel="noopener noreferrer">
+          <a
+            className={styles.publicLink}
+            href={`/teachers/${tenant?.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {copy.actions.openPublic}
             <ExternalIcon size={14} />
           </a>
         </section>
       ) : null}
 
-      {visibleRegistrySections.some((section) => section.id === "registration") ? (
-        <section id="registration" className={styles.section} aria-labelledby="teacher-settings-registration">
+      {visibleRegistrySections.some(
+        (section) => section.id === "registration",
+      ) ? (
+        <section
+          id="registration"
+          className={styles.section}
+          aria-labelledby="teacher-settings-registration"
+        >
           <header className={styles.sectionHead}>
             <span className={styles.sectionIcon}>
               <LinkIcon size={18} />
             </span>
             <div>
-              <h2 className={styles.sectionTitle} id="teacher-settings-registration">{copy.section.registration.title}</h2>
-              <p className={styles.sectionLead}>{copy.section.registration.lead}</p>
+              <h2
+                className={styles.sectionTitle}
+                id="teacher-settings-registration"
+              >
+                {copy.section.registration.title}
+              </h2>
+              <p className={styles.sectionLead}>
+                {copy.section.registration.lead}
+              </p>
             </div>
           </header>
 
           <div className={styles.hero}>
-            <label className={styles.urlLabel} htmlFor="teacher-settings-registration-url">{copy.hero.urlLabel}</label>
+            <label
+              className={styles.urlLabel}
+              htmlFor="teacher-settings-registration-url"
+            >
+              {copy.hero.urlLabel}
+            </label>
             <input
               ref={urlRef}
               id="teacher-settings-registration-url"
@@ -487,30 +606,54 @@ export default function TeacherSettingsPage() {
               }}
             />
             <div className={styles.heroActions}>
-              <button type="button" className={styles.primary} onClick={() => void performCopy()}>
-                {copyState === "copied" ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
-                {copyState === "copied" ? copy.hero.copyDone : copy.hero.copyLabel}
+              <button
+                type="button"
+                className={styles.primary}
+                onClick={() => void performCopy()}
+              >
+                {copyState === "copied" ? (
+                  <CheckIcon size={15} />
+                ) : (
+                  <CopyIcon size={15} />
+                )}
+                {copyState === "copied"
+                  ? copy.hero.copyDone
+                  : copy.hero.copyLabel}
               </button>
-              <button type="button" className={styles.secondary} onClick={handleShare}>
+              <button
+                type="button"
+                className={styles.secondary}
+                onClick={handleShare}
+              >
                 <WhatsAppIcon size={15} />
                 {copy.hero.shareLabel}
               </button>
             </div>
-            <p className={styles.copyStatus} role="status" aria-live="polite">{announcement}</p>
-            {copyState === "failed" ? <p className={styles.copyHint}>{copy.hero.copyFailed}</p> : null}
+            <p className={styles.copyStatus} role="status" aria-live="polite">
+              {announcement}
+            </p>
+            {copyState === "failed" ? (
+              <p className={styles.copyHint}>{copy.hero.copyFailed}</p>
+            ) : null}
             <p className={styles.heroHint}>{copy.hero.shareHint}</p>
           </div>
         </section>
       ) : null}
 
       {visibleRegistrySections.some((section) => section.id === "security") ? (
-        <section id="security" className={styles.section} aria-labelledby="teacher-settings-account">
+        <section
+          id="security"
+          className={styles.section}
+          aria-labelledby="teacher-settings-account"
+        >
           <header className={styles.sectionHead}>
             <span className={styles.sectionIcon}>
               <ShieldIcon size={18} />
             </span>
             <div>
-              <h2 className={styles.sectionTitle} id="teacher-settings-account">{copy.section.security.title}</h2>
+              <h2 className={styles.sectionTitle} id="teacher-settings-account">
+                {copy.section.security.title}
+              </h2>
               <p className={styles.sectionLead}>{copy.section.security.lead}</p>
             </div>
           </header>
@@ -518,7 +661,9 @@ export default function TeacherSettingsPage() {
           <dl className={styles.ledger}>
             <div className={styles.row}>
               <dt className={styles.rowLabel}>{copy.rows.teacherName}</dt>
-              <dd className={styles.rowValue}>{teacherName}</dd>
+              <dd className={styles.rowValue}>
+                <bdi>{teacherName}</bdi>
+              </dd>
             </div>
             <div className={styles.row}>
               <dt className={styles.rowLabel}>{copy.rows.phone}</dt>
@@ -533,11 +678,22 @@ export default function TeacherSettingsPage() {
                     onClick={() => setShowPhone((value) => !value)}
                     aria-pressed={showPhone}
                   >
-                    {showPhone ? <CloseIcon size={13} /> : <CheckIcon size={13} />}
-                    <span>{showPhone ? copy.actions.hidePhone : copy.actions.showPhone}</span>
+                    {showPhone ? (
+                      <CloseIcon size={13} />
+                    ) : (
+                      <CheckIcon size={13} />
+                    )}
+                    <span>
+                      {showPhone
+                        ? copy.actions.hidePhone
+                        : copy.actions.showPhone}
+                    </span>
                   </button>
                 ) : null}
-                <span className={styles.visibilityTag} data-visibility="private">
+                <span
+                  className={styles.visibilityTag}
+                  data-visibility="private"
+                >
                   <LockIcon size={12} />
                   {copy.visibility.private}
                 </span>
@@ -546,15 +702,57 @@ export default function TeacherSettingsPage() {
             {sessionCount !== null ? (
               <div className={styles.row}>
                 <dt className={styles.rowLabel}>{copy.rows.sessions}</dt>
-                <dd className={styles.rowValue}>{sessionCount} {sessionCount === 1 ? copy.rows.valueSessions : copy.rows.valueSessionsMany}</dd>
+                <dd className={styles.rowValue}>
+                  {sessionCount}{" "}
+                  {sessionCount === 1
+                    ? copy.rows.valueSessions
+                    : copy.rows.valueSessionsMany}
+                </dd>
                 <div className={styles.rowEnd}>
-                  <span className={styles.visibilityTag} data-visibility="private">
+                  <span
+                    className={styles.visibilityTag}
+                    data-visibility="private"
+                  >
                     <LockIcon size={12} />
                     {copy.visibility.private}
                   </span>
                 </div>
               </div>
             ) : null}
+            <div className={styles.row}>
+              <dt className={styles.rowLabel}>{copy.rows.theme}</dt>
+              <dd className={styles.rowValue}>
+                <span
+                  style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}
+                >
+                  <button
+                    type="button"
+                    className={styles.tagAction}
+                    aria-pressed={theme === "dark"}
+                    onClick={() => setTheme("dark")}
+                  >
+                    <span>{copy.actions.themeDark}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.tagAction}
+                    aria-pressed={theme === "light"}
+                    onClick={() => setTheme("light")}
+                  >
+                    <span>{copy.actions.themeLight}</span>
+                  </button>
+                </span>
+              </dd>
+              <div className={styles.rowEnd}>
+                <span
+                  className={styles.visibilityTag}
+                  data-visibility="private"
+                >
+                  <LockIcon size={12} />
+                  {copy.visibility.private}
+                </span>
+              </div>
+            </div>
           </dl>
 
           <p className={styles.note}>{copy.actions.logoutHint}</p>
@@ -574,7 +772,11 @@ export default function TeacherSettingsPage() {
               tagline={directoryTeacher.tagline}
               stage={directoryTeacher.stage}
               openLabel={statusLabel}
-              meta={publishedCount !== null ? countWord(publishedCount, lang, "course") : undefined}
+              meta={
+                publishedCount !== null
+                  ? countWord(publishedCount, lang, "course")
+                  : undefined
+              }
               enter={t.teacherSpaces.enter}
               arrow={lang === "ar" ? "←" : "→"}
             />
@@ -587,18 +789,30 @@ export default function TeacherSettingsPage() {
 
   return (
     <div className={styles.page} dir={dir} lang={lang}>
-      {offline && loadState === "ready" ? <p className={styles.offlineBanner} role="status">{copy.offline}</p> : null}
+      {offline && loadState === "ready" ? (
+        <p className={styles.offlineBanner} role="status">
+          {copy.offline}
+        </p>
+      ) : null}
       {statusBanner}
 
       {header}
 
-      {loadState === "loading" ? skeletonIndex : loadState === "ready" ? index : null}
+      {loadState === "loading"
+        ? skeletonIndex
+        : loadState === "ready"
+          ? index
+          : null}
 
       {loadState === "error" ? (
         <div className={styles.errorCard} role="alert">
           <h2 className={styles.errorTitle}>{copy.states.errorTitle}</h2>
           <p className={styles.errorBody}>{error ?? copy.states.errorBody}</p>
-          <button type="button" className={styles.primary} onClick={() => token && void load(token)}>
+          <button
+            type="button"
+            className={styles.primary}
+            onClick={() => token && void load(token)}
+          >
             {copy.states.errorRetry}
           </button>
         </div>
@@ -624,12 +838,21 @@ export default function TeacherSettingsPage() {
 
       {loadState === "ready" && tenant ? (
         <div className={styles.mobileSummary} data-desktop-hidden="true">
-          <span className={styles.summaryMonogram} aria-hidden="true">{initialOf(tenant.name)}</span>
+          <span className={styles.summaryMonogram} aria-hidden="true">
+            {initialOf(tenant.name)}
+          </span>
           <div className={styles.summaryText}>
-            <strong>{tenant.name}</strong>
+            <strong>
+              <bdi>{tenant.name}</bdi>
+            </strong>
             <span>{statusLabel}</span>
           </div>
-          <Link className={styles.secondary} href={`/teachers/${tenant.slug}`} target="_blank" rel="noopener noreferrer">
+          <Link
+            className={styles.secondary}
+            href={`/teachers/${tenant.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {copy.preview.openLabel}
           </Link>
         </div>

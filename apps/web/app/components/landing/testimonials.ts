@@ -55,7 +55,7 @@ export const testimonials: readonly Testimonial[] = [
   {
     id: "nour",
     order: 3,
-    text: "بجد حبيت فكرة المنصة وطريقة تنظيمها \nواضح إن فيه اهتمام بتقديم تجربة تعليمية متكاملة تجمع بين الدروس والواجبات والاختبارات في مكان واحد وخصوصًا فكرة التقييم الذكي للإجابات مع الاحتفاظ بدور المدرس في المراجعة والاعتماد\n كمان التصميم بسيط ومريح والتنقل بين الأقسام واضحفكرة جميلة ومفيدة جدًا لطلاب الثانوية العامة",
+    text: "بجد حبيت فكرة المنصة وطريقة تنظيمها \nواضح إن فيه اهتمام بتقديم تجربة تعليمية متكاملة تجمع بين الدروس والواجبات والاختبارات في مكان واحد وخصوصًا فكرة التقييم الذكي للإجابات مع الاحتفاظ بدور المدرس في المراجعة والاعتماد\n كمان التصميم بسيط ومريح والتنقل بين الأقسام واضح. فكرة جميلة ومفيدة جدًا لطلاب الثانوية العامة.",
     textEn:
       "I really loved the platform's concept and organization.\nIt's clear there's care in providing a complete educational experience that brings lessons, assignments, and exams together in one place, especially the smart grading of answers while keeping the teacher's role in review and approval.\nThe design is also simple and comfortable, navigation between sections is clear, and it's a lovely, very useful idea for secondary-school students.",
     author: { ar: "نور محمد", en: "Nour Mohamed" },

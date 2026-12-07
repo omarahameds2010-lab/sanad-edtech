@@ -165,9 +165,13 @@ export default function PrePublishSummary({
       <section>
         <h3>ما سيراه الطالب</h3>
         <ul>
-          <li>عنوان الدرس: {lessonTitle || "—"}</li>
+          <li>
+            عنوان الدرس: <bdi>{lessonTitle || "—"}</bdi>
+          </li>
           <li>نوع الدرس: {LESSON_TYPE_LABELS[lesson.type] ?? lesson.type}</li>
-          <li>الوصف: {lessonDescription || "لا يوجد"}</li>
+          <li>
+            الوصف: <bdi>{lessonDescription || "لا يوجد"}</bdi>
+          </li>
           <li>{hasVideo ? "فيديو داخل الدرس" : "بدون فيديو"}</li>
           <li>{hasFiles ? "ملفات داخل الدرس" : "بدون ملفات"}</li>
           <li>
@@ -214,8 +218,12 @@ export default function PrePublishSummary({
               <span className="pub-chip">
                 {LESSON_TYPE_LABELS[lesson.type] ?? lesson.type}
               </span>
-              <h4>{lessonTitle || "بدون عنوان"}</h4>
-              <p>{lessonDescription || "بدون وصف"}</p>
+              <h4>
+                <bdi>{lessonTitle || "بدون عنوان"}</bdi>
+              </h4>
+              <p>
+                <bdi>{lessonDescription || "بدون وصف"}</bdi>
+              </p>
               <span className="lp-lesson-card-status">
                 {isPublished ? "منشور" : "مسودة"}
               </span>

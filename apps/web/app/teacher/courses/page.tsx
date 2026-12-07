@@ -73,7 +73,9 @@ export default function TeacherCoursesPage() {
             >
               {COURSE_STATUS_LABELS[c.status] ?? c.status}
             </span>
-            <h2 className="pub-grade-title">{c.title}</h2>
+            <h2 className="pub-grade-title">
+              <bdi>{c.title}</bdi>
+            </h2>
             <p className="pub-grade-meta">
               {gradeLabel(c.grade)}
               {c.price && Number(c.price) > 0

@@ -1,10 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { SaveStatus } from "@/app/hooks/useAutosave";
 
 interface LessonEditorShellProps {
-  breadcrumb: { course: string; section: string; lesson: string };
+  breadcrumb: {
+    course: string;
+    section: string;
+    lesson: string;
+    /** Course workspace the breadcrumb links back to. */
+    courseHref?: string;
+  };
   lessonType: string;
   saveStatus: SaveStatus;
   lastSavedAt: Date | null;
@@ -20,7 +27,7 @@ interface LessonEditorShellProps {
 const statusLabels: Record<SaveStatus, { text: string; color: string }> = {
   idle: { text: "لا تغييرات غير محفوظة", color: "var(--tc-ink-dim, #a1a1aa)" },
   dirty: { text: "تغييرات غير محفوظة", color: "#fbbf24" },
-  saving: { text: "جارٍ الحفظ…", color: "#93c5fd" },
+  saving: { text: "جارٍ الحفظ…", color: "#34d399" },
   saved: { text: "تم الحفظ", color: "#34d399" },
   error: { text: "فشل الحفظ", color: "#fca5a5" },
 };
@@ -141,19 +148,37 @@ export default function LessonEditorShell({
           <nav
             style={{
               fontSize: 16,
-              color: "var(--tc-ink-dim, #a1a1aa)",
+              color: "var(--tc-ink, #f4f4f6)",
               marginBottom: 4,
             }}
             aria-label="breadcrumb"
           >
-            {breadcrumb.course} › {breadcrumb.section}
+            <Link href="/teacher/courses">كورساتي</Link> ›{" "}
+            {breadcrumb.courseHref ? (
+              <Link href={breadcrumb.courseHref}>
+                <bdi>{breadcrumb.course}</bdi>
+              </Link>
+            ) : (
+              <bdi>{breadcrumb.course}</bdi>
+            )}{" "}
+            ›{" "}
+            <span aria-current="page">
+              <bdi>{breadcrumb.lesson}</bdi>
+            </span>
+            {breadcrumb.section ? (
+              <span className="pub-chip" style={{ marginInlineStart: 8 }}>
+                <bdi>{breadcrumb.section}</bdi>
+              </span>
+            ) : null}
           </nav>
-          <h1 style={{ margin: 0 }}>{breadcrumb.lesson}</h1>
+          <h1 style={{ margin: 0 }}>
+            <bdi>{breadcrumb.lesson}</bdi>
+          </h1>
           <span
             className="pub-chip"
             style={{ marginTop: 8, display: "inline-flex" }}
           >
-            {lessonType}
+            <bdi>{lessonType}</bdi>
           </span>
           <div
             role="status"
@@ -172,7 +197,10 @@ export default function LessonEditorShell({
             ) : null}
             <span>{statusText}</span>
             {saveStatus === "error" && saveError ? (
-              <span className="lp-save-error"> — {saveError}</span>
+              <span className="lp-save-error">
+                {" "}
+                — <bdi>{saveError}</bdi>
+              </span>
             ) : null}
             {saveStatus === "error" && onRetry ? (
               <button type="button" className="lp-save-retry" onClick={onRetry}>
@@ -246,12 +274,16 @@ export default function LessonEditorShell({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: settingsPanel ? "1fr 280px" : "1fr",
+          gridTemplateColumns: settingsPanel
+            ? "repeat(auto-fit, minmax(280px, 1fr))"
+            : "1fr",
           gap: "var(--space-lg)",
         }}
       >
-        <div>{children as any}</div>
-        {settingsPanel && <aside>{settingsPanel}</aside>}
+        <div style={{ minWidth: 0 }}>{children as any}</div>
+        {settingsPanel && (
+          <aside style={{ minWidth: 0 }}>{settingsPanel}</aside>
+        )}
       </div>
     </div>
   );

@@ -264,7 +264,8 @@ jobs:
     name: Release
     runs-on: ubuntu-latest
     needs: [build, e2e]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Keep release disabled until explicitly noticed; verification stays build/test-only.
+    if: false
     steps:
       - uses: actions/checkout@v4
       - name: Create Release

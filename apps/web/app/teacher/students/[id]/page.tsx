@@ -77,9 +77,12 @@ export default function TeacherStudentFilePage({
           marginBottom: "var(--space-sm)",
         }}
       >
-        <Link href="/teacher/students">الطلاب</Link> › {file.user.name}
+        <Link href="/teacher/students">الطلاب</Link> ›{" "}
+        <bdi>{file.user.name}</bdi>
       </nav>
-      <h1 style={{ marginBottom: "var(--space-md)" }}>{file.user.name}</h1>
+      <h1 style={{ marginBottom: "var(--space-md)" }}>
+        <bdi>{file.user.name}</bdi>
+      </h1>
 
       <div
         style={{
@@ -134,7 +137,9 @@ export default function TeacherStudentFilePage({
                 borderBottom: "1px solid var(--border-subtle)",
               }}
             >
-              <span style={{ fontWeight: 600 }}>{en.course.title}</span>
+              <span style={{ fontWeight: 600 }}>
+                <bdi>{en.course.title}</bdi>
+              </span>
               <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
                 {en.status}
               </span>
@@ -177,7 +182,7 @@ export default function TeacherStudentFilePage({
                 >
                   <td style={{ padding: "var(--space-md)" }}>
                     <Link href={`/teacher/exams/${a.exam.id}`}>
-                      {a.exam.title}
+                      <bdi>{a.exam.title}</bdi>
                     </Link>
                   </td>
                   <td style={{ padding: "var(--space-md)", fontSize: 13 }}>
@@ -226,7 +231,7 @@ export default function TeacherStudentFilePage({
                 >
                   <td style={{ padding: "var(--space-md)" }}>
                     <Link href={`/teacher/assignments/${s.assignment.id}`}>
-                      {s.assignment.title}
+                      <bdi>{s.assignment.title}</bdi>
                     </Link>
                   </td>
                   <td style={{ padding: "var(--space-md)", fontSize: 13 }}>

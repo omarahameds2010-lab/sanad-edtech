@@ -1,7 +1,7 @@
 # ADR: Phase 1 course publish blocker — `thumbnailUrl` image source
 
 **Date:** 2026-12-05  
-**Status:** Proposed / stopped on this part  
+**Status:** Superseded / historical Phase 1 note — current web `CoverPicker` + `thumbnailUrl` resolve it (see `docs/CURRENT-STATE.md`; no backend validation change was made)
 **Scope:** Phase 1 only; no backend/DB change made. Frontend-only constraint preserved.
 
 ## Context

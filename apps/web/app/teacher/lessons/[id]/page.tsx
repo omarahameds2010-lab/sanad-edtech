@@ -495,6 +495,7 @@ export default function TeacherLessonPage() {
             course: courseTitle,
             section: sectionTitle,
             lesson: lesson.title,
+            courseHref: `/teacher/courses/${lesson.section.courseId}`,
           }}
           lessonType={LESSON_TYPE_LABELS[lesson.type] ?? lesson.type}
           saveStatus={metaSaveStatus}
@@ -502,6 +503,7 @@ export default function TeacherLessonPage() {
           saveError={metaSaveError}
           onSave={() => void saveNow()}
           onRetry={() => void saveNow()}
+          onPreview={() => router.push(`/teacher/lessons/${lesson.id}/preview`)}
         >
           <WizardStepper
             steps={wizardSteps}
@@ -747,7 +749,9 @@ export default function TeacherLessonPage() {
             <div className="pub-course-links">
               <p className="pub-note" style={{ marginTop: 0 }}>
                 الواجب موجود في هذه الوحدة كدرس منفصل:{" "}
-                <strong>{siblingAssignmentLesson.title}</strong>{" "}
+                <strong>
+                  <bdi>{siblingAssignmentLesson.title}</bdi>
+                </strong>{" "}
                 <span className="pub-chip">
                   {siblingAssignmentLesson.status === "PUBLISHED"
                     ? "منشور"
@@ -816,7 +820,9 @@ export default function TeacherLessonPage() {
             <div className="pub-course-links">
               <p className="pub-note" style={{ marginTop: 0 }}>
                 الاختبار موجود في هذه الوحدة كدرس منفصل:{" "}
-                <strong>{siblingExamLesson.title}</strong>{" "}
+                <strong>
+                  <bdi>{siblingExamLesson.title}</bdi>
+                </strong>{" "}
                 <span className="pub-chip">
                   {siblingExamLesson.status === "PUBLISHED" ? "منشور" : "مسودة"}
                 </span>

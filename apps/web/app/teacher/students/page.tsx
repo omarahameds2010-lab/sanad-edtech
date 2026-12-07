@@ -139,7 +139,7 @@ function StudentCourses({ student }: { student: TeacherStudent }) {
     <span className="st-courses">
       {student.enrollments.map((enrollment) => (
         <span className="st-course" key={enrollment.course.id}>
-          {enrollment.course.title}
+          <bdi>{enrollment.course.title}</bdi>
         </span>
       ))}
     </span>
@@ -164,7 +164,9 @@ function StudentCard({
       <div className="st-card-top">
         <div className="st-card-identity">
           <div className="st-card-name-row">
-            <h3 className="st-card-name">{student.name}</h3>
+            <h3 className="st-card-name">
+              <bdi>{student.name}</bdi>
+            </h3>
             <span className={`st-card-status${active ? "" : " is-off"}`}>
               <span className="st-dot" aria-hidden />
               {status}
@@ -432,7 +434,9 @@ export default function TeacherStudentsPage() {
                             role="img"
                             aria-label={`حالة الحساب: ${statusLabel(student.status)}`}
                           />
-                          <span className="st-name">{student.name}</span>
+                          <span className="st-name">
+                            <bdi>{student.name}</bdi>
+                          </span>
                         </span>
                         {student.grade && (
                           <span className="st-grade">{student.grade}</span>
@@ -464,11 +468,7 @@ export default function TeacherStudentsPage() {
 
           <div className="st-cards">
             {filtered.map((student, index) => (
-              <StudentCard
-                student={student}
-                index={index}
-                key={student.id}
-              />
+              <StudentCard student={student} index={index} key={student.id} />
             ))}
           </div>
         </>

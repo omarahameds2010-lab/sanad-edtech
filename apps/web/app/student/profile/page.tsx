@@ -6,12 +6,14 @@ import { useAuth } from "@/app/lib/auth";
 import {
   api,
   ApiError,
+  type AuthSessionSummary,
   type CertificateRecord,
   type EnrollmentItem,
   type UserProfile,
 } from "@/app/lib/api";
 import { certificateCopy } from "@/app/components/certificates/certificate-types";
 import LogoutButton from "@/app/components/LogoutButton";
+import { useTheme } from "@/app/lib/theme-provider";
 
 const roleLabels: Record<string, string> = {
   STUDENT: "طالب",
@@ -109,7 +111,7 @@ function PassportCard({ profile }: { profile: UserProfile }) {
           <p
             style={{
               margin: "0 0 4px",
-              fontSize: 13,
+              fontSize: 16,
               color: "#34D399",
               fontWeight: 700,
             }}
@@ -117,7 +119,7 @@ function PassportCard({ profile }: { profile: UserProfile }) {
             جواز سند التعليمي
           </p>
           <h2 style={{ margin: "0 0 4px", fontSize: 28, color: "#F4F4F6" }}>
-            {profile.name}
+            <bdi>{profile.name}</bdi>
           </h2>
           <p style={{ margin: 0, color: "#A7ADBA", fontSize: 14 }}>
             {roleLabels[profile.role] ?? profile.role}
@@ -129,7 +131,7 @@ function PassportCard({ profile }: { profile: UserProfile }) {
               alignItems: "center",
               gap: 8,
               marginTop: 14,
-              fontSize: 13,
+              fontSize: 16,
               fontWeight: 700,
               color: sealLit ? "#34D399" : "#A7ADBA",
               background: sealLit
@@ -160,6 +162,326 @@ function PassportCard({ profile }: { profile: UserProfile }) {
   );
 }
 
+function AccountDetails({ profile }: { profile: UserProfile }) {
+  const [showPhone, setShowPhone] = useState(false);
+  const { theme, setTheme } = useTheme();
+  const phone = profile.phone?.trim() || null;
+  const masked = phone
+    ? `${phone.slice(0, 3)}••••${phone.slice(-2)}`
+    : "غير متاح";
+
+  const themeButton = (value: "dark" | "light", label: string) => (
+    <button
+      key={value}
+      type="button"
+      onClick={() => setTheme(value)}
+      aria-pressed={theme === value}
+      style={{
+        fontSize: 16,
+        padding: "4px 14px",
+        borderRadius: 999,
+        cursor: "pointer",
+        background:
+          theme === value ? "var(--color-action-strong)" : "var(--bg-surface)",
+        color: theme === value ? "#fff" : "var(--ink-950)",
+        border: "1px solid var(--border-subtle)",
+      }}
+    >
+      {label}
+    </button>
+  );
+
+  const rows: Array<{ label: string; value: React.ReactNode }> = [
+    {
+      label: "الاسم",
+      value: <bdi>{profile.name}</bdi>,
+    },
+    {
+      label: "الدور",
+      value: <bdi>{roleLabels[profile.role] ?? profile.role}</bdi>,
+    },
+    {
+      label: "الصف الدراسي",
+      value: profile.grade ? <bdi>{profile.grade}</bdi> : "غير محدد",
+    },
+    {
+      label: "المظهر",
+      value: (
+        <span style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
+          {themeButton("dark", "داكن")}
+          {themeButton("light", "فاتح")}
+        </span>
+      ),
+    },
+    {
+      label: "رقم الموبايل",
+      value: phone ? (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <bdi dir="ltr">{showPhone ? phone : masked}</bdi>
+          <button
+            type="button"
+            onClick={() => setShowPhone((v) => !v)}
+            style={{
+              fontSize: 16,
+              padding: "2px 10px",
+              borderRadius: 999,
+              background: "var(--bg-surface)",
+              border: "1px solid var(--border-subtle)",
+              color: "var(--ink-950)",
+              cursor: "pointer",
+            }}
+            aria-pressed={showPhone}
+          >
+            {showPhone ? "إخفاء" : "إظهار"}
+          </button>
+        </span>
+      ) : (
+        "غير متاح"
+      ),
+    },
+  ];
+
+  return (
+    <section
+      className="card"
+      aria-label="بيانات الحساب"
+      style={{ marginTop: 16, padding: 20 }}
+    >
+      <h2 style={{ margin: "0 0 12px", fontSize: 20, color: "var(--ink-950)" }}>
+        بيانات الحساب
+      </h2>
+      <dl
+        style={{
+          margin: 0,
+          display: "grid",
+          gap: 10,
+          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+        }}
+      >
+        {rows.map((row) => (
+          <div
+            key={row.label}
+            style={{
+              padding: "10px 12px",
+              borderRadius: 12,
+              background: "var(--bg-surface)",
+              border: "1px solid var(--border-subtle)",
+              minWidth: 0,
+            }}
+          >
+            <dt
+              style={{
+                fontSize: 16,
+                color: "var(--text-muted)",
+                marginBottom: 2,
+              }}
+            >
+              {row.label}
+            </dt>
+            <dd
+              style={{
+                margin: 0,
+                fontSize: 16,
+                fontWeight: 600,
+                color: "var(--ink-950)",
+                minWidth: 0,
+                overflowWrap: "anywhere",
+              }}
+            >
+              {row.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p
+        style={{
+          margin: "12px 0 0",
+          fontSize: 16,
+          color: "var(--text-muted)",
+        }}
+      >
+        لتعديل بياناتك، تواصل مع مدرسك أو إدارة المساحة.
+      </p>
+    </section>
+  );
+}
+
+function formatSessionDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("ar-EG", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function SessionsCard({
+  token,
+  sessions,
+}: {
+  token: string;
+  sessions: AuthSessionSummary[] | null;
+}) {
+  const { logout } = useAuth();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function signOutEverywhere() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.logoutAll(token);
+      logout();
+    } catch (e) {
+      setError(
+        e instanceof ApiError ? e.message : "تعذر إنهاء كل الجلسات. حاول تاني.",
+      );
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section
+      className="card"
+      aria-label="الأجهزة والجلسات"
+      style={{ marginTop: 16, padding: 20 }}
+    >
+      <h2 style={{ margin: "0 0 4px", fontSize: 20, color: "var(--ink-950)" }}>
+        الأجهزة والجلسات
+      </h2>
+      <p
+        style={{
+          margin: "0 0 12px",
+          fontSize: 16,
+          color: "var(--text-muted)",
+        }}
+      >
+        كل جهاز مسجّل دخول بحسابك دلوقتي. لو شاك إن حد تاني داخل، اقفل كل
+        الجلسات.
+      </p>
+
+      {sessions === null ? (
+        <p style={{ margin: 0, fontSize: 16, color: "var(--text-muted)" }}>
+          جاري تحميل الجلسات…
+        </p>
+      ) : sessions.length === 0 ? (
+        <p style={{ margin: 0, fontSize: 16, color: "var(--text-muted)" }}>
+          مفيش جلسات نشطة ظاهرة.
+        </p>
+      ) : (
+        <ul
+          style={{
+            listStyle: "none",
+            margin: "0 0 12px",
+            padding: 0,
+            display: "grid",
+            gap: 8,
+          }}
+        >
+          {sessions.map((session) => (
+            <li
+              key={session.id}
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                justifyContent: "space-between",
+                gap: 8,
+                padding: "10px 12px",
+                borderRadius: 12,
+                background: "var(--bg-surface)",
+                border: "1px solid var(--border-subtle)",
+                fontSize: 16,
+              }}
+            >
+              <span style={{ fontWeight: 700, color: "var(--ink-950)" }}>
+                {session.deviceId ? (
+                  <bdi dir="ltr">{session.deviceId}</bdi>
+                ) : (
+                  "جهاز غير معروف"
+                )}
+              </span>
+              <span style={{ color: "var(--text-muted)" }}>
+                بدأت: {formatSessionDate(session.createdAt)}
+              </span>
+              <span style={{ color: "var(--text-muted)" }}>
+                تنتهي: {formatSessionDate(session.expiresAt)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {error ? (
+        <p
+          role="alert"
+          style={{ margin: "0 0 12px", fontSize: 16, color: "#ef4444" }}
+        >
+          <bdi>{error}</bdi>
+        </p>
+      ) : null}
+
+      {confirming ? (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={() => void signOutEverywhere()}
+            disabled={busy}
+            style={{
+              fontSize: 16,
+              minHeight: 44,
+              padding: "0 16px",
+              borderRadius: 999,
+              border: "1px solid #e3b6bf",
+              background: "#fdf0f2",
+              color: "#9f1d35",
+              fontWeight: 800,
+              cursor: busy ? "progress" : "pointer",
+            }}
+          >
+            {busy ? "جارٍ الإنهاء…" : "تأكيد الخروج من كل الأجهزة"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirming(false)}
+            disabled={busy}
+            style={{
+              fontSize: 16,
+              minHeight: 44,
+              padding: "0 16px",
+              borderRadius: 999,
+              border: "1px solid var(--border-subtle)",
+              background: "transparent",
+              color: "var(--ink-950)",
+              cursor: "pointer",
+            }}
+          >
+            تراجع
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          style={{
+            fontSize: 16,
+            minHeight: 44,
+            padding: "0 16px",
+            borderRadius: 999,
+            border: "1px solid var(--border-subtle)",
+            background: "var(--bg-surface)",
+            color: "var(--ink-950)",
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
+        >
+          تسجيل الخروج من كل الأجهزة
+        </button>
+      )}
+    </section>
+  );
+}
+
 export default function StudentProfilePage() {
   const { token } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -167,6 +489,7 @@ export default function StudentProfilePage() {
   const [certificates, setCertificates] = useState<CertificateRecord[] | null>(
     null,
   );
+  const [sessions, setSessions] = useState<AuthSessionSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -184,6 +507,11 @@ export default function StudentProfilePage() {
       .catch((e) =>
         setError(e instanceof ApiError ? e.message : "تعذر تحميل الملف الشخصي"),
       );
+    // Sessions are optional detail: a failure here never blocks the profile.
+    api
+      .listSessions(token)
+      .then(setSessions)
+      .catch(() => setSessions([]));
   }, [token]);
 
   if (!token) {
@@ -230,7 +558,32 @@ export default function StudentProfilePage() {
         </h1>
       </header>
 
+      <nav
+        aria-label="اختصارات سريعة"
+        style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}
+      >
+        {[
+          ["/student", "لوحة الطالب"],
+          ["/student/courses", "كورساتي"],
+          ["/student/assignments", "الواجبات"],
+          ["/student/exams", "الاختبارات"],
+        ].map(([href, label]) => (
+          <Link
+            key={href}
+            href={href}
+            className="lp-btn lp-btn-secondary"
+            style={{ fontSize: 16 }}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+
       <PassportCard profile={profile} />
+
+      <AccountDetails profile={profile} />
+
+      <SessionsCard token={token} sessions={sessions} />
 
       <div
         style={{
@@ -254,7 +607,7 @@ export default function StudentProfilePage() {
           <p
             style={{
               margin: "4px 0 0",
-              fontSize: 13,
+              fontSize: 16,
               color: "var(--text-muted)",
             }}
           >
@@ -275,7 +628,7 @@ export default function StudentProfilePage() {
           <p
             style={{
               margin: "4px 0 0",
-              fontSize: 13,
+              fontSize: 16,
               color: "var(--text-muted)",
             }}
           >
@@ -309,12 +662,12 @@ export default function StudentProfilePage() {
                 style={{ display: "block", padding: 20 }}
               >
                 <h3 style={{ margin: "0 0 4px", color: "var(--ink-950)" }}>
-                  {en.course.title}
+                  <bdi>{en.course.title}</bdi>
                 </h3>
                 <p
                   style={{
                     margin: 0,
-                    fontSize: 13,
+                    fontSize: 16,
                     color: "var(--text-muted)",
                   }}
                 >
@@ -370,13 +723,13 @@ export default function StudentProfilePage() {
                     }}
                   >
                     <h3 style={{ margin: 0, color: "var(--ink-950)" }}>
-                      شهادة {subject}
+                      شهادة <bdi>{subject}</bdi>
                     </h3>
                     <span
                       style={{
                         padding: "4px 10px",
                         borderRadius: 999,
-                        fontSize: 12,
+                        fontSize: 14,
                         fontWeight: 800,
                         background: revoked ? "#FDF0F2" : "#E6F4EE",
                         color: revoked ? "#9F1D35" : "#046C4E",
@@ -389,18 +742,18 @@ export default function StudentProfilePage() {
                   <p
                     style={{
                       margin: "8px 0 0",
-                      fontSize: 13,
+                      fontSize: 16,
                       color: "var(--text-muted)",
                     }}
                   >
-                    مستوى الأداء: {performance} — مستوى الدورة:{" "}
-                    {certificate.courseLevel}
+                    مستوى الأداء: <bdi>{performance}</bdi> — مستوى الدورة:{" "}
+                    <bdi>{certificate.courseLevel}</bdi>
                   </p>
 
                   <p
                     style={{
                       margin: "6px 0 0",
-                      fontSize: 13,
+                      fontSize: 16,
                       color: "var(--text-muted)",
                     }}
                   >
@@ -484,7 +837,9 @@ export default function StudentProfilePage() {
           }}
         >
           مسجّل دخول كـ{" "}
-          <strong style={{ color: "var(--ink-950)" }}>{profile.name}</strong>
+          <strong style={{ color: "var(--ink-950)" }}>
+            <bdi>{profile.name}</bdi>
+          </strong>
           {"."} لو خلصت، اقفل الجلسة بأمان.
         </p>
         <LogoutButton />

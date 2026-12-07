@@ -518,6 +518,27 @@ export default function CourseWorkspacePage() {
 
   return (
     <section>
+      <nav
+        aria-label="مسار الصفحة"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 6,
+          marginBottom: "var(--space-sm)",
+          fontSize: 16,
+        }}
+      >
+        <Link href="/teacher/courses">كورساتي</Link>
+        <span aria-hidden="true">›</span>
+        {course ? (
+          <span aria-current="page" style={{ minWidth: 0 }}>
+            <bdi>{course.title}</bdi>
+          </span>
+        ) : (
+          <span aria-current="page">مساحة الكورس</span>
+        )}
+      </nav>
       <Link href={backHref} className="pub-back">
         → صفحة الصف
       </Link>
@@ -566,7 +587,7 @@ export default function CourseWorkspacePage() {
                   className="pub-course-title"
                   style={{ fontSize: 24, marginTop: 8 }}
                 >
-                  {course.title}
+                  <bdi>{course.title}</bdi>
                 </h1>
                 <div className="pub-course-chips">
                   <span
@@ -588,6 +609,12 @@ export default function CourseWorkspacePage() {
               </div>
             </div>
             <div className="pub-course-links">
+              <Link
+                className="pub-btn"
+                href={`/teacher/courses/${course.id}/preview`}
+              >
+                معاينة كطالب
+              </Link>
               <button
                 type="button"
                 className="pub-btn"
@@ -808,7 +835,9 @@ export default function CourseWorkspacePage() {
             ما التالي؟
           </p>
           <h2 className="pub-course-title">تابع الدرس</h2>
-          <p className="pub-sub">{continueLesson.title}</p>
+          <p className="pub-sub">
+            <bdi>{continueLesson.title}</bdi>
+          </p>
           <Link
             className="pub-btn pub-btn-primary"
             href={`/teacher/lessons/${continueLesson.id}`}
@@ -858,7 +887,7 @@ export default function CourseWorkspacePage() {
             <div key={s.id} className="pub-sec">
               <div className="pub-course-head">
                 <h3 className="pub-sec-title" style={{ margin: 0 }}>
-                  {s.title}
+                  <bdi>{s.title}</bdi>
                 </h3>
                 <button
                   type="button"
@@ -898,7 +927,9 @@ export default function CourseWorkspacePage() {
                         <span className="pub-chip">
                           {LESSON_TYPE_LABELS[l.type] ?? l.type}
                         </span>
-                        <span className="pub-lesson-title">{l.title}</span>
+                        <span className="pub-lesson-title">
+                          <bdi>{l.title}</bdi>
+                        </span>
                         <div
                           className="pub-course-chips"
                           aria-label="حالة الدرس"

@@ -50,7 +50,9 @@ export function AssessmentPageHeader({
     <header className="tx-head">
       <div className="tx-head-copy">
         <span className="tx-eyebrow">{eyebrow}</span>
-        <h1 className="tx-title">{title}</h1>
+        <h1 className="tx-title">
+          <bdi>{title}</bdi>
+        </h1>
         <p className="tx-sub">{sub}</p>
       </div>
       {actionHref && actionLabel && (
@@ -106,9 +108,7 @@ export function AssessmentToolbar({
             className="tx-pill"
             data-active={activeFilter === filter.id ? "true" : "false"}
             disabled={filter.disabled}
-            title={
-              filter.disabled ? "بنجهّز أعداد التصحيح…" : undefined
-            }
+            title={filter.disabled ? "بنجهّز أعداد التصحيح…" : undefined}
             onClick={() => onFilterChange(filter.id)}
           >
             {filter.label}
@@ -140,7 +140,9 @@ export function AssessmentCard({
     >
       <div className="tx-identity">
         <h2 className="tx-card-title">
-          <Link href={item.href}>{item.title}</Link>
+          <Link href={item.href}>
+            <bdi>{item.title}</bdi>
+          </Link>
         </h2>
         <span className="tx-status" data-live={item.isLive ? "true" : "false"}>
           <span className="tx-status-dot" aria-hidden />
@@ -170,7 +172,9 @@ export function AssessmentCard({
             <span className="tx-meta-sep" aria-hidden />
             <span className="tx-meta-item">
               <LayersIcon />
-              <span title={description}>{description}</span>
+              <span title={description}>
+                <bdi>{description}</bdi>
+              </span>
             </span>
           </>
         )}
@@ -180,7 +184,9 @@ export function AssessmentCard({
             <span className="tx-meta-sep" aria-hidden />
             <span className="tx-meta-item">
               <BookIcon />
-              <span title={item.lessonTitle}>{item.lessonTitle}</span>
+              <span title={item.lessonTitle}>
+                <bdi>{item.lessonTitle}</bdi>
+              </span>
             </span>
           </>
         )}
@@ -229,9 +235,7 @@ export function AssessmentSidebar({
           </div>
         )}
         <span className="tx-side-foot">
-          {pendingState === "failed"
-            ? "تعذر حساب العدد"
-            : labels.pendingFoot}
+          {pendingState === "failed" ? "تعذر حساب العدد" : labels.pendingFoot}
         </span>
       </div>
 

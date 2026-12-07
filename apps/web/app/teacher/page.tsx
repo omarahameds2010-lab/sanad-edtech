@@ -14,6 +14,7 @@ import {
   type AssignmentListItem,
   type ExamListItem,
   type TeacherCourse,
+  type TeacherSection,
   type TeacherStudent,
 } from "@/app/lib/api";
 import { ActionCenter } from "./components/dashboard/ActionCenter";
@@ -26,7 +27,10 @@ import type {
   PendingRow,
   PendingSummary,
 } from "./components/dashboard/types";
-import { failedPending, readPendingQueues as readPendingQueuesShared } from "./lib/pending-queue";
+import {
+  failedPending,
+  readPendingQueues as readPendingQueuesShared,
+} from "./lib/pending-queue";
 import {
   AlertIcon,
   AssignmentsIcon,
@@ -62,7 +66,15 @@ interface DashboardData {
   assignments: AssignmentListItem[] | null;
   exams: ExamListItem[] | null;
   pending: PendingSummary;
+  /** Sections per course for one-click lesson entry; null until loaded. */
+  courseSections: Record<string, TeacherSection[]> | null;
 }
+
+const COURSE_STATUS_LABELS: Record<string, string> = {
+  PUBLISHED: "منشور",
+  DRAFT: "مسودة",
+  ARCHIVED: "مؤرشف",
+};
 
 // `failedPending` + pending-query logic are shared in ./lib/pending-queue.
 
@@ -118,8 +130,7 @@ async function readPendingQueuesLegacy(
       ]);
 
       if (submitted.nextCursor || timedOut.nextCursor) capped = true;
-      byExam[exam.id] =
-        submitted.attempts.length + timedOut.attempts.length;
+      byExam[exam.id] = submitted.attempts.length + timedOut.attempts.length;
 
       for (const attempt of [...submitted.attempts, ...timedOut.attempts]) {
         rows.push({
@@ -143,7 +154,9 @@ async function readPendingQueuesLegacy(
   rows.sort((a, b) => {
     const aTime = new Date(a.submittedAt).getTime();
     const bTime = new Date(b.submittedAt).getTime();
-    return (Number.isNaN(aTime) ? 0 : aTime) - (Number.isNaN(bTime) ? 0 : bTime);
+    return (
+      (Number.isNaN(aTime) ? 0 : aTime) - (Number.isNaN(bTime) ? 0 : bTime)
+    );
   });
 
   return {
@@ -206,10 +219,7 @@ function KpiCard({
       {loading ? (
         <span className="td-skeleton td-kpi-skeleton-value" aria-hidden />
       ) : (
-        <div
-          className="td-kpi-value"
-          data-tone={failed ? "plain" : tone}
-        >
+        <div className="td-kpi-value" data-tone={failed ? "plain" : tone}>
           {failed ? "—" : shownValue}
         </div>
       )}
@@ -266,6 +276,18 @@ export default function TeacherDashboard() {
       const exams =
         examsResult.status === "fulfilled" ? examsResult.value.exams : null;
 
+      const activeCourses = (courses ?? []).filter(
+        (course) => course.status !== "ARCHIVED",
+      );
+      const sectionRows = await Promise.allSettled(
+        activeCourses.map((course) => api.listSections(token, course.id)),
+      );
+      const courseSections: Record<string, TeacherSection[]> = {};
+      activeCourses.forEach((course, index) => {
+        const row = sectionRows[index];
+        if (row.status === "fulfilled") courseSections[course.id] = row.value;
+      });
+
       const pending =
         assignments && exams
           ? await readPendingQueuesShared(token, assignments, exams)
@@ -273,7 +295,14 @@ export default function TeacherDashboard() {
 
       if (cancelled) return;
 
-      setData({ courses, students, assignments, exams, pending });
+      setData({
+        courses,
+        students,
+        assignments,
+        exams,
+        pending,
+        courseSections: courses ? courseSections : null,
+      });
     })().catch(() => {
       if (cancelled) return;
       setData({
@@ -282,6 +311,7 @@ export default function TeacherDashboard() {
         assignments: null,
         exams: null,
         pending: failedPending(),
+        courseSections: null,
       });
     });
 
@@ -295,6 +325,10 @@ export default function TeacherDashboard() {
   const assignments = data?.assignments ?? null;
   const exams = data?.exams ?? null;
   const pending = data?.pending ?? null;
+  const courseSections = data?.courseSections ?? null;
+  const coursesFiltered = (courses ?? []).filter(
+    (course) => course.status !== "ARCHIVED",
+  );
 
   const publishedCourseCount = courses
     ? courses.filter((course) => course.status === "PUBLISHED").length
@@ -335,8 +369,11 @@ export default function TeacherDashboard() {
         const enrolled = new Set<string>();
         for (const student of students) {
           if (
+            student.status === "ACTIVE" &&
             student.enrollments.some(
-              (enrollment) => enrollment.course.id === course.id,
+              (enrollment) =>
+                enrollment.status === "ACTIVE" &&
+                enrollment.course.id === course.id,
             )
           ) {
             enrolled.add(student.id);
@@ -349,8 +386,7 @@ export default function TeacherDashboard() {
         };
       })
       .sort(
-        (a, b) =>
-          b.count - a.count || a.title.localeCompare(b.title, "ar"),
+        (a, b) => b.count - a.count || a.title.localeCompare(b.title, "ar"),
       );
   }, [courses, students]);
 
@@ -364,9 +400,7 @@ export default function TeacherDashboard() {
         title: exam.title,
         lessonTitle: exam.lesson?.title ?? null,
         timerMinutes: exam.timerMinutes,
-        pending: pending?.failed
-          ? null
-          : (pending?.byExam[exam.id] ?? 0),
+        pending: pending?.failed ? null : (pending?.byExam[exam.id] ?? 0),
         href: `/teacher/exams/${exam.id}`,
       }))
       .sort((a, b) => (b.pending ?? 0) - (a.pending ?? 0));
@@ -488,7 +522,9 @@ export default function TeacherDashboard() {
           </span>
           <h1 className="td-greeting">
             <span className="td-greeting-lead">صباح الخير،</span>{" "}
-            <span className="td-greeting-name">{teacherName}</span>
+            <span className="td-greeting-name">
+              <bdi>{teacherName}</bdi>
+            </span>
           </h1>
           <p className="td-sub">
             كل ما يخص كورساتك وطلابك ومهام التصحيح في مكان واحد.
@@ -500,6 +536,170 @@ export default function TeacherDashboard() {
           {statusLabel}
         </span>
       </header>
+
+      {courses && coursesFiltered.length > 0 ? (
+        <section
+          className="td-card"
+          aria-label="كورساتي"
+          style={{ marginBottom: 20 }}
+        >
+          <header className="td-card-head">
+            <div>
+              <span className="td-card-kicker">من هنا تبدأ</span>
+              <h2 className="td-card-title">كورساتي</h2>
+            </div>
+            <Link className="td-soft-link" href="/teacher/courses">
+              كل الكورسات
+            </Link>
+          </header>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))",
+              gap: 12,
+              padding: "0 0 2px",
+            }}
+          >
+            {coursesFiltered.map((course) => {
+              const sections = courseSections?.[course.id];
+              const lessons = (sections ?? []).flatMap(
+                (section) => section.lessons ?? [],
+              );
+              return (
+                <article
+                  key={course.id}
+                  style={{
+                    display: "grid",
+                    gap: 8,
+                    alignContent: "start",
+                    padding: "14px 16px",
+                    borderRadius: 16,
+                    border: "1px solid var(--td-line, rgba(255,255,255,0.09))",
+                    background: "var(--td-card, #111311)",
+                    minWidth: 0,
+                  }}
+                >
+                  <span
+                    className="td-card-kicker"
+                    style={{
+                      color:
+                        course.status === "PUBLISHED"
+                          ? "var(--td-green, #34d399)"
+                          : "var(--td-amber, #fbbf24)",
+                    }}
+                  >
+                    {COURSE_STATUS_LABELS[course.status] ?? course.status}
+                  </span>
+                  <strong
+                    style={{
+                      fontSize: 18,
+                      lineHeight: 1.4,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    <bdi>{course.title}</bdi>
+                  </strong>
+                  <span
+                    style={{ fontSize: 14, color: "var(--td-muted, #a1a1aa)" }}
+                  >
+                    {sections
+                      ? `${sections.length} وحدة · ${lessons.length} درس`
+                      : "جارٍ تحميل الدروس…"}
+                  </span>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: 8,
+                      marginTop: 4,
+                    }}
+                  >
+                    <Link
+                      className="td-soft-link"
+                      href={`/teacher/courses/${course.id}`}
+                    >
+                      فتح الكورس
+                    </Link>
+                    {lessons[0] ? (
+                      <Link
+                        className="td-soft-link"
+                        href={`/teacher/lessons/${lessons[0].id}`}
+                      >
+                        محرر الدروس
+                      </Link>
+                    ) : null}
+                  </div>
+                  {lessons.length > 1 ? (
+                    <details style={{ minWidth: 0 }}>
+                      <summary
+                        style={{
+                          cursor: "pointer",
+                          fontSize: 14,
+                          color: "var(--td-muted, #a1a1aa)",
+                        }}
+                      >
+                        كل الدروس ({lessons.length})
+                      </summary>
+                      <ol
+                        style={{
+                          listStyle: "none",
+                          margin: "8px 0 0",
+                          padding: 0,
+                          display: "grid",
+                          gap: 4,
+                          maxHeight: 220,
+                          overflowY: "auto",
+                        }}
+                      >
+                        {lessons.map((lesson) => (
+                          <li key={lesson.id} style={{ minWidth: 0 }}>
+                            <Link
+                              href={`/teacher/lessons/${lesson.id}`}
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                gap: 8,
+                                padding: "6px 8px",
+                                borderRadius: 8,
+                                fontSize: 14,
+                                minWidth: 0,
+                              }}
+                            >
+                              <span
+                                style={{
+                                  minWidth: 0,
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                <bdi>{lesson.title}</bdi>
+                              </span>
+                              <span
+                                style={{
+                                  flexShrink: 0,
+                                  color:
+                                    lesson.status === "PUBLISHED"
+                                      ? "var(--td-green, #34d399)"
+                                      : "var(--td-amber, #fbbf24)",
+                                }}
+                              >
+                                {lesson.status === "PUBLISHED"
+                                  ? "منشور"
+                                  : "مسودة"}
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  ) : null}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       {failedSources.length > 0 ? (
         <div className="td-notice" role="status">

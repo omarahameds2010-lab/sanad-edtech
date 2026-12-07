@@ -27,6 +27,7 @@ export interface SettingsCopy {
     teacherName: string;
     phone: string;
     sessions: string;
+    theme: string;
     valueEmpty: string;
     valueUnavailable: string;
     valueSessions: string;
@@ -47,6 +48,8 @@ export interface SettingsCopy {
     logoutHint: string;
     retry: string;
     copyFocusFailed: string;
+    themeDark: string;
+    themeLight: string;
   };
   hero: {
     urlLabel: string;
@@ -60,7 +63,12 @@ export interface SettingsCopy {
   };
   preview: { eyebrow: string; caption: string; openLabel: string };
   summary: { label: string };
-  states: { loading: string; errorTitle: string; errorBody: string; errorRetry: string };
+  states: {
+    loading: string;
+    errorTitle: string;
+    errorBody: string;
+    errorRetry: string;
+  };
   offline: string;
   palette: {
     category: string;
@@ -84,8 +92,14 @@ const ar: SettingsCopy = {
   indexAria: "أقسام الإعدادات",
   section: {
     identity: { title: "هوية المساحة", lead: "ما يعرّف مساحتك للطلاب." },
-    registration: { title: "رابط الطلاب", lead: "الرابط الذي يفتح للطالب التسجيل في مساحتك." },
-    security: { title: "الأمان والجلسات", lead: "بيانات حسابك وجلستك الحالية." },
+    registration: {
+      title: "رابط الطلاب",
+      lead: "الرابط الذي يفتح للطالب التسجيل في مساحتك.",
+    },
+    security: {
+      title: "الأمان والجلسات",
+      lead: "بيانات حسابك وجلستك الحالية.",
+    },
   },
   statusLabels: {
     PROVISIONING: "قيد التجهيز",
@@ -103,6 +117,7 @@ const ar: SettingsCopy = {
     teacherName: "اسم المدرس",
     phone: "رقم الموبايل",
     sessions: "الجلسات النشطة",
+    theme: "المظهر",
     valueEmpty: "غير محدد",
     valueUnavailable: "غير متاح",
     valueSessions: "جلسة",
@@ -123,6 +138,8 @@ const ar: SettingsCopy = {
     logoutHint: "لو خلصت شغلك، اقفل الجلسة بأمان.",
     retry: "حاول تاني",
     copyFocusFailed: "حدّد النص لتقوم بنسخه يدويًا.",
+    themeDark: "داكن",
+    themeLight: "فاتح",
   },
   hero: {
     urlLabel: "رابط تسجيل الطلاب",
@@ -131,10 +148,15 @@ const ar: SettingsCopy = {
     copyFailed: "تعذر النسخ — النص محدد.",
     copyFocusFailed: "حدّد الرابط لتقوم بنسخه يدويًا.",
     shareLabel: "مشاركة عبر واتساب",
-    whatsappMessage: (spaceName: string, url: string) => `سجّل في منصة ${spaceName} من هنا: ${url}`,
+    whatsappMessage: (spaceName: string, url: string) =>
+      `سجّل في منصة ${spaceName} من هنا: ${url}`,
     shareHint: "المشاركة عبر تطبيق الواتساب.",
   },
-  preview: { eyebrow: "كيف يرى الطالب", caption: "نفس الكارت الظاهر في دليل المعلمين.", openLabel: "افتح الدليل" },
+  preview: {
+    eyebrow: "كيف يرى الطالب",
+    caption: "نفس الكارت الظاهر في دليل المعلمين.",
+    openLabel: "افتح الدليل",
+  },
   summary: { label: "ملخص المساحة" },
   states: {
     loading: "جارٍ تحميل الإعدادات…",
@@ -164,9 +186,18 @@ const en: SettingsCopy = {
   commandHint: "Search settings or run an action",
   indexAria: "Settings sections",
   section: {
-    identity: { title: "Space identity", lead: "What identifies your space for students." },
-    registration: { title: "Student link", lead: "The link students use to register for your space." },
-    security: { title: "Security & sessions", lead: "Your account data and current session." },
+    identity: {
+      title: "Space identity",
+      lead: "What identifies your space for students.",
+    },
+    registration: {
+      title: "Student link",
+      lead: "The link students use to register for your space.",
+    },
+    security: {
+      title: "Security & sessions",
+      lead: "Your account data and current session.",
+    },
   },
   statusLabels: {
     PROVISIONING: "Provisioning",
@@ -184,6 +215,7 @@ const en: SettingsCopy = {
     teacherName: "Teacher name",
     phone: "Phone number",
     sessions: "Active sessions",
+    theme: "Theme",
     valueEmpty: "Not set",
     valueUnavailable: "Unavailable",
     valueSessions: "session",
@@ -204,6 +236,8 @@ const en: SettingsCopy = {
     logoutHint: "When you are done, close your session safely.",
     retry: "Retry",
     copyFocusFailed: "Select the text to copy it manually.",
+    themeDark: "Dark",
+    themeLight: "Light",
   },
   hero: {
     urlLabel: "Student registration URL",
@@ -212,10 +246,15 @@ const en: SettingsCopy = {
     copyFailed: "Copy failed — text selected.",
     copyFocusFailed: "Select the URL to copy it manually.",
     shareLabel: "Share via WhatsApp",
-    whatsappMessage: (spaceName: string, url: string) => `Join ${spaceName} on Sanad: ${url}`,
+    whatsappMessage: (spaceName: string, url: string) =>
+      `Join ${spaceName} on Sanad: ${url}`,
     shareHint: "Shared through the WhatsApp app.",
   },
-  preview: { eyebrow: "How students see it", caption: "The same card shown in the teacher directory.", openLabel: "Open directory" },
+  preview: {
+    eyebrow: "How students see it",
+    caption: "The same card shown in the teacher directory.",
+    openLabel: "Open directory",
+  },
   summary: { label: "Space summary" },
   states: {
     loading: "Loading settings…",

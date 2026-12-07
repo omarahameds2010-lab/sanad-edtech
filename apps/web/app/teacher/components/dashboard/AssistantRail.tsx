@@ -157,8 +157,12 @@ export function AssistantRail({
                   )}
                 </span>
                 <span className="td-side-task-copy">
-                  <strong>{row.studentName}</strong>
-                  <small>{row.title}</small>
+                  <strong>
+                    <bdi>{row.studentName}</bdi>
+                  </strong>
+                  <small>
+                    <bdi>{row.title}</bdi>
+                  </small>
                 </span>
                 <span className="td-side-task-time">
                   {shortWhen(row.submittedAt)}
@@ -264,8 +268,12 @@ export function AssistantRail({
                   <ClockIcon size={14} />
                 </span>
                 <span className="td-side-task-copy">
-                  <strong>{exam.title}</strong>
-                  <small>{examLessonLabel(exam)}</small>
+                  <strong>
+                    <bdi>{exam.title}</bdi>
+                  </strong>
+                  <small>
+                    <bdi>{examLessonLabel(exam)}</bdi>
+                  </small>
                 </span>
                 <span className="td-side-task-time">
                   {exam.pending === null

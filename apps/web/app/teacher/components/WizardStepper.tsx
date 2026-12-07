@@ -127,7 +127,9 @@ export default function WizardStepper({
             <span className="lp-wizard-step-number lp-tnum" aria-hidden="true">
               {isDone ? "✓" : index + 1}
             </span>
-            <span className="lp-wizard-step-title">{step.title}</span>
+            <span className="lp-wizard-step-title">
+              <bdi>{step.title}</bdi>
+            </span>
             <span className="lp-wizard-step-status">
               {statusText(step, index, currentIndex)}
             </span>
@@ -140,7 +142,9 @@ export default function WizardStepper({
             <span className="lp-wizard-step-number lp-tnum" aria-hidden="true">
               {isDone ? "✓" : index + 1}
             </span>
-            <span className="lp-wizard-step-title">{step.title}</span>
+            <span className="lp-wizard-step-title">
+              <bdi>{step.title}</bdi>
+            </span>
             <span className="lp-wizard-step-status">
               {statusText(step, index, currentIndex)}
             </span>
@@ -164,7 +168,8 @@ export default function WizardStepper({
           aria-expanded={sheetOpen}
           aria-controls="lp-wizard-sheet"
         >
-          الخطوة {currentIndex + 1} من {steps.length} · {current?.title ?? ""}
+          الخطوة {currentIndex + 1} من {steps.length} ·{" "}
+          <bdi>{current?.title ?? ""}</bdi>
         </button>
         <div className="lp-wizard-progress" aria-hidden="true">
           {steps.map((step, index) => {
@@ -185,9 +190,14 @@ export default function WizardStepper({
           })}
         </div>
         <p className="lp-wizard-next-mobile">
-          {next
-            ? `التالي: ${next.title}${next.optional ? " (اختياري)" : ""}`
-            : "آخر خطوة"}
+          {next ? (
+            <>
+              التالي: <bdi>{next.title}</bdi>
+              {next.optional ? " (اختياري)" : ""}
+            </>
+          ) : (
+            "آخر خطوة"
+          )}
         </p>
       </div>
 
@@ -233,13 +243,18 @@ export default function WizardStepper({
       </ol>
 
       <p className="lp-wizard-current">
-        الخطوة {currentIndex + 1} من {steps.length}: {current?.title}
+        الخطوة {currentIndex + 1} من {steps.length}: <bdi>{current?.title}</bdi>
       </p>
 
       <p className="lp-wizard-next" aria-live="polite">
-        {next
-          ? `التالي: ${next.title}${next.optional ? " (اختياري)" : ""}. ${nextText ?? ""}`
-          : "آخر خطوة: راجع الملخص واضغط نشر الدرس."}
+        {next ? (
+          <>
+            التالي: <bdi>{next.title}</bdi>
+            {next.optional ? " (اختياري)" : ""}. {nextText ?? ""}
+          </>
+        ) : (
+          "آخر خطوة: راجع الملخص واضغط نشر الدرس."
+        )}
       </p>
 
       <div className="lp-wizard-actions">

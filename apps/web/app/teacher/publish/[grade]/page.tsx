@@ -150,7 +150,9 @@ export default function GradePublishPage() {
           <article key={c.id} className="tc-panel pub-course">
             <div className="pub-course-head">
               <div>
-                <h2 className="pub-course-title">{c.title}</h2>
+                <h2 className="pub-course-title">
+                  <bdi>{c.title}</bdi>
+                </h2>
                 <div className="pub-course-chips">
                   <span
                     className={
@@ -180,7 +182,9 @@ export default function GradePublishPage() {
             ) : (
               sections.map((s) => (
                 <div key={s.id} className="pub-sec">
-                  <h3 className="pub-sec-title">{s.title}</h3>
+                  <h3 className="pub-sec-title">
+                    <bdi>{s.title}</bdi>
+                  </h3>
                   {(s.lessons ?? []).length === 0 ? (
                     <p className="pub-empty">مفيش دروس في الوحدة دي بعد.</p>
                   ) : (
@@ -196,7 +200,9 @@ export default function GradePublishPage() {
                           <span className="pub-chip">
                             {LESSON_TYPE_LABELS[l.type] ?? l.type}
                           </span>
-                          <span className="pub-lesson-title">{l.title}</span>
+                          <span className="pub-lesson-title">
+                            <bdi>{l.title}</bdi>
+                          </span>
                           <div className="pub-lesson-actions">
                             <span
                               className={

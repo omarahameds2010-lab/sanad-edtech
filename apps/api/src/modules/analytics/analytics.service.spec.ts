@@ -28,9 +28,7 @@ function buildPrisma() {
           id: "c1",
           title: "كورس أول",
           slug: "course-1",
-          sections: [
-            { lessons: [{ id: "l1" }, { id: "l2" }] },
-          ],
+          sections: [{ lessons: [{ id: "l1" }, { id: "l2" }] }],
         },
         {
           id: "c2",
@@ -187,7 +185,11 @@ describe("AnalyticsService.getTeacherOverview", () => {
     );
     expect(prisma.enrollment.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenantId: "t1", status: "ACTIVE" },
+        where: {
+          tenantId: "t1",
+          status: "ACTIVE",
+          user: { status: "ACTIVE", role: "STUDENT" },
+        },
       }),
     );
   });

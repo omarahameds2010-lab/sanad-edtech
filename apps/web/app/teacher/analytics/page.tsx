@@ -322,6 +322,10 @@ export default function TeacherAnalyticsPage() {
           studentsTotal={overview.totals.activeStudents}
           state={chartState}
           onRetry={load}
+          studentsTotalLabel={{
+            ar: "طالب نشط في سجلك",
+            en: "active students in your record",
+          }}
         />
 
         <article className="td-card" aria-label="إنجاز الدروس داخل الكورسات">
@@ -345,7 +349,9 @@ export default function TeacherAnalyticsPage() {
                 {overview.courses.map((course) => (
                   <article className="ta-course" key={course.id}>
                     <div className="ta-course-head">
-                      <h3 className="ta-course-title">{course.title}</h3>
+                      <h3 className="ta-course-title">
+                        <bdi>{course.title}</bdi>
+                      </h3>
                       <span className="ta-course-rate">
                         {formatScore(course.completionRate)}
                       </span>
@@ -469,9 +475,11 @@ export default function TeacherAnalyticsPage() {
                         )}
                       </span>
                       <div className="ta-activity-copy">
-                        <div className="ta-activity-title">{item.title}</div>
+                        <div className="ta-activity-title">
+                          <bdi>{item.title}</bdi>
+                        </div>
                         <div className="ta-activity-meta">
-                          {item.studentName} ·{" "}
+                          <bdi>{item.studentName}</bdi> ·{" "}
                           {STATUS_LABELS[item.status] ?? item.status} ·{" "}
                           {formatShortDate(item.at)}
                         </div>

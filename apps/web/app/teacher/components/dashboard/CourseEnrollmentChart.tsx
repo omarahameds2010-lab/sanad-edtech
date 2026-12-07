@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useLang } from "@/app/components/landing/i18n";
 import { ArrowIcon, CoursesIcon } from "../TeacherIcons";
 import type { CourseBar, LoadState } from "./types";
 
@@ -9,30 +10,60 @@ export function CourseEnrollmentChart({
   studentsTotal,
   state,
   onRetry,
+  studentsTotalLabel,
 }: {
   bars: CourseBar[] | null;
   studentsTotal: number | null;
   state: LoadState;
   onRetry: () => void;
+  studentsTotalLabel?: { ar: string; en: string };
 }) {
-  const hasEnrollments = Boolean(
-    bars?.some((bar) => bar.count > 0),
-  );
+  const { lang } = useLang();
+  const isEn = lang === "en";
+  const hasEnrollments = Boolean(bars?.some((bar) => bar.count > 0));
   const max = bars?.reduce((value, bar) => Math.max(value, bar.count), 0) ?? 0;
   const topId = hasEnrollments
     ? bars?.find((bar) => bar.count === max)?.id
     : undefined;
 
+  const totalLabel =
+    studentsTotalLabel ??
+    (isEn
+      ? { ar: "طالب في سجلك", en: "students in your record" }
+      : { ar: "طالب في سجلك", en: "students in your record" });
+  const totalText =
+    studentsTotal !== null
+      ? `${studentsTotal.toLocaleString("en-US")} ${
+          isEn ? totalLabel.en : totalLabel.ar
+        }`
+      : "";
+  const footText = isEn
+    ? "Active student enrollments in published courses"
+    : "التحاقات الطلاب النشطة بالكورسات المنشورة";
+
   return (
-    <article className="td-card td-chart-card" aria-label="توزيع الطلاب على الكورسات">
+    <article
+      className="td-card td-chart-card"
+      aria-label={
+        isEn
+          ? "Student distribution across courses"
+          : "توزيع الطلاب على الكورسات"
+      }
+    >
       <header className="td-card-head">
         <div>
-          <span className="td-card-kicker">أداء الكورسات</span>
-          <h2 className="td-card-title">توزيع الطلاب على الكورسات</h2>
+          <span className="td-card-kicker">
+            {isEn ? "Course performance" : "أداء الكورسات"}
+          </span>
+          <h2 className="td-card-title">
+            {isEn
+              ? "Student distribution across courses"
+              : "توزيع الطلاب على الكورسات"}
+          </h2>
         </div>
         {state === "ready" && studentsTotal !== null ? (
           <span className="td-card-note">
-            {studentsTotal.toLocaleString("en-US")} طالب في سجلك
+            <bdi>{totalText}</bdi>
           </span>
         ) : null}
       </header>
@@ -98,7 +129,7 @@ export function CourseEnrollmentChart({
                         />
                       </div>
                       <span className="td-chart-label" title={bar.title}>
-                        {bar.title}
+                        <bdi>{bar.title}</bdi>
                       </span>
                     </div>
                   );
@@ -112,7 +143,7 @@ export function CourseEnrollmentChart({
             </div>
 
             <div className="td-chart-foot">
-              <span>التحاقات الطلاب بالكورسات المنشورة</span>
+              <span>{footText}</span>
               {hasEnrollments ? (
                 <span className="td-chart-legend">
                   <span className="td-live-dot" aria-hidden />

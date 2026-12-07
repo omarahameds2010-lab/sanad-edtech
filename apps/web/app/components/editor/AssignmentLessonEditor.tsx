@@ -149,8 +149,8 @@ export default function AssignmentLessonEditor({
           style={{
             display: "block",
             marginBottom: 4,
-            fontSize: 13,
-            color: "var(--text-muted)",
+            fontSize: 16,
+            color: "var(--tc-ink, #f4f4f6)",
           }}
         >
           عنوان الواجب *
@@ -159,6 +159,7 @@ export default function AssignmentLessonEditor({
           value={form.title}
           onChange={(e) => update("title", e.target.value)}
           style={inputStyle}
+          dir="auto"
         />
       </label>
 
@@ -167,8 +168,8 @@ export default function AssignmentLessonEditor({
           style={{
             display: "block",
             marginBottom: 4,
-            fontSize: 13,
-            color: "var(--text-muted)",
+            fontSize: 16,
+            color: "var(--tc-ink, #f4f4f6)",
           }}
         >
           التعليمات
@@ -178,6 +179,7 @@ export default function AssignmentLessonEditor({
           onChange={(e) => update("instructions", e.target.value)}
           style={{ ...inputStyle, minHeight: 120, resize: "vertical" }}
           placeholder="اشرح للطالب ما يجب عليه فعله"
+          dir="auto"
         />
       </label>
 
@@ -193,8 +195,8 @@ export default function AssignmentLessonEditor({
             style={{
               display: "block",
               marginBottom: 4,
-              fontSize: 13,
-              color: "var(--text-muted)",
+              fontSize: 16,
+              color: "var(--tc-ink, #f4f4f6)",
             }}
           >
             الوقت (دقائق)
@@ -211,8 +213,8 @@ export default function AssignmentLessonEditor({
             style={{
               display: "block",
               marginBottom: 4,
-              fontSize: 13,
-              color: "var(--text-muted)",
+              fontSize: 16,
+              color: "var(--tc-ink, #f4f4f6)",
             }}
           >
             الحد الأقصى للمحاولات
@@ -229,8 +231,8 @@ export default function AssignmentLessonEditor({
             style={{
               display: "block",
               marginBottom: 4,
-              fontSize: 13,
-              color: "var(--text-muted)",
+              fontSize: 16,
+              color: "var(--tc-ink, #f4f4f6)",
             }}
           >
             درجة النجاح (%)
@@ -260,8 +262,8 @@ export default function AssignmentLessonEditor({
       </label>
 
       {phase === "error" && error && (
-        <p role="alert" style={{ color: "#ef4444", fontSize: 13, margin: 0 }}>
-          {error}
+        <p role="alert" style={{ color: "#ef4444", fontSize: 16, margin: 0 }}>
+          <bdi>{error}</bdi>
         </p>
       )}
 

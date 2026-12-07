@@ -139,7 +139,11 @@ export class AnalyticsService {
         where: { tenantId, status: "PUBLISHED" },
       }),
       this.prisma.enrollment.findMany({
-        where: { tenantId, status: EnrollmentStatus.ACTIVE },
+        where: {
+          tenantId,
+          status: EnrollmentStatus.ACTIVE,
+          user: { status: UserStatus.ACTIVE, role: UserRole.STUDENT },
+        },
         select: { courseId: true, createdAt: true },
       }),
       this.prisma.lessonProgress.findMany({
@@ -174,7 +178,13 @@ export class AnalyticsService {
         _avg: { score: true },
       }),
       this.prisma.examAttempt.count({
-        where: { tenantId, passed: true },
+        where: {
+          tenantId,
+          passed: true,
+          status: AttemptStatus.GRADED,
+          exam: { status: "PUBLISHED" },
+          submittedAt: { not: null },
+        },
       }),
       this.prisma.assignmentSubmission.findMany({
         where: { tenantId, submittedAt: { not: null } },
@@ -315,9 +325,7 @@ export class AnalyticsService {
         studentName: submission.student.name,
         status: submission.status,
         score: submission.score,
-        at: (
-          submission.submittedAt ?? submission.startedAt
-        ).toISOString(),
+        at: (submission.submittedAt ?? submission.startedAt).toISOString(),
       })),
       ...recentExams.map((attempt) => ({
         id: `exam:${attempt.id}`,
@@ -380,9 +388,7 @@ export class AnalyticsService {
 
   private maxWindowDays(retentionDays: number): number {
     const retention =
-      Number.isFinite(retentionDays) && retentionDays > 0
-        ? retentionDays
-        : 90;
+      Number.isFinite(retentionDays) && retentionDays > 0 ? retentionDays : 90;
     return Math.max(7, Math.min(90, Math.trunc(retention)));
   }
 

@@ -32,14 +32,15 @@ type NavItem = {
 };
 
 export const teacherNavItems: NavItem[] = [
-  { href: "/teacher", label: "نظرة عامة", Icon: OverviewIcon, mobile: true },
-  { href: "/teacher/publish", label: "النشر", Icon: PublishIcon },
+  // Courses lead the rail: a teacher's day starts from their own courses.
   {
     href: "/teacher/courses",
-    label: "الكورسات",
+    label: "كورساتي",
     Icon: CoursesIcon,
     mobile: true,
   },
+  { href: "/teacher", label: "نظرة عامة", Icon: OverviewIcon, mobile: true },
+  { href: "/teacher/publish", label: "النشر", Icon: PublishIcon },
   {
     href: "/teacher/students",
     label: "الطلاب",

@@ -59,14 +59,14 @@ function pendingStatus(row: PendingRow): {
   return { label: "بانتظار التصحيح", tone: "amber" };
 }
 
-function Kicker({
-  kind,
-}: {
-  kind: PendingRow["kind"];
-}) {
+function Kicker({ kind }: { kind: PendingRow["kind"] }) {
   return (
     <span className="td-kind" data-kind={kind}>
-      {kind === "exam" ? <ExamsIcon size={12} /> : <AssignmentsIcon size={12} />}
+      {kind === "exam" ? (
+        <ExamsIcon size={12} />
+      ) : (
+        <AssignmentsIcon size={12} />
+      )}
       {kind === "exam" ? "اختبار" : "واجب"}
     </span>
   );
@@ -80,8 +80,7 @@ function ReviewEmpty({ onRetry }: { onRetry: () => void }) {
       </span>
       <h3 className="td-empty-title">لا توجد مهام تصحيح معلقة</h3>
       <p className="td-empty-body">
-        كل التسليمات والمحاولات مصححة. أي شغل جديد هيظهر هنا أول ما تفتح
-        اللوحة.
+        كل التسليمات والمحاولات مصححة. أي شغل جديد هيظهر هنا أول ما تفتح اللوحة.
       </p>
       <div className="td-empty-actions">
         <Link className="td-soft-btn" href="/teacher/assignments">
@@ -196,8 +195,7 @@ export function ActionCenter({
 
   const headerHref =
     active === "review" ? "/teacher/assignments" : "/teacher/exams";
-  const headerLabel =
-    active === "review" ? "كل الواجبات" : "كل الاختبارات";
+  const headerLabel = active === "review" ? "كل الواجبات" : "كل الاختبارات";
 
   return (
     <article
@@ -294,13 +292,11 @@ export function ActionCenter({
                               </span>
                               <span className="td-person-copy">
                                 <span className="td-person-name">
-                                  {row.studentName}
+                                  <bdi>{row.studentName}</bdi>
                                 </span>
                                 <span className="td-person-meta">
                                   <PhoneIcon size={10} />
-                                  <span dir="ltr">
-                                    {row.studentPhone ?? "—"}
-                                  </span>
+                                  <bdi dir="ltr">{row.studentPhone ?? "—"}</bdi>
                                 </span>
                               </span>
                             </span>
@@ -310,17 +306,14 @@ export function ActionCenter({
                           </td>
                           <td className="td-cell">
                             <span className="td-assessment" title={row.title}>
-                              {row.title}
+                              <bdi>{row.title}</bdi>
                             </span>
                             <span className="td-assessment-meta">
                               {formatWhen(row.submittedAt)}
                             </span>
                           </td>
                           <td className="td-cell">
-                            <span
-                              className="td-pill"
-                              data-tone={status.tone}
-                            >
+                            <span className="td-pill" data-tone={status.tone}>
                               {status.label}
                             </span>
                           </td>
@@ -351,20 +344,21 @@ export function ActionCenter({
                           {initial}
                         </span>
                         <span className="td-m-main">
-                          <strong className="td-m-name">{row.studentName}</strong>
+                          <strong className="td-m-name">
+                            <bdi>{row.studentName}</bdi>
+                          </strong>
                           <span className="td-m-phone">
                             <span dir="ltr">{row.studentPhone ?? "—"}</span>
                           </span>
                         </span>
-                        <ChevronDownIcon
-                          size={16}
-                          className="td-m-caret"
-                        />
+                        <ChevronDownIcon size={16} className="td-m-caret" />
                       </summary>
                       <div className="td-m-body">
                         <div className="td-m-row">
                           <Kicker kind={row.kind} />
-                          <span className="td-m-title">{row.title}</span>
+                          <span className="td-m-title">
+                            <bdi>{row.title}</bdi>
+                          </span>
                         </div>
                         <div className="td-m-row">
                           <ClockIcon size={13} />
@@ -386,11 +380,7 @@ export function ActionCenter({
           )}
         </div>
       ) : (
-        <div
-          id="td-exams-panel"
-          role="tabpanel"
-          aria-labelledby="td-exams-tab"
-        >
+        <div id="td-exams-panel" role="tabpanel" aria-labelledby="td-exams-tab">
           {liveExamsState === "loading" ? (
             <ReviewSkeleton />
           ) : liveExamsState === "failed" ? (
@@ -426,13 +416,13 @@ export function ActionCenter({
                               <ExamsIcon size={14} />
                             </span>
                             <span className="td-assessment" title={exam.title}>
-                              {exam.title}
+                              <bdi>{exam.title}</bdi>
                             </span>
                           </span>
                         </td>
                         <td className="td-cell">
                           <span className="td-muted">
-                            {examLessonLabel(exam)}
+                            <bdi>{examLessonLabel(exam)}</bdi>
                           </span>
                         </td>
                         <td className="td-cell">
@@ -475,9 +465,11 @@ export function ActionCenter({
                         <ExamsIcon size={15} />
                       </span>
                       <span className="td-m-main">
-                        <strong className="td-m-name">{exam.title}</strong>
+                        <strong className="td-m-name">
+                          <bdi>{exam.title}</bdi>
+                        </strong>
                         <span className="td-m-sub">
-                          {examLessonLabel(exam)}
+                          <bdi>{examLessonLabel(exam)}</bdi>
                         </span>
                       </span>
                       <span className="td-pill" data-tone="green">

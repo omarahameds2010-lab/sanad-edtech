@@ -50,6 +50,12 @@ interface CourseSeed {
 
 const COURSE_THUMBNAIL_URL = "/course_cover_ahmed_gamal_16x9_revised.png";
 
+// A demo student inside Ahmed's own tenant so teachers can rehearse the real
+// student journey (enroll → lesson → submit → exam) without leaving the space.
+const STUDENT_NAME = "طالب تجريبي";
+const STUDENT_PHONE = "01000000004";
+const STUDENT_PASSWORD = process.env.DEMO_STUDENT_PASSWORD ?? "Student123!";
+
 const COURSES: CourseSeed[] = [
   {
     slug: "arabic-2-bacc-term",
@@ -146,32 +152,26 @@ async function main() {
   });
 
   const teacherPasswordHash = await argon2.hash(TEACHER_PASSWORD);
-  const legacyTeacherNames = ["أحمد جمال", "مستر أحمد جمال", "الأستاذ أحمد جمال"];
+  const legacyTeacherNames = [
+    "أحمد جمال",
+    "مستر أحمد جمال",
+    "الأستاذ أحمد جمال",
+  ];
   let existingTeacher = await prisma.user.findFirst({
     where: {
       tenantId: tenant.id,
       role: "TEACHER",
-      OR: [
-        { name: { in: legacyTeacherNames } },
-        { phone: TEACHER_PHONE },
-      ],
+      OR: [{ name: { in: legacyTeacherNames } }, { phone: TEACHER_PHONE }],
     },
   });
   let sourceTenantId: string | null = null;
 
-  if (
-    !existingTeacher &&
-    sourceTenant &&
-    sourceTenant.id !== tenant.id
-  ) {
+  if (!existingTeacher && sourceTenant && sourceTenant.id !== tenant.id) {
     existingTeacher = await prisma.user.findFirst({
       where: {
         tenantId: sourceTenant.id,
         role: "TEACHER",
-        OR: [
-          { name: { in: legacyTeacherNames } },
-          { phone: TEACHER_PHONE },
-        ],
+        OR: [{ name: { in: legacyTeacherNames } }, { phone: TEACHER_PHONE }],
       },
     });
     if (existingTeacher) sourceTenantId = sourceTenant.id;
@@ -212,6 +212,8 @@ async function main() {
       },
     });
   }
+
+  const courseIds: string[] = [];
 
   for (const def of COURSES) {
     const existing = await prisma.course.findUnique({
@@ -260,6 +262,8 @@ async function main() {
           },
         });
 
+    courseIds.push(course.id);
+
     const section =
       (await prisma.section.findFirst({
         where: {
@@ -277,10 +281,7 @@ async function main() {
         },
       }));
 
-    async function ensureLesson(
-      slug: string,
-      data: Record<string, unknown>,
-    ) {
+    async function ensureLesson(slug: string, data: Record<string, unknown>) {
       const found = await prisma.lesson.findFirst({
         where: { tenantId: tenant.id, slug },
       });
@@ -364,6 +365,47 @@ async function main() {
     console.log(`[seed-ahmed] ${def.slug} ready (${course.id})`);
   }
 
+  const studentPasswordHash = await argon2.hash(STUDENT_PASSWORD);
+  const student = await prisma.user.upsert({
+    where: {
+      tenantId_phone: { tenantId: tenant.id, phone: STUDENT_PHONE },
+    },
+    update: {
+      name: STUDENT_NAME,
+      role: "STUDENT",
+      status: "ACTIVE",
+      passwordHash: studentPasswordHash,
+    },
+    create: {
+      tenantId: tenant.id,
+      name: STUDENT_NAME,
+      phone: STUDENT_PHONE,
+      role: "STUDENT",
+      status: "ACTIVE",
+      passwordHash: studentPasswordHash,
+    },
+  });
+
+  if (courseIds[0]) {
+    await prisma.enrollment.upsert({
+      where: {
+        userId_courseId: { userId: student.id, courseId: courseIds[0] },
+      },
+      update: { status: "ACTIVE" },
+      create: {
+        tenantId: tenant.id,
+        userId: student.id,
+        courseId: courseIds[0],
+        startsAt: new Date(),
+        status: "ACTIVE",
+        source: "seed",
+      },
+    });
+  }
+
+  console.log(
+    `[seed-ahmed] demo student ready: ${STUDENT_PHONE} (${student.id})`,
+  );
   console.log(
     `[seed-ahmed] done: ${COURSES.length} courses for ${TEACHER_NAME}`,
   );
