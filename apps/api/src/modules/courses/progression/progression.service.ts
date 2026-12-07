@@ -135,8 +135,12 @@ export class ProgressionService {
   }
 
   /**
-   * Get the next lesson in a section
-   * Used to determine which lesson to unlock after ENTER_EXAM
+   * Get the next lesson in the journey.
+   *
+   * First the next lesson inside the same section; when the section is
+   * finished, continue with the first lesson of the next section in the same
+   * course. Without that fallback a student who submits the last item of a
+   * lecture has nowhere to go, even though the next lecture is waiting.
    */
   async getNextLesson(tenantId: string, currentLessonId: string) {
     const currentLesson = await this.prisma.lesson.findFirst({
@@ -156,8 +160,22 @@ export class ProgressionService {
       },
       orderBy: { orderIndex: "asc" },
     });
+    if (nextLesson) return nextLesson;
 
-    return nextLesson;
+    const nextSection = await this.prisma.section.findFirst({
+      where: {
+        tenantId,
+        courseId: currentLesson.section.courseId,
+        orderIndex: { gt: currentLesson.section.orderIndex },
+      },
+      orderBy: { orderIndex: "asc" },
+    });
+    if (!nextSection) return null;
+
+    return this.prisma.lesson.findFirst({
+      where: { tenantId, sectionId: nextSection.id },
+      orderBy: { orderIndex: "asc" },
+    });
   }
 
   /**

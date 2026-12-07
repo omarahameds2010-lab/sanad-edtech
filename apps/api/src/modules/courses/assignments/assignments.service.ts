@@ -16,8 +16,14 @@ import {
 import { IdempotencyService } from "../../payments/security/idempotency.service";
 import { ProgressionService } from "../progression/progression.service";
 import { assertLessonAccessible } from "../lessons/lesson-access";
-import { SanadClient, SanadError, SanadGrading } from "./sanad.client";
-import { resolveBranchSources } from "./sanad.scope";
+import {
+  SanadClient,
+  SanadError,
+  SanadGrading,
+} from "../../sanad/sanad.client";
+import { resolveBranchSources } from "../../sanad/sanad.scope";
+import { SanadScopeService } from "../../sanad/sanad.scope.service";
+import { SanadIngestService } from "../../sanad/sanad.ingest.service";
 
 @Injectable()
 export class AssignmentsService {
@@ -32,6 +38,11 @@ export class AssignmentsService {
     // always provides SanadClient. evaluateAssignmentWithAI throws honestly
     // when it is absent instead of fabricating a score.
     private sanad?: SanadClient,
+    // Optional too: without it, evidence scope falls back to the static
+    // Arabic library only (no LMS material).
+    private sanadScope?: SanadScopeService,
+    // Optional: graded student work is indexed in the background when set.
+    private sanadIngest?: SanadIngestService,
   ) {}
 
   // ==================== TEACHER METHODS ====================
@@ -275,6 +286,29 @@ export class AssignmentsService {
       submission.assignmentId,
       dto.score,
     );
+
+    // Index the graded work so later SANAD queries can read the student's own
+    // style and progress. Fire-and-forget: grading never waits on (or fails
+    // because of) the AI service.
+    if (this.sanadIngest && submission.content) {
+      this.sanadIngest.ingestStudentWorkInBackground({
+        tenantId,
+        userId: teacherId,
+        kind: "STUDENT_WORK",
+        studentId: submission.studentId,
+        submissionId: submission.id,
+        title: `إجابة مقيّمة ${dto.score}/100`,
+        text: [
+          "إجابة الطالب:",
+          submission.content,
+          "",
+          `الدرجة: ${dto.score}/100`,
+          dto.feedback?.trim() ? `ملاحظات المعلم: ${dto.feedback.trim()}` : "",
+        ]
+          .filter((line) => line !== "")
+          .join("\n"),
+      });
+    }
 
     return { ...updated, unlocked };
   }
@@ -788,10 +822,18 @@ export class AssignmentsService {
     assignmentId: string,
     question: string,
     branch?: string,
+    requester?: { userId: string; role: string },
   ) {
-    // tenantId/assignmentId are accepted for signature consistency and
-    // future per-tenant source mapping; scope currently comes from branch.
-    const sourceIds = resolveBranchSources(branch);
+    // tenantId/assignmentId scope the evidence for future per-assignment
+    // mapping; the branch resolves server-side (static library + the
+    // tenant's own ingested material when the scope service is available).
+    const sourceIds = this.sanadScope
+      ? await this.sanadScope.resolve(
+          tenantId,
+          branch,
+          requester ?? { userId: "", role: "STUDENT" },
+        )
+      : resolveBranchSources(branch);
     if (!sourceIds.length) {
       return { success: true, data: { passages: [], branch: branch ?? "all" } };
     }

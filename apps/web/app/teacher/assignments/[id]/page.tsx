@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/app/lib/auth";
 import SanadAiCard from "@/app/components/SanadAiCard";
+import SanadServiceBadge from "@/app/components/sanad/SanadServiceBadge";
+import "@/app/components/sanad/sanad-console.css";
 import {
   api,
   ApiError,
@@ -20,7 +22,7 @@ function branchColor(branch: string): string {
 }
 
 const statusConfig: Record<string, { label: string; color: string }> = {
-  SUBMITTED: { label: "مُسلّم", color: "#3b82f6" },
+  SUBMITTED: { label: "مُسلّم", color: "#fbbf24" },
   GRADED: { label: "مُصحّح", color: "#10b981" },
   LATE: { label: "متأخر", color: "#f59e0b" },
   REJECTED: { label: "مرفوض", color: "#ef4444" },
@@ -215,10 +217,11 @@ export default function TeacherAssignmentGradingPage({
           marginBottom: "var(--space-sm)",
         }}
       >
-        <Link href="/teacher/assignments">الواجبات</Link> › {assignment.title}
+        <Link href="/teacher/assignments">الواجبات</Link> ›{" "}
+        <bdi>{assignment.title}</bdi>
       </nav>
       <h1 style={{ marginBottom: "var(--space-md)" }}>
-        تصحيح: {assignment.title}
+        تصحيح: <bdi>{assignment.title}</bdi>
       </h1>
 
       <div
@@ -236,7 +239,7 @@ export default function TeacherAssignmentGradingPage({
           </div>
         </div>
         <div className="card" style={{ textAlign: "center" }}>
-          <div style={{ fontSize: 28, fontWeight: 700, color: "#3b82f6" }}>
+          <div style={{ fontSize: 28, fontWeight: 700, color: "#fbbf24" }}>
             {stats.pending}
           </div>
           <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
@@ -281,7 +284,7 @@ export default function TeacherAssignmentGradingPage({
                   >
                     <td style={{ padding: "var(--space-md)", fontWeight: 600 }}>
                       <Link href={`/teacher/students/${sub.student.id}`}>
-                        {sub.student.name}
+                        <bdi>{sub.student.name}</bdi>
                       </Link>
                       <div
                         style={{
@@ -339,7 +342,11 @@ export default function TeacherAssignmentGradingPage({
                       <button
                         onClick={() => {
                           setSelectedId(sub.id);
-                          setScore(sub.score === null || sub.score === undefined ? "" : String(sub.score));
+                          setScore(
+                            sub.score === null || sub.score === undefined
+                              ? ""
+                              : String(sub.score),
+                          );
                           setFeedback(sub.feedback ?? "");
                           setNotice(null);
                         }}
@@ -358,14 +365,14 @@ export default function TeacherAssignmentGradingPage({
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "1fr 320px",
+            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
             gap: "var(--space-lg)",
             maxWidth: 1200,
           }}
         >
           <div className="card">
             <h3 style={{ marginBottom: "var(--space-md)" }}>
-              إجابة {selected.student.name}
+              إجابة <bdi>{selected.student.name}</bdi>
             </h3>
             <div
               style={{
@@ -447,7 +454,11 @@ export default function TeacherAssignmentGradingPage({
                   marginBottom: "var(--space-sm)",
                 }}
               >
-                {grading ? "جاري الحفظ…" : selected.status === "GRADED" ? "تعديل التقييم" : "حفظ الدرجة"}
+                {grading
+                  ? "جاري الحفظ…"
+                  : selected.status === "GRADED"
+                    ? "تعديل التقييم"
+                    : "حفظ الدرجة"}
               </button>
               <button
                 onClick={() => {
@@ -469,9 +480,21 @@ export default function TeacherAssignmentGradingPage({
             </div>
 
             <div className="card" style={{ marginTop: "var(--space-md)" }}>
-              <h3 style={{ marginBottom: "var(--space-sm)" }}>
-                اسأل سند <span className="badge">SANAD</span>
-              </h3>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                  marginBottom: "var(--space-sm)",
+                }}
+              >
+                <h3 style={{ margin: 0 }}>
+                  اسأل سند <span className="badge">SANAD</span>
+                </h3>
+                <SanadServiceBadge token={token} />
+              </div>
               <div
                 style={{
                   display: "flex",

@@ -2954,21 +2954,59 @@ a.sc-panel:focus-visible {
   border-radius: 16px;
   border: 1px solid var(--sc-hairline);
   background: rgba(255, 255, 255, 0.02);
-  color: #f4f4f6;
-  font-size: 15px;
+  color: var(--tc-ink, #f4f4f6);
+  color-scheme: dark;
+  font-size: 16px;
   line-height: 1.9;
   transition:
     border-color 200ms ease,
     box-shadow 200ms ease;
 }
 .sc-input::placeholder {
-  color: rgba(244, 244, 246, 0.35);
+  color: var(--tc-ink-dim, #a1a1aa);
+  font-size: 16px;
 }
 .sc-input:focus {
   outline: none;
   border-color: rgba(52, 211, 153, 0.55);
   box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.12);
 }
+.sc-input[aria-invalid="true"] {
+  border-color: var(--hl-danger, #b4544a);
+  border-width: 2px;
+  border-style: solid;
+}
+.sc-input option,
+select.sc-input option {
+  color: var(--tc-ink, #f4f4f6);
+  background-color: var(--bg-surface);
+}
+
+/* Raw native selects share the same readable popup contract. */
+select {
+  color-scheme: dark;
+}
+select option {
+  color: var(--tc-ink, #f4f4f6);
+  background-color: var(--bg-surface);
+}
+html[data-theme="light"] select {
+  color-scheme: light;
+}
+html[data-theme="light"] select option {
+  color: var(--text-on-light);
+  background-color: var(--hl-surface);
+}
+
+/* The signup card stays light even when the app canvas is dark. */
+#signup-space {
+  color-scheme: light;
+}
+#signup-space option {
+  color: var(--text-on-light);
+  background-color: var(--paper-50);
+}
+
 textarea.sc-input {
   min-height: 220px;
   resize: vertical;
@@ -10703,6 +10741,28 @@ body:has(.sw-canvas) {
   margin-bottom: 18px;
   padding: 2px 2px 0;
 }
+
+/* Local draft indicator in the assignment runner: quiet, reassuring. */
+.ar-draft-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--space-2, 8px) 0 0;
+  padding: 4px 10px;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  border-radius: 999px;
+  background: rgba(6, 78, 59, 0.18);
+  color: #a7f3d0;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+html[data-theme="light"] .ar-draft-note {
+  border-color: rgba(4, 120, 87, 0.22);
+  background: rgba(4, 120, 87, 0.06);
+  color: #065f46;
+}
 .ar-page-head::before {
   content: "";
   position: absolute;
@@ -12379,16 +12439,30 @@ html[data-theme="light"] .sc-input {
   border-color: var(--hl-line-strong);
   background: var(--hl-surface);
   color: var(--hl-ink);
+  color-scheme: light;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
 html[data-theme="light"] .sc-input::placeholder {
-  color: var(--hl-faint);
+  color: var(--hl-muted);
+  font-size: 16px;
 }
 
 html[data-theme="light"] .sc-input:focus {
   border-color: rgba(4, 120, 87, 0.55);
   box-shadow: 0 0 0 4px rgba(4, 120, 87, 0.09);
+}
+
+html[data-theme="light"] .sc-input[aria-invalid="true"] {
+  border-color: var(--hl-danger, #b4544a);
+  border-width: 2px;
+  border-style: solid;
+}
+
+html[data-theme="light"] .sc-input option,
+html[data-theme="light"] select.sc-input option {
+  color: var(--text-on-light);
+  background-color: var(--hl-surface);
 }
 
 html[data-theme="light"] .sc-choice {
@@ -14580,6 +14654,193 @@ html[data-theme="light"] .lc-unit {
   padding: 16px 20px 20px;
 }
 
+/* -- Lecture chapter map: lesson → homework → exam ------------------- */
+.lc-chapter-steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lc-chapter-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lc-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.lc-chapter-step + .lc-chapter-step::before {
+  content: "←";
+  margin-inline-end: 8px;
+  color: var(--lc-line-strong);
+  font-size: 10px;
+}
+
+.lc-chapter-step-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--lc-line-strong);
+  background: transparent;
+}
+
+.lc-chapter-step[data-filled] .lc-chapter-step-dot {
+  border-color: var(--lc-emerald-line);
+  background: var(--lc-emerald-soft);
+}
+
+.lc-chapter-step[data-open] {
+  color: var(--lc-emerald-deep);
+}
+
+.lc-chapter-step[data-open] .lc-chapter-step-dot {
+  border-color: var(--lc-emerald);
+}
+
+.lc-chapter-step[data-finished] {
+  color: var(--lc-ink-soft);
+}
+
+.lc-chapter-step[data-finished] .lc-chapter-step-dot {
+  border-color: var(--lc-emerald);
+  background: var(--lc-emerald);
+  box-shadow: 0 0 0 3px var(--lc-emerald-soft);
+}
+
+.lc-chapter-state {
+  padding: 4px 9px;
+  border: 1px solid var(--lc-line);
+  border-radius: 999px;
+  color: var(--lc-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.lc-chapter-state[data-state="active"] {
+  border-color: var(--lc-emerald-line);
+  color: var(--lc-emerald-deep);
+  background: var(--lc-emerald-soft);
+}
+
+.lc-chapter-state[data-state="done"] {
+  color: var(--lc-ink-soft);
+}
+
+.lc-chapter-count {
+  color: var(--lc-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* -- One clear next step -------------------------------------------- */
+.lc-next-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--lc-emerald-line);
+  border-radius: 14px;
+  background:
+    linear-gradient(135deg, var(--lc-emerald-soft), transparent 70%),
+    var(--lc-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.lc-next-step-kicker {
+  color: var(--lc-emerald);
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+
+.lc-next-step-title {
+  color: var(--lc-title);
+  font-size: 16.5px;
+  font-weight: 750;
+  line-height: 1.6;
+}
+
+.lc-next-step-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--lc-muted);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.lc-next-step-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  background: var(--lc-emerald);
+  color: #04130d;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.4;
+  text-decoration: none;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.lc-next-step-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px -20px var(--lc-glow);
+}
+
+.lc-next-step-btn:focus-visible {
+  outline: 2px solid var(--lc-emerald);
+  outline-offset: 3px;
+}
+
+.lc-next-step-empty {
+  margin: 16px 0 0;
+  color: var(--lc-muted);
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+@media (max-width: 720px) {
+  .lc-chapter-steps {
+    gap: 4px 10px;
+  }
+
+  .lc-chapter-step + .lc-chapter-step::before {
+    margin-inline-end: 4px;
+  }
+}
+
+.lc-unit[data-chapter-state="active"] {
+  border-color: var(--lc-emerald-line);
+  box-shadow:
+    0 24px 50px -40px var(--lc-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html[data-theme="light"] .lc-unit[data-chapter-state="active"] {
+  box-shadow:
+    0 20px 44px -38px rgba(47, 51, 47, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
 /* -- The living syllabus line + task capsule ------------------------- */
 .lc-task-row {
   position: relative;
@@ -15355,6 +15616,21 @@ html[data-theme="light"] .lc-page {
   line-height: 1.4;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
   overflow-wrap: anywhere;
+}
+
+.lc-player-resume-hint {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  border-radius: 999px;
+  background: rgba(6, 78, 59, 0.55);
+  color: #a7f3d0;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
 }
 
 .lc-player-poster-meta {

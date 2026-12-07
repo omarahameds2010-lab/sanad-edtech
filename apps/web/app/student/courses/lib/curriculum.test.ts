@@ -9,11 +9,15 @@ import type {
 import {
   flattenCurriculum,
   formatDuration,
+  lectureChapters,
   mapWithConcurrency,
+  nextOpenTask,
+  nextStep,
   nextTask,
   questionCountLabel,
   summarizeCurriculum,
   taskCountLabel,
+  taskFinished,
   taskHref,
   taskMeta,
   taskNote,
@@ -21,7 +25,9 @@ import {
   type CurriculumTask,
 } from "./curriculum";
 
-function lesson(over: Partial<StructureLesson> & { id: string }): StructureLesson {
+function lesson(
+  over: Partial<StructureLesson> & { id: string },
+): StructureLesson {
   return {
     title: over.id,
     type: "VIDEO",
@@ -85,9 +91,7 @@ function assignmentView(
   };
 }
 
-function studentLesson(
-  over: Partial<StudentLesson> = {},
-): StudentLesson {
+function studentLesson(over: Partial<StudentLesson> = {}): StudentLesson {
   return {
     lesson: {
       id: "l1",
@@ -180,7 +184,12 @@ describe("taskMeta", () => {
       { id: "video", type: "VIDEO", duration: 720 },
       {
         studentLesson: studentLesson({
-          exam: { id: "e1", title: "اختبار", timerMinutes: 70, status: "PUBLISHED" },
+          exam: {
+            id: "e1",
+            title: "اختبار",
+            timerMinutes: 70,
+            status: "PUBLISHED",
+          },
           videos: [
             {
               id: "v1",
@@ -223,6 +232,48 @@ describe("task status", () => {
     });
   });
 
+  it("marks a video the student already finished", () => {
+    expect(
+      taskStatus(
+        task(
+          { id: "video", type: "VIDEO" },
+          {
+            studentLesson: studentLesson({
+              progress: {
+                lessonId: "l1",
+                watchedSeconds: 720,
+                lastPosition: 719,
+                completed: true,
+                completedAt: "2026-12-06T00:00:00.000Z",
+              },
+            }),
+          },
+        ),
+      ),
+    ).toEqual({ label: "تمت المشاهدة", tone: "emerald", pulse: false });
+  });
+
+  it("offers to continue a video the student stopped midway", () => {
+    expect(
+      taskStatus(
+        task(
+          { id: "video", type: "VIDEO" },
+          {
+            studentLesson: studentLesson({
+              progress: {
+                lessonId: "l1",
+                watchedSeconds: 200,
+                lastPosition: 180,
+                completed: false,
+                completedAt: null,
+              },
+            }),
+          },
+        ),
+      ),
+    ).toEqual({ label: "متابعة المشاهدة", tone: "emerald", pulse: true });
+  });
+
   it("does not borrow a linked exam status for a video row", () => {
     expect(
       taskStatus(
@@ -250,9 +301,7 @@ describe("task status", () => {
 
   it("describes an untouched exam", () => {
     expect(
-      taskStatus(
-        task({ id: "exam", type: "EXAM" }, { examView: examView() }),
-      ),
+      taskStatus(task({ id: "exam", type: "EXAM" }, { examView: examView() })),
     ).toEqual({ label: "ابدأ الآن", tone: "emerald", pulse: true });
   });
 
@@ -455,7 +504,12 @@ describe("task links", () => {
       { id: "lesson-exam", type: "EXAM" },
       {
         studentLesson: studentLesson({
-          exam: { id: "e1", title: "اختبار", timerMinutes: 70, status: "PUBLISHED" },
+          exam: {
+            id: "e1",
+            title: "اختبار",
+            timerMinutes: 70,
+            status: "PUBLISHED",
+          },
         }),
       },
     );
@@ -485,7 +539,12 @@ describe("task links", () => {
       { id: "lesson-video", type: "VIDEO" },
       {
         studentLesson: studentLesson({
-          exam: { id: "e1", title: "اختبار", timerMinutes: 70, status: "PUBLISHED" },
+          exam: {
+            id: "e1",
+            title: "اختبار",
+            timerMinutes: 70,
+            status: "PUBLISHED",
+          },
         }),
       },
     );
@@ -601,6 +660,161 @@ describe("curriculum structure", () => {
     expect(nextTask(tasks, "l4")).toBeNull();
     expect(nextTask(tasks, "missing")).toBeNull();
   });
+
+  it("points the start shortcut at the first open task", () => {
+    const tasks = flattenCurriculum(structure);
+    expect(nextOpenTask(tasks)?.lesson.id).toBe("l1");
+    expect(
+      nextOpenTask([
+        task({ id: "locked-first", lockStatus: "LOCKED" }),
+        task({ id: "open-second" }),
+      ])?.lesson.id,
+    ).toBe("open-second");
+    expect(
+      nextOpenTask([task({ id: "only-locked", lockStatus: "LOCKED" })]),
+    ).toBeNull();
+  });
+});
+
+describe("lectureChapters", () => {
+  function sectionTask(
+    id: string,
+    sectionId: string,
+    sectionTitle: string,
+    sectionOrderIndex: number,
+    type: "VIDEO" | "ASSIGNMENT" | "EXAM",
+    lockStatus: "LOCKED" | "UNLOCKED" = "UNLOCKED",
+  ): CurriculumTask {
+    return {
+      lesson: lesson({ id, type, lockStatus, orderIndex: 0 }),
+      sectionId,
+      sectionTitle,
+      sectionOrderIndex,
+    };
+  }
+
+  it("groups each section into lesson / homework / exam slots", () => {
+    const chapters = lectureChapters([
+      sectionTask("v1", "s1", "المحاضرة الأولى", 0, "VIDEO"),
+      sectionTask("a1", "s1", "المحاضرة الأولى", 0, "ASSIGNMENT"),
+      sectionTask("e1", "s1", "المحاضرة الأولى", 0, "EXAM", "LOCKED"),
+    ]);
+
+    expect(chapters).toHaveLength(1);
+    const chapter = chapters[0];
+    expect(chapter.slots.map((slot) => slot.kind)).toEqual([
+      "lesson",
+      "homework",
+      "exam",
+    ]);
+    expect(chapter.slots[0].task?.lesson.id).toBe("v1");
+    expect(chapter.slots[2].task?.lesson.id).toBe("e1");
+    expect(chapter.openCount).toBe(2);
+    expect(chapter.totalCount).toBe(3);
+    expect(chapter.finishedCount).toBe(0);
+    expect(chapter.state).toBe("active");
+  });
+
+  it("marks empty slots as placeholders instead of dropping them", () => {
+    const [chapter] = lectureChapters([
+      sectionTask("v1", "s1", "محاضرة", 0, "VIDEO"),
+    ]);
+    expect(chapter.slots[1]).toEqual({ kind: "homework", task: null });
+    expect(chapter.slots[2]).toEqual({ kind: "exam", task: null });
+  });
+
+  it("marks a chapter done only when its tasks are actually finished", () => {
+    const finishedVideo = sectionTask("v1", "s1", "الأولى", 0, "VIDEO");
+    finishedVideo.details = {
+      studentLesson: studentLesson({
+        progress: {
+          lessonId: "v1",
+          watchedSeconds: 600,
+          lastPosition: 600,
+          completed: true,
+          completedAt: "2026-12-07T00:00:00.000Z",
+        },
+      }),
+    };
+
+    const chapters = lectureChapters([
+      finishedVideo,
+      sectionTask("v2", "s2", "الثانية", 1, "VIDEO"),
+      sectionTask("v3", "s3", "الثالثة", 2, "VIDEO"),
+    ]);
+
+    expect(chapters.map((c) => c.state)).toEqual([
+      "done",
+      "active",
+      "upcoming",
+    ]);
+    expect(chapters[0].finishedCount).toBe(1);
+    expect(chapters[1].finishedCount).toBe(0);
+  });
+
+  it("keeps a fully-open but unwatched chapter active", () => {
+    const chapters = lectureChapters([
+      sectionTask("v1", "s1", "الأولى", 0, "VIDEO"),
+      sectionTask("v2", "s2", "الثانية", 1, "VIDEO"),
+    ]);
+    expect(chapters.map((c) => c.state)).toEqual(["active", "upcoming"]);
+  });
+});
+
+describe("taskFinished and nextStep", () => {
+  it("counts a watched video, a closed exam and a handed-in assignment", () => {
+    const video = task(
+      { id: "v", type: "VIDEO" },
+      {
+        studentLesson: studentLesson({
+          progress: {
+            lessonId: "v",
+            watchedSeconds: 60,
+            lastPosition: 60,
+            completed: true,
+            completedAt: "2026-12-07T00:00:00.000Z",
+          },
+        }),
+      },
+    );
+    const runningExam = task(
+      { id: "e1", type: "EXAM" },
+      { examView: examView({ activeAttempt: { id: "at1" } as any }) },
+    );
+    const closedExam = task(
+      { id: "e2", type: "EXAM" },
+      { examView: examView({ studentAttemptCount: 1, activeAttempt: null }) },
+    );
+    const untouched = task({ id: "u", type: "ASSIGNMENT" });
+
+    expect(taskFinished(video)).toBe(true);
+    expect(taskFinished(runningExam)).toBe(false);
+    expect(taskFinished(closedExam)).toBe(true);
+    expect(taskFinished(untouched)).toBe(false);
+  });
+
+  it("points at the first open unfinished task and stops when none is open", () => {
+    const done = task(
+      { id: "done", type: "VIDEO" },
+      {
+        studentLesson: studentLesson({
+          progress: {
+            lessonId: "done",
+            watchedSeconds: 60,
+            lastPosition: 60,
+            completed: true,
+            completedAt: null,
+          },
+        }),
+      },
+    );
+    const next = task({ id: "next", type: "ASSIGNMENT" });
+    const locked = task({ id: "locked", type: "EXAM", lockStatus: "LOCKED" });
+
+    expect(nextStep([done, next, locked])?.lesson.id).toBe("next");
+    expect(nextStep([done, locked])).toBeNull();
+    expect(nextStep([])).toBeNull();
+  });
 });
 
 describe("mapWithConcurrency", () => {
@@ -608,21 +822,25 @@ describe("mapWithConcurrency", () => {
     let active = 0;
     let maxActive = 0;
 
-    const results = await mapWithConcurrency([1, 2, 3, 4, 5, 6], 2, async (n) => {
-      active += 1;
-      maxActive = Math.max(maxActive, active);
-      await new Promise((resolve) => setTimeout(resolve, 5));
-      active -= 1;
-      return n * 2;
-    });
+    const results = await mapWithConcurrency(
+      [1, 2, 3, 4, 5, 6],
+      2,
+      async (n) => {
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        active -= 1;
+        return n * 2;
+      },
+    );
 
     expect(results).toEqual([2, 4, 6, 8, 10, 12]);
     expect(maxActive).toBeLessThanOrEqual(2);
   });
 
   it("handles an empty list", async () => {
-    await expect(mapWithConcurrency([], 3, async (n: number) => n)).resolves.toEqual(
-      [],
-    );
+    await expect(
+      mapWithConcurrency([], 3, async (n: number) => n),
+    ).resolves.toEqual([]);
   });
 });

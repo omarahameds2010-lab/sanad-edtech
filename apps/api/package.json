@@ -19,6 +19,7 @@
     "seed:path2": "ts-node --transpile-only -r tsconfig-paths/register prisma/seed-path2.ts",
     "seed:ahmed": "ts-node --transpile-only -r tsconfig-paths/register prisma/seed-ahmed.ts",
     "seed:paid-demo": "ts-node --transpile-only -r tsconfig-paths/register prisma/seed-paid-demo.ts",
+    "seed:lectures": "ts-node --transpile-only -r tsconfig-paths/register prisma/seed-lectures.ts",
     "clean": "rm -rf dist",
     "export:openapi": "ts-node -r tsconfig-paths/register scripts/export-openapi.ts"
   },

@@ -641,7 +641,7 @@ export class ExamsService {
         studentId: userId,
         status: AttemptStatus.IN_PROGRESS,
       },
-      include: { exam: true },
+      include: { exam: { include: { questions: true } } },
     });
 
     if (!attempt) {
@@ -693,7 +693,7 @@ export class ExamsService {
       status = AttemptStatus.TIMED_OUT;
     }
 
-    const updated = await this.prisma.examAttempt.update({
+    let updated = await this.prisma.examAttempt.update({
       where: { id: attempt.id },
       data: {
         status,
@@ -702,20 +702,55 @@ export class ExamsService {
       },
     });
 
-    // SUBMITTED and TIMED_OUT both close the attempt — the client auto-submits
-    // at zero, so the student handed in whatever they had. COMPLETE_EXAM is
-    // therefore granted for both, and never while the attempt is still open.
-    const unlocked = await this.progressionService.handleCompleteExam(
-      tenantId,
-      userId,
-      examId,
-    );
+    // Fully-objective exams are graded on submit so a class of hundreds never
+    // waits in a manual queue for answers a machine can score exactly.
+    // Written questions (ESSAY / SHORT_ANSWER / MATCHING) keep the attempt
+    // SUBMITTED for the teacher.
+    const autoGrade = this.gradeObjectiveExam(exam, dto.answers);
+    let unlocked;
+    if (autoGrade) {
+      updated = await this.prisma.examAttempt.update({
+        where: { id: attempt.id },
+        data: {
+          status: AttemptStatus.GRADED,
+          score: autoGrade.score,
+          passed: autoGrade.passed,
+          gradedAt: new Date(),
+          gradingData: {
+            autoGraded: true,
+            correct: autoGrade.correct,
+            questions: autoGrade.questionCount,
+          } as any,
+        },
+      });
+      unlocked = await this.progressionService.handleCompleteExam(
+        tenantId,
+        userId,
+        examId,
+        autoGrade.score,
+        autoGrade.passed,
+      );
+    } else {
+      // SUBMITTED and TIMED_OUT both close the attempt — the client
+      // auto-submits at zero, so the student handed in whatever they had.
+      // COMPLETE_EXAM is therefore granted for both, and never while the
+      // attempt is still open.
+      unlocked = await this.progressionService.handleCompleteExam(
+        tenantId,
+        userId,
+        examId,
+      );
+    }
 
     const response = {
       attemptId: updated.id,
       status: updated.status,
       submittedAt: updated.submittedAt,
       isTimedOut: status === AttemptStatus.TIMED_OUT,
+      autoGraded: Boolean(autoGrade),
+      ...(autoGrade
+        ? { score: autoGrade.score, passed: autoGrade.passed }
+        : {}),
       message: isExpired
         ? "Exam submitted: timer expired"
         : "Exam submitted successfully",
@@ -728,6 +763,79 @@ export class ExamsService {
       response,
     );
     return response;
+  }
+
+  /**
+   * Scores an exam only when every question is machine-checkable
+   * (MCQ / TRUE_FALSE with a stored correctOptionId). A single written
+   * question returns null so the attempt stays in the teacher's queue.
+   */
+  private gradeObjectiveExam(
+    exam:
+      | {
+          passingScore?: number | null;
+          questions?: Array<{
+            id: string;
+            type: ExamQuestionType;
+            points?: number | null;
+            correctAnswer?: any;
+          }>;
+        }
+      | null
+      | undefined,
+    answers: any,
+  ): {
+    score: number;
+    passed: boolean;
+    correct: number;
+    questionCount: number;
+  } | null {
+    const questions = exam?.questions ?? [];
+    if (questions.length === 0) return null;
+
+    const objective = questions.every(
+      (question) =>
+        (question.type === ExamQuestionType.MCQ ||
+          question.type === ExamQuestionType.TRUE_FALSE) &&
+        question.correctAnswer &&
+        typeof question.correctAnswer === "object" &&
+        typeof question.correctAnswer.correctOptionId === "string",
+    );
+    if (!objective) return null;
+
+    const answerList = Array.isArray(answers) ? answers : [];
+    const byQuestion = new Map<string, any>(
+      answerList.map((entry: any) => [entry?.questionId, entry?.answer]),
+    );
+
+    let earned = 0;
+    let totalPoints = 0;
+    let correct = 0;
+    for (const question of questions) {
+      const points =
+        question.points && question.points > 0 ? question.points : 1;
+      totalPoints += points;
+      const raw = byQuestion.get(question.id);
+      const answer =
+        typeof raw === "string"
+          ? raw
+          : raw && typeof raw === "object"
+            ? (raw.optionId ?? raw.answer ?? raw.correctOptionId ?? null)
+            : null;
+      if (answer === question.correctAnswer.correctOptionId) {
+        earned += points;
+        correct += 1;
+      }
+    }
+    if (totalPoints === 0) return null;
+
+    const score = Math.round((earned / totalPoints) * 100);
+    return {
+      score,
+      passed: score >= (exam?.passingScore ?? 60),
+      correct,
+      questionCount: questions.length,
+    };
   }
 
   async getExamTimer(tenantId: string, userId: string, examId: string) {

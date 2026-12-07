@@ -13,14 +13,20 @@ import {
   formatMoneyMinor,
   groupRowsByDay,
   journeySegments,
+  MAX_SAVED_FINANCE_VIEWS,
   minorToDecimal,
+  normalizeDigits,
+  parseMoneyInput,
+  parseSavedViews,
   paymentStatusLabel,
   periodKeyAt,
   periodLabel,
   providerLabel,
+  serializeSavedViews,
   shiftPeriodKey,
   shortPeriodLabel,
   signedMoney,
+  toNumerals,
   transactionKindLabel,
 } from "./finance";
 
@@ -258,6 +264,93 @@ describe("finance helpers", () => {
       expect(parsed.searchParams.get("state")).toBe("refunded");
       expect(parsed.searchParams.get("course")).toBe("course-1");
       expect(parsed.searchParams.get("q")).toBe("أحمد جمال");
+    });
+  });
+
+  describe("numerals", () => {
+    it("maps ASCII digits to Arabic-Indic and back", () => {
+      expect(toNumerals("720.00 ج.م", "arab")).toBe("٧٢٠.٠٠ ج.م");
+      expect(toNumerals("720.00", "latn")).toBe("720.00");
+      expect(normalizeDigits("١٢٣")).toBe("123");
+    });
+
+    it("formats amounts in Arabic-Indic digits when asked", () => {
+      const text = formatMoneyMinor("80000", "EGP", "arab");
+      expect(text).toContain("٨٠٠.٠٠");
+      expect(text).not.toMatch(/[0-9]/);
+    });
+
+    it("formats counts in the requested numerals", () => {
+      expect(formatCount(1200, "arab")).toBe("١٬٢٠٠");
+      expect(formatCount(1200)).toBe("1,200");
+    });
+  });
+
+  describe("parseMoneyInput", () => {
+    it("converts EGP input to exact minor units", () => {
+      expect(parseMoneyInput("800")).toBe("80000");
+      expect(parseMoneyInput("1,250.5")).toBe("125050");
+      expect(parseMoneyInput("0.05")).toBe("5");
+      expect(parseMoneyInput("٨٠٠")).toBe("80000");
+      expect(parseMoneyInput(" 12.34 ")).toBe("1234");
+    });
+
+    it("returns null for empty or invalid input", () => {
+      expect(parseMoneyInput("")).toBeNull();
+      expect(parseMoneyInput("abc")).toBeNull();
+      expect(parseMoneyInput("1.234")).toBeNull();
+      expect(parseMoneyInput("-5")).toBeNull();
+    });
+  });
+
+  describe("saved views", () => {
+    const view = {
+      id: "v1",
+      name: "مرتجعات ديسمبر",
+      period: "2026-12",
+      state: "refunded" as const,
+      courseId: "course-1",
+      q: "",
+      minMinor: "",
+      maxMinor: "50000",
+    };
+
+    it("round-trips through storage", () => {
+      expect(parseSavedViews(serializeSavedViews([view]))).toEqual([view]);
+    });
+
+    it("drops corrupted entries but keeps the valid ones", () => {
+      const raw = JSON.stringify([
+        view,
+        { id: "", name: "بدون هوية" },
+        { id: "v2", name: "" },
+        { id: "v3", name: "حالة غلط", state: "nonsense", minMinor: "1.5" },
+        "not-an-object",
+      ]);
+      const parsed = parseSavedViews(raw);
+      expect(parsed.map((entry) => entry.id)).toEqual(["v1", "v3"]);
+      expect(parsed[1]).toMatchObject({
+        state: "all",
+        minMinor: "",
+        maxMinor: "",
+      });
+    });
+
+    it("returns nothing for bad or missing storage", () => {
+      expect(parseSavedViews(null)).toEqual([]);
+      expect(parseSavedViews("not json")).toEqual([]);
+      expect(parseSavedViews(JSON.stringify({ views: [] }))).toEqual([]);
+    });
+
+    it("caps the stored list", () => {
+      const many = Array.from({ length: 15 }, (_, index) => ({
+        ...view,
+        id: `v${index}`,
+        name: `عرض ${index}`,
+      }));
+      expect(parseSavedViews(serializeSavedViews(many))).toHaveLength(
+        MAX_SAVED_FINANCE_VIEWS,
+      );
     });
   });
 

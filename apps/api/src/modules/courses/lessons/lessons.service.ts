@@ -461,6 +461,13 @@ export class LessonsService {
     const effectiveLockStatus = grant ? "UNLOCKED" : lesson.lockStatus;
     const isLocked = effectiveLockStatus === "LOCKED";
 
+    // The student's own watch position, so the player can resume exactly
+    // where they stopped instead of making them hunt for the minute again.
+    const progress = await this.prisma.lessonProgress.findUnique({
+      where: { tenantId_userId_lessonId: { tenantId, userId, lessonId } },
+      select: { watchedSeconds: true, lastPosition: true, completedAt: true },
+    });
+
     // A locked lesson is metadata-only. Video provider ids and assessment
     // briefs are content, not navigation hints; returning them made the lock
     // advisory (audit 2026-10-16 §6.2). The title and description stay so the
@@ -474,6 +481,9 @@ export class LessonsService {
         };
 
     return {
+      // The course id lets a direct lesson link (e.g. shared on WhatsApp)
+      // rebuild the full curriculum without the ?course= query string.
+      courseId: lesson.section.courseId,
       lesson: {
         id: lesson.id,
         title: lesson.title,
@@ -488,6 +498,13 @@ export class LessonsService {
         unlockType: lesson.unlockType,
         lockStatus: effectiveLockStatus,
       },
+      progress: progress
+        ? {
+            watchedSeconds: progress.watchedSeconds,
+            lastPosition: progress.lastPosition,
+            completed: progress.completedAt !== null,
+          }
+        : null,
       ...content,
     };
   }

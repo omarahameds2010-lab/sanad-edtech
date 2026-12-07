@@ -22,6 +22,17 @@ export class AuthController {
   constructor(private authService: AuthService) {}
 
   /**
+   * Rate limits are per client IP. They stay strict by default; an operator
+   * can raise them for a launch day (e.g. many students behind one school
+   * network) without a code change: AUTH_LOGIN_LIMIT, AUTH_REGISTER_LIMIT,
+   * AUTH_REFRESH_LIMIT.
+   */
+  private static limit(name: string, fallback: number): number {
+    const value = Number(process.env[name]);
+    return Number.isInteger(value) && value > 0 ? value : fallback;
+  }
+
+  /**
    * Login.
    *
    * The refresh token NEVER appears in the response body — it is written
@@ -30,7 +41,12 @@ export class AuthController {
    * needs it to build an Authorization header; it lives in React memory only
    * and expires in 15 minutes.
    */
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({
+    default: {
+      limit: AuthController.limit("AUTH_LOGIN_LIMIT", 10),
+      ttl: 60_000,
+    },
+  })
   @Post("login")
   @UseGuards(LocalAuthGuard)
   @HttpCode(HttpStatus.OK)
@@ -47,7 +63,12 @@ export class AuthController {
     return { accessToken: tokens.accessToken, user };
   }
 
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({
+    default: {
+      limit: AuthController.limit("AUTH_REGISTER_LIMIT", 5),
+      ttl: 60_000,
+    },
+  })
   @Post("register")
   @HttpCode(HttpStatus.CREATED)
   async register(
@@ -70,7 +91,12 @@ export class AuthController {
    * Emits a fresh cookie pair in the same response, which is what makes the
    * rotation atomic from the client's point of view.
    */
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Throttle({
+    default: {
+      limit: AuthController.limit("AUTH_REFRESH_LIMIT", 30),
+      ttl: 60_000,
+    },
+  })
   @Post("refresh")
   @HttpCode(HttpStatus.OK)
   async refresh(@Request() req, @Response({ passthrough: true }) res) {

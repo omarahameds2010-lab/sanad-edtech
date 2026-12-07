@@ -1,13 +1,12 @@
 import { AUTHZ_OPTIONS_KEY } from "./authorization.decorators";
 import { ExamsController } from "../courses/exams/exams.controller";
 import { AssignmentsController } from "../courses/assignments/assignments.controller";
-import {
-  TeacherLessonsController,
-} from "../courses/courses.controller";
+import { TeacherLessonsController } from "../courses/courses.controller";
 import { LessonsController } from "../courses/lessons/lessons.controller";
+import { ProgressController } from "../courses/progress/progress.controller";
 import { OutboxAdminController } from "../outbox/outbox-admin.controller";
 
-function permission(handler: Function) {
+function permission(handler: (...args: never[]) => unknown) {
   return Reflect.getMetadata(AUTHZ_OPTIONS_KEY, handler);
 }
 
@@ -75,6 +74,19 @@ describe("authoring route permissions", () => {
       resourceType: "assignment",
     });
   });
+
+  it.each([
+    ["updateProgress", ProgressController.prototype.updateProgress],
+    ["completeLesson", ProgressController.prototype.completeLesson],
+  ])(
+    "lets a student %s with the watch action, not authoring update",
+    (_name, handler) => {
+      expect(permission(handler)).toMatchObject({
+        action: "watch",
+        resourceType: "lesson",
+      });
+    },
+  );
 
   it("keeps outbox dead-letter reads and retries behind the outbox resource", () => {
     expect(

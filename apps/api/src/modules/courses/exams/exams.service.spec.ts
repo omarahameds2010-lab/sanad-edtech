@@ -415,6 +415,114 @@ describe("ExamsService", () => {
         lessonIds: ["lessonAfterExam"],
       });
     });
+
+    it("auto-grades a fully objective exam on submit", async () => {
+      prisma.examAttempt.findFirst.mockResolvedValue({
+        id: "at1",
+        startedAt: new Date(),
+        exam: {
+          timerMinutes: 70,
+          passingScore: 60,
+          questions: [
+            {
+              id: "q1",
+              type: "MCQ",
+              points: 1,
+              correctAnswer: { correctOptionId: "b" },
+            },
+            {
+              id: "q2",
+              type: "TRUE_FALSE",
+              points: 1,
+              correctAnswer: { correctOptionId: "true" },
+            },
+          ],
+        },
+      });
+      prisma.examAttempt.update
+        .mockResolvedValueOnce({
+          id: "at1",
+          status: "SUBMITTED",
+          submittedAt: new Date(),
+        })
+        .mockResolvedValueOnce({
+          id: "at1",
+          status: "GRADED",
+          score: 100,
+          passed: true,
+          submittedAt: new Date(),
+        });
+
+      const result = await service.submitExamAttempt(tenantId, userId, "e1", {
+        answers: [
+          { questionId: "q1", answer: "b" },
+          { questionId: "q2", answer: "true" },
+        ],
+        idempotencyKey: "k1",
+      });
+
+      expect(prisma.examAttempt.update).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: "GRADED",
+            score: 100,
+            passed: true,
+          }),
+        }),
+      );
+      expect(progressionService.handleCompleteExam).toHaveBeenCalledWith(
+        tenantId,
+        userId,
+        "e1",
+        100,
+        true,
+      );
+      expect(result).toMatchObject({
+        autoGraded: true,
+        score: 100,
+        passed: true,
+        status: "GRADED",
+      });
+    });
+
+    it("keeps an exam with a written question for the teacher", async () => {
+      prisma.examAttempt.findFirst.mockResolvedValue({
+        id: "at1",
+        startedAt: new Date(),
+        exam: {
+          timerMinutes: 70,
+          passingScore: 60,
+          questions: [
+            {
+              id: "q1",
+              type: "MCQ",
+              points: 1,
+              correctAnswer: { correctOptionId: "a" },
+            },
+            { id: "q2", type: "ESSAY", points: 2 },
+          ],
+        },
+      });
+      prisma.examAttempt.update.mockResolvedValue({
+        id: "at1",
+        status: "SUBMITTED",
+        submittedAt: new Date(),
+      });
+
+      const result = await service.submitExamAttempt(tenantId, userId, "e1", {
+        answers: [{ questionId: "q1", answer: "a" }],
+        idempotencyKey: "k1",
+      });
+
+      expect(prisma.examAttempt.update).toHaveBeenCalledTimes(1);
+      expect(progressionService.handleCompleteExam).toHaveBeenCalledWith(
+        tenantId,
+        userId,
+        "e1",
+      );
+      expect(result.autoGraded).toBe(false);
+      expect(result.status).toBe("SUBMITTED");
+    });
   });
 
   describe("gradeExamAttempt", () => {
@@ -426,14 +534,23 @@ describe("ExamsService", () => {
         studentId: "student1",
         examId: "e1",
       });
-      prisma.examAttempt.update.mockResolvedValue({ id: "at1", status: "GRADED", score: 80 });
-      progressionService.handleCompleteExam.mockResolvedValue({ unlocked: 0, lessonIds: [] });
+      prisma.examAttempt.update.mockResolvedValue({
+        id: "at1",
+        status: "GRADED",
+        score: 80,
+      });
+      progressionService.handleCompleteExam.mockResolvedValue({
+        unlocked: 0,
+        lessonIds: [],
+      });
 
       await expect(
         service.gradeExamAttempt(tenantId, "at1", "t1", { score: 80 }),
       ).resolves.toMatchObject({ id: "at1", score: 80 });
       expect(prisma.examAttempt.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ score: 80, passed: true }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({ score: 80, passed: true }),
+        }),
       );
     });
 
@@ -651,9 +768,7 @@ describe("ExamsService", () => {
     it("returns the question paper only while an attempt is active", async () => {
       prisma.exam.findFirst.mockResolvedValue({
         ...examRow,
-        questions: [
-          { id: "q1", type: "MCQ", text: "Q?", correctAnswer: "A" },
-        ],
+        questions: [{ id: "q1", type: "MCQ", text: "Q?", correctAnswer: "A" }],
       });
       prisma.examAttempt.findMany.mockResolvedValue([
         { id: "at1", studentId: userId, status: "IN_PROGRESS" },

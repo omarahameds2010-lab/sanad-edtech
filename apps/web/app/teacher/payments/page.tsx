@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useAuth } from "@/app/lib/auth";
 import {
   api,
@@ -36,14 +43,20 @@ import {
   formatMoneyMinor,
   groupRowsByDay,
   journeySegments,
+  minorToDecimal,
+  parseMoneyInput,
+  parseSavedViews,
   paymentStatusLabel,
   periodLabel,
   providerLabel,
+  SAVED_FINANCE_VIEWS_KEY,
+  serializeSavedViews,
   shiftPeriodKey,
   shortPeriodLabel,
   signedMoney,
   toMinor,
   transactionKindLabel,
+  type Numerals,
 } from "./lib/finance";
 import s from "./finance.module.css";
 
@@ -63,6 +76,13 @@ const STATE_FILTERS: Array<{ value: StateFilter; label: string }> = [
 ];
 
 const TABLE_COLUMNS = 6;
+
+/** Western digits by default; the teacher can switch to Arabic-Indic. */
+const NumeralsContext = createContext<Numerals>("latn");
+
+function useNumerals(): Numerals {
+  return useContext(NumeralsContext);
+}
 
 function errorMessage(cause: unknown): string {
   if (cause instanceof ApiError) {

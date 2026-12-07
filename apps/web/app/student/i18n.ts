@@ -12,6 +12,7 @@ export interface StudentDict {
     courses: string;
     assignments: string;
     exams: string;
+    sanad: string;
     search: string;
     searchTitle: string;
     searchAria: string;
@@ -104,6 +105,7 @@ export const studentDict: Record<Lang, StudentDict> = {
       courses: "كورساتي",
       assignments: "واجباتي",
       exams: "اختباراتي",
+      sanad: "سند",
       search: "بحث سريع",
       searchTitle: "بحث سريع — Ctrl+K",
       searchAria: "بحث سريع (Ctrl+K)",
@@ -195,6 +197,7 @@ export const studentDict: Record<Lang, StudentDict> = {
       courses: "My courses",
       assignments: "My assignments",
       exams: "My exams",
+      sanad: "Sanad",
       search: "Quick search",
       searchTitle: "Quick search — Ctrl+K",
       searchAria: "Quick search (Ctrl+K)",
@@ -220,7 +223,8 @@ export const studentDict: Record<Lang, StudentDict> = {
       friend: "Sanad friend",
       eyebrow: "Your path, organized — every step counts",
       greeting: (name) => `Welcome, ${name}. Ready for your next step?`,
-      enrolled: (count) => `Enrolled in ${count} — continue where you left off.`,
+      enrolled: (count) =>
+        `Enrolled in ${count} — continue where you left off.`,
       noCourses: "Pick your first course and start the journey.",
       continueLearning: "Continue learning",
       browseCourses: "Browse courses",

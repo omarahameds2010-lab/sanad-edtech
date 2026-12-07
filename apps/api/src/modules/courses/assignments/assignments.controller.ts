@@ -87,8 +87,7 @@ export class AssignmentsController {
         // Both students and teachers need this index. Students get metadata
         // only; instructions/description stay behind `/view` and its lock
         // check. Parents read the same safe index shape.
-        studentSafe:
-          req.user.role === "STUDENT" || req.user.role === "PARENT",
+        studentSafe: req.user.role === "STUDENT" || req.user.role === "PARENT",
       },
     );
     return { data: result };
@@ -310,6 +309,7 @@ export class AssignmentsController {
       assignmentId,
       dto.question,
       dto.branch,
+      { userId: req.user.sub, role: req.user.role },
     );
     return { data: result };
   }

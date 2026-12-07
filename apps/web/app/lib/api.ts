@@ -451,6 +451,136 @@ export interface OrderListResult {
   totalPages: number;
 }
 
+/** Real totals derived from the tenant's clearing ledger entries. */
+export interface FinanceTotals {
+  collectedMinor: string;
+  refundedMinor: string;
+  netAfterRefundsMinor: string;
+  captureCount: number;
+  refundCount: number;
+}
+
+export interface FinanceOverview {
+  period: { key: string; start: string; end: string };
+  currency: string;
+  asOf: string;
+  totals: FinanceTotals;
+  /** Distinct students with at least one capture in the period. */
+  payingStudents: number;
+  /** Commission is a product decision but is not recorded in the ledger yet. */
+  commission: { recorded: false };
+  /** Pending / available / paid-out states need availability + payout records. */
+  balances: { tracked: false };
+  nextPayout: null;
+  pendingGatewayConfirmation: number;
+  availablePeriods: string[];
+  hasActivity: boolean;
+}
+
+export interface FinanceTransactionRow {
+  id: string;
+  occurredAt: string;
+  kind: "CAPTURE" | "REFUND";
+  direction: "IN" | "OUT";
+  amountMinor: string;
+  currency: string;
+  description: string;
+  courseNames: string[];
+  orderNumber: string | null;
+  paymentId: string | null;
+  provider: string | null;
+  providerTransactionId: string | null;
+  paymentStatus: string | null;
+  refundReason: string | null;
+}
+
+export interface FinanceTransactionsPage {
+  period: { key: string; start: string; end: string };
+  currency: string;
+  asOf: string;
+  rows: FinanceTransactionRow[];
+  nextCursor: string | null;
+  totals: FinanceTotals;
+}
+
+export interface FinanceTransactionsQuery {
+  period?: string;
+  state?: "all" | "received" | "refunded";
+  courseId?: string;
+  q?: string;
+  /** Amount range in minor units (piastres), inclusive. */
+  minMinor?: string;
+  maxMinor?: string;
+  cursor?: string;
+  limit?: number;
+}
+
+export interface FinanceTrendMonth {
+  key: string;
+  collectedMinor: string;
+  refundedMinor: string;
+  netMinor: string;
+}
+
+export interface FinanceTrend {
+  currency: string;
+  asOf: string;
+  months: FinanceTrendMonth[];
+}
+
+export interface FinanceCourseBreakdownRow {
+  courseId: string | null;
+  courseName: string;
+  collectedMinor: string;
+  refundedMinor: string;
+  netMinor: string;
+  movements: number;
+}
+
+export interface FinanceCourseBreakdown {
+  period: { key: string; start: string; end: string };
+  currency: string;
+  asOf: string;
+  rows: FinanceCourseBreakdownRow[];
+  /** Entries whose order has no course item to attribute them to. */
+  unattributed: { collectedMinor: string; refundedMinor: string };
+  /** Entries examined; `truncated` means the scan cap was hit. */
+  lineCount: number;
+  truncated: boolean;
+  method: "proportional-order-items";
+}
+
+export interface FinanceEntryLine {
+  id: string;
+  accountCode: string;
+  entryType: "DEBIT" | "CREDIT";
+  amountMinor: string;
+  currency: string;
+  reference: string | null;
+}
+
+export interface FinanceTransactionDetail {
+  row: FinanceTransactionRow;
+  /** Every ledger line in the same capture/refund group (the derivation). */
+  entries: FinanceEntryLine[];
+  order: {
+    number: string;
+    items: Array<{ name: string; totalMinor: string }>;
+  } | null;
+  payment: {
+    provider: string;
+    providerTransactionId: string | null;
+    status: string;
+    createdAt: string;
+  } | null;
+  refund: {
+    status: string;
+    reason: string | null;
+    createdAt: string;
+  } | null;
+  commission: { recorded: false };
+}
+
 export interface CreateOrderInput {
   items: Array<{
     resourceType: string;
@@ -1090,7 +1220,17 @@ export interface LessonVideo {
   duration: number | null;
 }
 
+export interface LessonProgress {
+  lessonId: string;
+  watchedSeconds: number;
+  lastPosition: number | null;
+  completed: boolean;
+  completedAt: string | null;
+}
+
 export interface StudentLesson {
+  courseId?: string;
+  progress?: LessonProgress | null;
   lesson: {
     id: string;
     title: string;
@@ -1199,6 +1339,63 @@ export interface AskSanadResult {
   branch: string;
 }
 
+/** Live health of the SANAD RAG microservice, probed by the LMS API. */
+export interface SanadServiceStatus {
+  service: "SANAD";
+  status: "ok" | "degraded" | "down";
+  qdrantOk: boolean;
+  dbOk: boolean;
+  latencyMs: number;
+  checkedAt: string;
+}
+
+/** Extractive evidence result from the shared SANAD console. */
+export interface SanadEvidenceResult {
+  passages: AskSanadPassage[];
+  citedChunkIds: string[];
+  retrievalMs: number;
+  branch: string;
+  engine?: {
+    chunkerType: string;
+    rerankerUsed: string;
+    queryExpansion: boolean;
+  };
+}
+
+/** Public description of the SANAD knowledge library. */
+export interface SanadLibrary {
+  branches: Array<{ id: string; label: string; sourceCount: number }>;
+  totalSources: number;
+  engine: { extractive: boolean; generation: boolean };
+}
+
+export type SanadMaterialKind =
+  "LESSON" | "ASSIGNMENT" | "EXAM" | "VIDEO" | "STUDENT_WORK";
+
+export type SanadMaterialStatus =
+  "PENDING" | "INGESTED" | "FAILED" | "ARCHIVED";
+
+/** One item of the LMS directory of content ingested into SANAD. */
+export interface SanadMaterial {
+  id: string;
+  sourceId: string;
+  kind: SanadMaterialKind;
+  status: SanadMaterialStatus;
+  title: string;
+  branch: string | null;
+  studentId: string | null;
+  submissionId: string | null;
+  chunks: number;
+  error: string | null;
+  createdAt: string;
+}
+
+export interface SanadMaterialsResult {
+  materials: SanadMaterial[];
+  total: number;
+  totalChunks: number;
+}
+
 // ---------------------------------------------------------------------------
 // Endpoint functions
 // ---------------------------------------------------------------------------
@@ -1288,6 +1485,28 @@ export const api = {
   getStudentLesson: (token: string, lessonId: string) =>
     apiFetch<StudentLesson>(`/api/v1/student/lessons/${lessonId}`, { token }),
 
+  /**
+   * Save where the student stopped watching. The server clamps the position
+   * to the lesson length and keeps watchedSeconds monotonic.
+   */
+  updateLessonProgress: (
+    token: string,
+    lessonId: string,
+    input: { positionSeconds: number; watchedSeconds?: number },
+  ) =>
+    apiFetch<LessonProgress>(`/api/v1/student/lessons/${lessonId}/progress`, {
+      token,
+      method: "PATCH",
+      body: input,
+    }),
+
+  completeLesson: (token: string, lessonId: string) =>
+    apiFetch<LessonProgress>(`/api/v1/student/lessons/${lessonId}/complete`, {
+      token,
+      method: "POST",
+      body: {},
+    }),
+
   getTeacherExam: (token: string, examId: string) =>
     apiFetch<TeacherExamDetail>(`/api/v1/exams/${examId}?questions=true`, {
       token,
@@ -1340,6 +1559,49 @@ export const api = {
 
   listOrders: (token: string) =>
     apiFetch<OrderListResult>("/api/payments/orders", { token }),
+
+  getFinanceOverview: (token: string, period?: string) =>
+    apiFetch<FinanceOverview>(
+      `/api/v1/teacher/finance/overview${period ? `?period=${encodeURIComponent(period)}` : ""}`,
+      { token },
+    ),
+
+  getFinanceTransactions: (
+    token: string,
+    query: FinanceTransactionsQuery = {},
+  ) => {
+    const params = new URLSearchParams();
+    if (query.period) params.set("period", query.period);
+    if (query.state && query.state !== "all") params.set("state", query.state);
+    if (query.courseId) params.set("courseId", query.courseId);
+    if (query.q) params.set("q", query.q);
+    if (query.minMinor) params.set("minMinor", query.minMinor);
+    if (query.maxMinor) params.set("maxMinor", query.maxMinor);
+    if (query.cursor) params.set("cursor", query.cursor);
+    if (query.limit) params.set("limit", String(query.limit));
+    const suffix = params.toString();
+    return apiFetch<FinanceTransactionsPage>(
+      `/api/v1/teacher/finance/transactions${suffix ? `?${suffix}` : ""}`,
+      { token },
+    );
+  },
+
+  getFinanceTransactionDetail: (token: string, entryId: string) =>
+    apiFetch<FinanceTransactionDetail>(
+      `/api/v1/teacher/finance/transactions/${encodeURIComponent(entryId)}`,
+      { token },
+    ),
+
+  getFinanceTrend: (token: string, months = 6) =>
+    apiFetch<FinanceTrend>(`/api/v1/teacher/finance/trend?months=${months}`, {
+      token,
+    }),
+
+  getFinanceBreakdown: (token: string, period?: string) =>
+    apiFetch<FinanceCourseBreakdown>(
+      `/api/v1/teacher/finance/breakdown${period ? `?period=${encodeURIComponent(period)}` : ""}`,
+      { token },
+    ),
 
   createOrder: (token: string, input: CreateOrderInput) =>
     apiFetch<CreateOrderResult>("/api/payments/orders", {
@@ -1655,6 +1917,48 @@ export const api = {
       `/api/v1/assignments/${assignmentId}/ask-sanad`,
       { token, method: "POST", body: input },
     ),
+
+  getSanadStatus: (token: string) =>
+    apiFetch<SanadServiceStatus>("/api/v1/sanad/status", { token }),
+
+  getSanadLibrary: (token: string) =>
+    apiFetch<SanadLibrary>("/api/v1/sanad/library", { token }),
+
+  ingestSanadMaterial: (
+    token: string,
+    input: {
+      kind: Exclude<SanadMaterialKind, "STUDENT_WORK">;
+      title: string;
+      text: string;
+      branch?: string;
+      courseId?: string;
+      lessonId?: string;
+    },
+  ) =>
+    apiFetch<SanadMaterial>("/api/v1/sanad/ingest", {
+      token,
+      method: "POST",
+      body: input,
+    }),
+
+  listSanadMaterials: (token: string) =>
+    apiFetch<SanadMaterialsResult>("/api/v1/sanad/materials", { token }),
+
+  archiveSanadMaterial: (token: string, id: string) =>
+    apiFetch<SanadMaterial>(`/api/v1/sanad/materials/${id}/archive`, {
+      token,
+      method: "POST",
+    }),
+
+  askSanadEvidence: (
+    token: string,
+    input: { question: string; branch?: string; topK?: number },
+  ) =>
+    apiFetch<SanadEvidenceResult>("/api/v1/sanad/ask", {
+      token,
+      method: "POST",
+      body: input,
+    }),
 
   getStudentFile: (token: string, studentId: string) =>
     apiFetch<StudentFile>(`/api/users/${studentId}`, { token }),

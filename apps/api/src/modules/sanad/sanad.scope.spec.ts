@@ -23,7 +23,9 @@ describe("SANAD Arabic scope", () => {
   });
 
   it("has the eight user-facing branches, all non-empty and labelled", () => {
-    expect(Object.keys(ARABIC_BRANCH_SOURCES).sort()).toEqual(EXPECTED_BRANCHES);
+    expect(Object.keys(ARABIC_BRANCH_SOURCES).sort()).toEqual(
+      EXPECTED_BRANCHES,
+    );
     expect(Object.keys(ARABIC_BRANCH_LABELS).sort()).toEqual(EXPECTED_BRANCHES);
     for (const branch of EXPECTED_BRANCHES) {
       expect(ARABIC_BRANCH_SOURCES[branch].length).toBeGreaterThan(0);

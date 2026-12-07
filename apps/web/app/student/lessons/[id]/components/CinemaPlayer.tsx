@@ -2,6 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LessonVideo } from "@/app/lib/api";
+import {
+  accumulateWatched,
+  resumeClock,
+  resumePosition,
+} from "../../lib/resume";
 
 interface YouTubePlayer {
   playVideo(): void;
@@ -78,7 +83,8 @@ function loadYouTubeApi(): Promise<YouTubeNamespace> {
 }
 
 function clock(seconds: number): string {
-  const safe = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+  const safe =
+    Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
   const hours = Math.floor(safe / 3600);
   const minutes = Math.floor((safe % 3600) / 60);
   const rest = safe % 60;
@@ -107,6 +113,12 @@ function NativeEmbed({ videoId, title }: { videoId: string; title: string }) {
 interface CinemaPlayerProps {
   video: LessonVideo;
   title: string;
+  /** Saved watch position (seconds) from the server, for resume. */
+  initialPosition?: number | null;
+  /** Called every ~10s of playback and on pause with the real position. */
+  onProgress?: (position: number, watchedSeconds: number) => void;
+  /** Called once when the video reaches its end. */
+  onEnded?: () => void;
 }
 
 /**
@@ -117,7 +129,13 @@ interface CinemaPlayerProps {
  * YouTube's native player chrome is never imitated—when the API cannot load,
  * the component falls back to the official embed with native controls.
  */
-export function CinemaPlayer({ video, title }: CinemaPlayerProps) {
+export function CinemaPlayer({
+  video,
+  title,
+  initialPosition = null,
+  onProgress,
+  onEnded,
+}: CinemaPlayerProps) {
   const videoId =
     video.provider === "youtube" && video.providerVideoId
       ? video.providerVideoId
@@ -128,6 +146,16 @@ export function CinemaPlayer({ video, title }: CinemaPlayerProps) {
   const playerRef = useRef<YouTubePlayer | null>(null);
   const pendingPlayRef = useRef(false);
   const hideTimerRef = useRef<number | null>(null);
+  const initialPositionRef = useRef(initialPosition);
+  const onProgressRef = useRef(onProgress);
+  const onEndedRef = useRef(onEnded);
+  const watchedRef = useRef(0);
+  const lastTickRef = useRef(0);
+  const lastReportRef = useRef(0);
+
+  initialPositionRef.current = initialPosition;
+  onProgressRef.current = onProgress;
+  onEndedRef.current = onEnded;
 
   const [started, setStarted] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -141,6 +169,7 @@ export function CinemaPlayer({ video, title }: CinemaPlayerProps) {
   const [fatal, setFatal] = useState(false);
   const [thumbFailed, setThumbFailed] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [resumedFrom, setResumedFrom] = useState<number | null>(null);
 
   const revealControls = useCallback(() => {
     setControlsVisible(true);
@@ -213,6 +242,19 @@ export function CinemaPlayer({ video, title }: CinemaPlayerProps) {
               if (Number.isFinite(realDuration) && realDuration > 0) {
                 setDuration(realDuration);
               }
+              // Resume exactly where the student stopped, clamped to the
+              // real length so a stale position never seeks past the end.
+              const resume = resumePosition(
+                initialPositionRef.current,
+                realDuration,
+              );
+              if (resume !== null) {
+                player.seekTo(resume, true);
+                lastTickRef.current = resume;
+                lastReportRef.current = resume;
+                setCurrentTime(resume);
+                setResumedFrom(resume);
+              }
               setMuted(player.isMuted());
               if (pendingPlayRef.current) {
                 pendingPlayRef.current = false;
@@ -245,6 +287,13 @@ export function CinemaPlayer({ video, title }: CinemaPlayerProps) {
                     ? realDuration
                     : 0,
                 );
+                onProgressRef.current?.(
+                  Number.isFinite(realDuration) && realDuration > 0
+                    ? realDuration
+                    : lastTickRef.current,
+                  watchedRef.current,
+                );
+                onEndedRef.current?.();
               } else {
                 setBuffering(false);
               }
@@ -292,7 +341,20 @@ export function CinemaPlayer({ video, title }: CinemaPlayerProps) {
       const player = playerRef.current;
       if (!player) return;
       const time = player.getCurrentTime();
-      if (Number.isFinite(time)) setCurrentTime(time);
+      if (Number.isFinite(time)) {
+        setCurrentTime(time);
+        watchedRef.current = accumulateWatched(
+          watchedRef.current,
+          time - lastTickRef.current,
+        );
+        lastTickRef.current = time;
+        // Checkpoint every ~10s of playback so a refresh costs at most a
+        // few seconds, never the whole video.
+        if (time - lastReportRef.current >= 10) {
+          lastReportRef.current = time;
+          onProgressRef.current?.(time, watchedRef.current);
+        }
+      }
       const realDuration = player.getDuration();
       if (Number.isFinite(realDuration) && realDuration > 0) {
         setDuration(realDuration);
@@ -332,6 +394,11 @@ export function CinemaPlayer({ video, title }: CinemaPlayerProps) {
       player.pauseVideo();
       setPlaying(false);
       setControlsVisible(true);
+      const time = player.getCurrentTime();
+      if (Number.isFinite(time)) {
+        lastTickRef.current = time;
+        onProgressRef.current?.(time, watchedRef.current);
+      }
     } else {
       player.playVideo();
       setStarted(true);
@@ -345,6 +412,8 @@ export function CinemaPlayer({ video, title }: CinemaPlayerProps) {
     if (!player) return;
     player.seekTo(value, true);
     setCurrentTime(value);
+    // A seek is not watch time: restart the delta from the new position.
+    lastTickRef.current = value;
   }, []);
 
   const toggleMute = useCallback(() => {
@@ -468,6 +537,11 @@ export function CinemaPlayer({ video, title }: CinemaPlayerProps) {
             <span className="lc-player-poster-copy">
               <span className="lc-player-poster-kicker">درس مرئي</span>
               <span className="lc-player-poster-title">{title}</span>
+              {resumedFrom !== null && !started && (
+                <span className="lc-player-resume-hint">
+                  هنكمل من حيث وقفت · {resumeClock(resumedFrom)}
+                </span>
+              )}
             </span>
             <span className="lc-player-poster-play" aria-hidden="true">
               {posterLoading ? (
@@ -559,7 +633,13 @@ export function CinemaPlayer({ video, title }: CinemaPlayerProps) {
 
 function PlayIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
       <path d="M8.5 5.8v12.4L19 12z" fill="currentColor" />
     </svg>
   );
@@ -567,9 +647,22 @@ function PlayIcon() {
 
 function PauseIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
       <rect x="7" y="5.5" width="3.5" height="13" rx="1" fill="currentColor" />
-      <rect x="13.5" y="5.5" width="3.5" height="13" rx="1" fill="currentColor" />
+      <rect
+        x="13.5"
+        y="5.5"
+        width="3.5"
+        height="13"
+        rx="1"
+        fill="currentColor"
+      />
     </svg>
   );
 }

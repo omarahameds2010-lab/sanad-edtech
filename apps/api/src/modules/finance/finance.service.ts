@@ -94,6 +94,9 @@ export interface FinanceTransactionsQuery {
   state?: string;
   courseId?: string;
   q?: string;
+  /** Amount range in minor units (piastres), inclusive. */
+  minMinor?: string;
+  maxMinor?: string;
   cursor?: string;
   limit?: string | number;
 }
@@ -289,6 +292,18 @@ export class FinanceService {
     else if (state === "refunded") filterWhere.entryType = "DEBIT";
     else if (state && state !== "all") {
       throw new BadRequestException("state غير مدعوم");
+    }
+
+    const minMinor = this.parseMinorQuery(query.minMinor, "minMinor");
+    const maxMinor = this.parseMinorQuery(query.maxMinor, "maxMinor");
+    if (minMinor !== null && maxMinor !== null && minMinor > maxMinor) {
+      throw new BadRequestException("minMinor أكبر من maxMinor");
+    }
+    if (minMinor !== null || maxMinor !== null) {
+      filterWhere.amountMinor = {
+        ...(minMinor !== null ? { gte: minMinor } : {}),
+        ...(maxMinor !== null ? { lte: maxMinor } : {}),
+      };
     }
 
     const orderFilters: Prisma.OrderWhereInput[] = [];
@@ -773,6 +788,19 @@ export class FinanceService {
     const parsed = Number(value);
     if (!Number.isFinite(parsed) || parsed <= 0) return DEFAULT_PAGE_SIZE;
     return Math.min(Math.floor(parsed), MAX_PAGE_SIZE);
+  }
+
+  /** Optional non-negative minor-unit query value. */
+  private parseMinorQuery(
+    value: string | undefined,
+    name: string,
+  ): bigint | null {
+    const trimmed = value?.trim();
+    if (!trimmed) return null;
+    if (!/^\d+$/.test(trimmed)) {
+      throw new BadRequestException(`${name} لازم يكون رقم صحيح بالقرش`);
+    }
+    return BigInt(trimmed);
   }
 
   private periodPayload(period: FinancePeriod) {

@@ -15,6 +15,7 @@ import {
   PlusIcon,
   PublishIcon,
   SettingsIcon,
+  SparkIcon,
   StudentsIcon,
 } from "./TeacherIcons";
 
@@ -48,6 +49,7 @@ export const teacherNavItems: NavItem[] = [
     mobile: true,
   },
   { href: "/teacher/analytics", label: "التحليلات", Icon: AnalyticsIcon },
+  { href: "/teacher/sanad", label: "سند", Icon: SparkIcon },
   { href: "/teacher/assignments", label: "الواجبات", Icon: AssignmentsIcon },
   {
     href: "/teacher/exams",

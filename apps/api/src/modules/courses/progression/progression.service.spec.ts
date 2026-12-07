@@ -21,6 +21,7 @@ describe("ProgressionService", () => {
       assignment: { findFirst: jest.fn() },
       exam: { findFirst: jest.fn() },
       enrollment: { findFirst: jest.fn() },
+      section: { findFirst: jest.fn() },
       studentLessonUnlock: {
         createMany: jest.fn(),
         findMany: jest.fn(),
@@ -335,6 +336,38 @@ describe("ProgressionService", () => {
         orderBy: { orderIndex: "asc" },
       });
       expect(result.id).toBe("l3");
+    });
+
+    it("continues into the next section when the lecture is finished", async () => {
+      prisma.lesson.findFirst
+        .mockResolvedValueOnce({
+          id: "l9",
+          sectionId: "sec1",
+          orderIndex: 5,
+          section: { courseId: "c1", orderIndex: 0 },
+        })
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: "l10", orderIndex: 0 });
+      prisma.section.findFirst.mockResolvedValue({
+        id: "sec2",
+        orderIndex: 1,
+      });
+
+      const result = await service.getNextLesson(tenantId, "l9");
+
+      expect(prisma.section.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenantId,
+          courseId: "c1",
+          orderIndex: { gt: 0 },
+        },
+        orderBy: { orderIndex: "asc" },
+      });
+      expect(prisma.lesson.findFirst).toHaveBeenNthCalledWith(3, {
+        where: { tenantId, sectionId: "sec2" },
+        orderBy: { orderIndex: "asc" },
+      });
+      expect(result.id).toBe("l10");
     });
   });
 

@@ -17,6 +17,7 @@
     "export:openapi": "ts-node -r tsconfig-paths/register apps/api/scripts/export-openapi.ts",
     "demo:reset": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo/reset.ps1",
     "demo:seed": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo/seed.ps1",
+    "demo:seed:lectures": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo/seed-lectures.ps1",
     "demo:paid": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo/seed-paid.ps1",
     "demo:start": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo/start.ps1",
     "demo:start:watch": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo/start.ps1 -Watch",

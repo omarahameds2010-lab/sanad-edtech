@@ -17,12 +17,7 @@ import type {
  */
 
 export type TaskIconKind =
-  | "play"
-  | "exam"
-  | "assignment"
-  | "file"
-  | "live"
-  | "book";
+  "play" | "exam" | "assignment" | "file" | "live" | "book";
 
 export type TaskTone = "emerald" | "amber" | "muted" | "locked";
 
@@ -102,7 +97,9 @@ function minutesLabel(minutes: number): string {
 }
 
 /** Formats a server duration in seconds as a natural Arabic reading. */
-export function formatDuration(seconds: number | null | undefined): string | null {
+export function formatDuration(
+  seconds: number | null | undefined,
+): string | null {
   if (seconds === null || seconds === undefined) return null;
   if (!Number.isFinite(seconds) || seconds <= 0) return null;
 
@@ -150,15 +147,16 @@ const UNLOCK_COPY: Record<string, string> = {
 };
 
 /** Arabic copy for the server's own unlock rule. Never guesses a target. */
-export function unlockReason(unlockType: string | null | undefined): string | null {
+export function unlockReason(
+  unlockType: string | null | undefined,
+): string | null {
   if (!unlockType || unlockType === "NONE") return null;
   return UNLOCK_COPY[unlockType] ?? "يُفتح بعد إكمال الخطوة السابقة";
 }
 
 export function taskMeta(task: CurriculumTask): string {
   const parts: string[] = [typeLabel(task.lesson.type)];
-  const isExamTask =
-    task.lesson.type === "EXAM" || task.lesson.type === "QUIZ";
+  const isExamTask = task.lesson.type === "EXAM" || task.lesson.type === "QUIZ";
   const isAssignmentTask = task.lesson.type === "ASSIGNMENT";
   const exam = isExamTask ? task.details?.examView : undefined;
   const assignment = isAssignmentTask
@@ -174,10 +172,10 @@ export function taskMeta(task: CurriculumTask): string {
 
   const timerSeconds = assessmentMinutes
     ? assessmentMinutes * 60
-    : videoSeconds ??
+    : (videoSeconds ??
       task.lesson.duration ??
       task.details?.studentLesson?.lesson.duration ??
-      null;
+      null);
 
   const duration = formatDuration(timerSeconds);
   if (duration) parts.push(duration);
@@ -289,8 +287,7 @@ export function taskStatus(task: CurriculumTask): TaskStatus {
     return { label: "منتهي", tone: "muted", pulse: false };
   }
 
-  const isExamTask =
-    task.lesson.type === "EXAM" || task.lesson.type === "QUIZ";
+  const isExamTask = task.lesson.type === "EXAM" || task.lesson.type === "QUIZ";
   const isAssignmentTask = task.lesson.type === "ASSIGNMENT";
   const exam = isExamTask ? task.details?.examView : undefined;
   if (exam) return examStatus(exam);
@@ -303,8 +300,20 @@ export function taskStatus(task: CurriculumTask): TaskStatus {
   // The structure says this task is open; the enrichment view may still be
   // in flight. Give the student the correct verb without inventing progress.
   switch (task.lesson.type) {
-    case "VIDEO":
+    case "VIDEO": {
+      const progress = task.details?.studentLesson?.progress;
+      if (progress?.completed) {
+        return { label: "تمت المشاهدة", tone: "emerald", pulse: false };
+      }
+      if (
+        progress &&
+        progress.lastPosition !== null &&
+        progress.lastPosition > 0
+      ) {
+        return { label: "متابعة المشاهدة", tone: "emerald", pulse: true };
+      }
       return { label: "شاهد الآن", tone: "emerald", pulse: true };
+    }
     case "PDF":
     case "RESOURCE":
       return { label: "افتح الملف", tone: "emerald", pulse: true };
@@ -334,8 +343,7 @@ export function taskHref(
     return null;
   }
 
-  const isExamTask =
-    task.lesson.type === "EXAM" || task.lesson.type === "QUIZ";
+  const isExamTask = task.lesson.type === "EXAM" || task.lesson.type === "QUIZ";
   const isAssignmentTask = task.lesson.type === "ASSIGNMENT";
 
   if (isExamTask) {
@@ -351,7 +359,9 @@ export function taskHref(
   return `/student/lessons/${task.lesson.id}?course=${encodeURIComponent(courseId)}`;
 }
 
-export function flattenCurriculum(structure: CourseStructure): CurriculumTask[] {
+export function flattenCurriculum(
+  structure: CourseStructure,
+): CurriculumTask[] {
   return structure.sections.flatMap((section) =>
     section.lessons.map((lesson) => ({
       lesson,
@@ -369,8 +379,7 @@ export function summarizeCurriculum(
   const locked = tasks.filter((t) => t.lesson.lockStatus === "LOCKED").length;
   const blocked = tasks.filter(
     (t) =>
-      t.lesson.lockStatus === "LOCKED" ||
-      t.lesson.lockStatus === "EXPIRED",
+      t.lesson.lockStatus === "LOCKED" || t.lesson.lockStatus === "EXPIRED",
   ).length;
   const open = total - blocked;
   return {
@@ -389,6 +398,148 @@ export function nextTask(
   const index = tasks.findIndex((t) => t.lesson.id === currentLessonId);
   if (index === -1) return null;
   return tasks[index + 1] ?? null;
+}
+
+/**
+ * The first task the student can actually open, in server order.
+ * Used for the "ابدأ من هنا" shortcut so the journey never starts with a
+ * guess. A locked/expired node is skipped; nothing is invented when all are
+ * locked (the caller simply renders no shortcut).
+ */
+export function nextOpenTask(tasks: CurriculumTask[]): CurriculumTask | null {
+  return (
+    tasks.find(
+      (task) =>
+        task.lesson.lockStatus !== "LOCKED" &&
+        task.lesson.lockStatus !== "EXPIRED",
+    ) ?? null
+  );
+}
+
+function isOpen(task: CurriculumTask): boolean {
+  return (
+    task.lesson.lockStatus !== "LOCKED" && task.lesson.lockStatus !== "EXPIRED"
+  );
+}
+
+/**
+ * Whether the student has finished their part of a task, from server state
+ * only: a watched video, an exam attempt that is no longer running, an
+ * assignment attempt that was handed in. Missing enrichment counts as not
+ * finished (the honest default).
+ */
+export function taskFinished(task: CurriculumTask): boolean {
+  const studentLesson = task.details?.studentLesson;
+  if (task.lesson.type === "VIDEO") {
+    return Boolean(studentLesson?.progress?.completed);
+  }
+  if (task.lesson.type === "EXAM" || task.lesson.type === "QUIZ") {
+    const view = task.details?.examView;
+    if (!view) return false;
+    return view.studentAttemptCount > 0 && !view.activeAttempt;
+  }
+  if (task.lesson.type === "ASSIGNMENT") {
+    const view = task.details?.assignmentView;
+    if (!view) return false;
+    return view.studentAttemptCount > 0 && !view.activeSubmission;
+  }
+  return false;
+}
+
+/**
+ * The single next action of the journey: the first open task the student has
+ * not finished yet, or null when there is nothing actionable. This is what
+ * keeps "ابدأ من هنا" from pointing back at a video already watched.
+ */
+export function nextStep(tasks: CurriculumTask[]): CurriculumTask | null {
+  return tasks.find((task) => isOpen(task) && !taskFinished(task)) ?? null;
+}
+
+/**
+ * Lecture-level map for the curriculum board: each section becomes one
+ * chapter with its lesson / homework / exam slots and a progress verdict
+ * derived only from server states. Slots are placeholders when the teacher
+ * has not published that piece yet, so the student sees the planned shape
+ * of the lecture instead of a silently missing task.
+ */
+export interface LectureSlot {
+  kind: "lesson" | "homework" | "exam";
+  task: CurriculumTask | null;
+}
+
+export interface LectureChapter {
+  sectionId: string;
+  sectionTitle: string;
+  orderIndex: number;
+  slots: LectureSlot[];
+  openCount: number;
+  totalCount: number;
+  /** Tasks the student has actually finished (server state). */
+  finishedCount: number;
+  state: "done" | "active" | "upcoming";
+}
+
+function slotKind(type: string): LectureSlot["kind"] {
+  if (type === "ASSIGNMENT") return "homework";
+  if (type === "EXAM" || type === "QUIZ") return "exam";
+  return "lesson";
+}
+
+export function lectureChapters(tasks: CurriculumTask[]): LectureChapter[] {
+  const bySection = new Map<string, CurriculumTask[]>();
+  for (const task of tasks) {
+    const list = bySection.get(task.sectionId) ?? [];
+    list.push(task);
+    bySection.set(task.sectionId, list);
+  }
+
+  const chapters = [...bySection.entries()].map(([sectionId, sectionTasks]) => {
+    const first = sectionTasks[0];
+    const lesson =
+      sectionTasks.find((t) => slotKind(t.lesson.type) === "lesson") ?? null;
+    const homework =
+      sectionTasks.find((t) => slotKind(t.lesson.type) === "homework") ?? null;
+    const exam =
+      sectionTasks.find((t) => slotKind(t.lesson.type) === "exam") ?? null;
+    return {
+      sectionId,
+      sectionTitle: first.sectionTitle,
+      orderIndex: first.sectionOrderIndex,
+      slots: [
+        { kind: "lesson", task: lesson },
+        { kind: "homework", task: homework },
+        { kind: "exam", task: exam },
+      ] as LectureSlot[],
+      openCount: sectionTasks.filter(isOpen).length,
+      totalCount: sectionTasks.length,
+      finishedCount: sectionTasks.filter(taskFinished).length,
+      state: "upcoming" as LectureChapter["state"],
+    };
+  });
+
+  chapters.sort((a, b) => a.orderIndex - b.orderIndex);
+
+  // Completion, not mere availability, decides the state: a chapter whose
+  // tasks are all open but unwatched is still the one being worked on.
+  const allFinished =
+    chapters.length > 0 &&
+    chapters.every((chapter) => chapter.finishedCount >= chapter.totalCount);
+  if (allFinished) {
+    chapters.forEach((chapter) => {
+      chapter.state = "done";
+    });
+    return chapters;
+  }
+
+  let activeIndex = chapters.findIndex((c) => c.finishedCount < c.totalCount);
+  if (activeIndex === -1) activeIndex = chapters.length - 1;
+  chapters.forEach((chapter, index) => {
+    if (index === activeIndex) chapter.state = "active";
+    else if (index < activeIndex) chapter.state = "done";
+    else chapter.state = "upcoming";
+  });
+
+  return chapters;
 }
 
 /**

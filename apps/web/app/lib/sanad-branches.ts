@@ -22,4 +22,5 @@ export const SANAD_BRANCHES: SanadBranch[] = [
   { id: "lugha", label: "اللغة والمفردات", color: "#6366f1" },
   { id: "quran", label: "القرآن وعلومه", color: "#14b8a6" },
   { id: "sira", label: "السيرة والتاريخ", color: "#f97316" },
+  { id: "lms", label: "مواد مساحتي", color: "#94a3b8" },
 ];

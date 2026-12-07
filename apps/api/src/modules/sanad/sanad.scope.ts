@@ -26,11 +26,7 @@ export const ARABIC_BRANCH_SOURCES: Record<string, string[]> = {
     "nahw_thanaweya_v1",
     "opensource_nazm_ajurrumiyya_v1",
   ],
-  sarf: [
-    "gen_sarf_tables_p1_v1",
-    "gen_sarf_tables_p2_v1",
-    "sarf_emlaa_v1",
-  ],
+  sarf: ["gen_sarf_tables_p1_v1", "gen_sarf_tables_p2_v1", "sarf_emlaa_v1"],
   balagha: [
     "balagha_deep_v1",
     "balagha_v1",

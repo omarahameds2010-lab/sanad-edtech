@@ -1,29 +1,35 @@
 /**
  * Best-effort client identity for rate limiting.
  *
- * Railway and Vercel terminate TLS in front of this API, so the socket address
- * is a proxy, not the caller. Prefer the first address in `X-Forwarded-For`,
- * then `X-Real-IP`, and fall back to the socket address for local development.
+ * Behind a proxy the socket address is the proxy, not the caller, so the
+ * forwarded headers are the only source. The right-most address is the one the
+ * nearest trusted proxy appended; the left-most value is whatever the caller
+ * sent and can be spoofed, which would hand an attacker a fresh rate-limit
+ * bucket per request. Prefer `X-Real-IP` (written by the proxy itself), then
+ * the last `X-Forwarded-For` entry, and fall back to the socket address.
  *
- * This is a rate-limit key, not an authorization boundary: a caller that
- * reaches the API directly can spoof `X-Forwarded-For`. JWT checks, tenant
+ * This is a rate-limit key, not an authorization boundary: JWT checks, tenant
  * resolution, HMAC verification, and RLS remain the authoritative controls.
  */
 export function clientIp(request: {
   ip?: string;
   headers?: Record<string, string | string[] | undefined>;
 }): string {
-  const forwarded = request.headers?.["x-forwarded-for"];
-  const forwardedValue = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-  const firstForwarded =
-    typeof forwardedValue === "string"
-      ? forwardedValue.split(",")[0]?.trim()
-      : undefined;
-
-  if (firstForwarded) return firstForwarded;
-
   const realIp = request.headers?.["x-real-ip"];
   if (typeof realIp === "string" && realIp.trim()) return realIp.trim();
+
+  const forwarded = request.headers?.["x-forwarded-for"];
+  const forwardedValue = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+  if (typeof forwardedValue === "string") {
+    const parts = forwardedValue
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    // Right-most: appended by the closest trusted proxy. A client-supplied
+    // prefix cannot move it.
+    const nearest = parts[parts.length - 1];
+    if (nearest) return nearest;
+  }
 
   return request.ip || "unknown";
 }

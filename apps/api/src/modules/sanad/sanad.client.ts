@@ -111,12 +111,17 @@ export class SanadClient {
 
   // ---------------------------------------------------------------- health
 
-  async health(): Promise<{
+  async health(timeoutMs = 3000): Promise<{
     status: string;
     qdrant_ok: boolean;
     db_ok: boolean;
   }> {
-    return this.request("GET", "/health");
+    // A status probe is a UI concern: fail fast instead of waiting through
+    // the full evaluation timeout and retry budget.
+    return this.request("GET", "/health", undefined, {
+      retries: 1,
+      timeoutMs,
+    });
   }
 
   // ---------------------------------------------------------------- ingest
@@ -149,11 +154,16 @@ export class SanadClient {
     passages: SanadExtractPassage[];
     cited_chunk_ids: string[];
     retrieval_ms: number;
+    reranker_used?: string;
+    chunker_type?: string;
+    query_expansion_enabled?: boolean;
   }> {
     return this.request("POST", "/query/extractive", {
       question,
       top_k: opts.topK ?? 5,
-      chunker_type: opts.chunkerType ?? "arabic",
+      // The audited corpus is indexed in the hierarchical collection; the
+      // `arabic` collection only holds dev fixtures. Callers may override.
+      chunker_type: opts.chunkerType ?? "hierarchical",
       ...(opts.branch ? { branch: opts.branch } : {}),
       ...(opts.sourceIds ? { source_ids: opts.sourceIds } : {}),
     });
@@ -223,12 +233,15 @@ export class SanadClient {
     method: "GET" | "POST",
     path: string,
     json?: unknown,
+    opts?: { retries?: number; timeoutMs?: number },
   ): Promise<any> {
     const url = `${this.baseUrl.replace(/\/$/, "")}${path}`;
+    const retries = opts?.retries ?? this.maxRetries;
+    const timeoutMs = opts?.timeoutMs ?? this.timeoutMs;
     let lastError: unknown = null;
-    for (let attempt = 0; attempt < this.maxRetries; attempt++) {
+    for (let attempt = 0; attempt < retries; attempt++) {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
         const res = await fetch(url, {
           method,
@@ -279,14 +292,12 @@ export class SanadClient {
       } finally {
         clearTimeout(timer);
       }
-      if (attempt < this.maxRetries - 1) {
+      if (attempt < retries - 1) {
         await new Promise((r) => setTimeout(r, 2 ** attempt * 1000));
       }
     }
     throw lastError instanceof Error
       ? lastError
-      : new Error(
-          `SANAD ${method} ${path} failed after ${this.maxRetries} attempts`,
-        );
+      : new Error(`SANAD ${method} ${path} failed after ${retries} attempts`);
   }
 }

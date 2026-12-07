@@ -26,6 +26,7 @@ import { CoursesModule } from "./modules/courses/courses.module";
 import { AnalyticsModule } from "./modules/analytics/analytics.module";
 import { CertificatesModule } from "./modules/certificates/certificates.module";
 import { FinanceModule } from "./modules/finance/finance.module";
+import { SanadModule } from "./modules/sanad/sanad.module";
 
 @Module({
   imports: [
@@ -50,10 +51,21 @@ import { FinanceModule } from "./modules/finance/finance.module";
     // store keeps the counter shared across API instances; see
     // RedisThrottlerStorage for the per-instance fallback.
     ThrottlerModule.forRootAsync({
-      useFactory: () => ({
-        throttlers: [{ ttl: 60_000, limit: 120 }],
-        storage: new RedisThrottlerStorage(),
-      }),
+      useFactory: () => {
+        const configured = Number(process.env.RATE_LIMIT_PER_MINUTE);
+        return {
+          throttlers: [
+            {
+              ttl: 60_000,
+              limit:
+                Number.isInteger(configured) && configured > 0
+                  ? configured
+                  : 120,
+            },
+          ],
+          storage: new RedisThrottlerStorage(),
+        };
+      },
     }),
     PrismaModule,
     TenantModule,
@@ -73,6 +85,7 @@ import { FinanceModule } from "./modules/finance/finance.module";
     AnalyticsModule,
     CertificatesModule,
     FinanceModule,
+    SanadModule,
   ],
   controllers: [HealthController],
   providers: [

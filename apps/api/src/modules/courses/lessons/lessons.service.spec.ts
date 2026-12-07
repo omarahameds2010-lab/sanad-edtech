@@ -27,6 +27,7 @@ describe("LessonsService", () => {
       exam: { findFirst: jest.fn() },
       assignment: { findFirst: jest.fn() },
       studentLessonUnlock: { findFirst: jest.fn() },
+      lessonProgress: { findUnique: jest.fn() },
       $transaction: jest.fn((ops: any) => Promise.all(ops)),
     };
     service = new LessonsService(prisma);
@@ -348,6 +349,49 @@ describe("LessonsService", () => {
 
       expect(result.access.isLocked).toBe(false);
       expect(result.access.lockStatus).toBe("UNLOCKED");
+    });
+
+    it("returns the student's own watch position for resume", async () => {
+      prisma.lesson.findFirst.mockResolvedValue({
+        id: "l1",
+        title: "L1",
+        type: "VIDEO",
+        isFree: false,
+        section: { courseId: "c1" },
+        assignment: null,
+        exam: null,
+        videos: [],
+        lockStatus: "UNLOCKED",
+        unlockType: "NONE",
+        description: null,
+        duration: 600,
+        orderIndex: 1,
+        status: "PUBLISHED",
+      });
+      prisma.enrollment.findFirst.mockResolvedValue({ id: "e1" });
+      prisma.lessonProgress.findUnique.mockResolvedValue({
+        watchedSeconds: 220,
+        lastPosition: 200,
+        completedAt: null,
+      });
+
+      const result = await service.getStudentLesson(tenantId, userId, "l1");
+
+      expect(prisma.lessonProgress.findUnique).toHaveBeenCalledWith({
+        where: {
+          tenantId_userId_lessonId: { tenantId, userId, lessonId: "l1" },
+        },
+        select: {
+          watchedSeconds: true,
+          lastPosition: true,
+          completedAt: true,
+        },
+      });
+      expect(result.progress).toEqual({
+        watchedSeconds: 220,
+        lastPosition: 200,
+        completed: false,
+      });
     });
 
     it("allows access to free lesson without enrollment", async () => {

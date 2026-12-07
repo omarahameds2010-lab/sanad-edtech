@@ -59,6 +59,7 @@ model Tenant {
   subscription          Subscription?
   studentLessonUnlocks  StudentLessonUnlock[]
   certificates          Certificate[]
+  sanadSources          SanadSource[]
 
   @@map("tenants")
 }
@@ -740,6 +741,57 @@ enum EnrollmentStatus {
   ACTIVE
   EXPIRED
   CANCELLED
+}
+
+// ============================================
+// SANAD KNOWLEDGE REGISTRY
+// ============================================
+
+enum SanadSourceKind {
+  LESSON
+  ASSIGNMENT
+  EXAM
+  VIDEO
+  STUDENT_WORK
+}
+
+enum SanadSourceStatus {
+  PENDING
+  INGESTED
+  FAILED
+  ARCHIVED
+}
+
+// LMS-side directory of content ingested into the SANAD retrieval service.
+// SANAD has no shared database: this table is the only way to resolve which
+// source_ids a caller may search, so it is the server-side scope boundary and
+// carries the same RLS policy set as every other tenant table.
+// courseId/lessonId/submissionId are soft references (no FK) so SANAD history
+// survives course edits; tenantId cascades.
+model SanadSource {
+  id           String            @id @default(uuid())
+  tenantId     String
+  sourceId     String            @unique // SANAD source_id: lms_<tenantId>_<kind>_<id>
+  kind         SanadSourceKind
+  status       SanadSourceStatus @default(PENDING)
+  title        String
+  branch       String? // optional library hint (nahw, sarf, ...)
+  courseId     String?
+  lessonId     String?
+  studentId    String? // set for STUDENT_WORK
+  submissionId String?
+  createdBy    String
+  chunks       Int               @default(0)
+  error        String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([tenantId, kind])
+  @@index([tenantId, studentId])
+  @@map("sanad_sources")
 }
 
 // ============================================

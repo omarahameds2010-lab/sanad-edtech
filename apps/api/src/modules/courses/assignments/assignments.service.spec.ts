@@ -6,7 +6,7 @@ import {
   ForbiddenException,
 } from "@nestjs/common";
 import { AssignmentsService } from "./assignments.service";
-import { SanadClient } from "./sanad.client";
+import { SanadClient } from "../../sanad/sanad.client";
 import { PrismaService } from "../../tenants/prisma.service";
 import { IdempotencyService } from "../../payments/security/idempotency.service";
 import { ProgressionService } from "../progression/progression.service";
@@ -581,14 +581,23 @@ describe("AssignmentsService", () => {
         studentId: "student1",
         assignmentId: "a1",
       });
-      prisma.assignmentSubmission.update.mockResolvedValue({ id: "s1", status: "GRADED", score: 80 });
-      progressionService.handleCompleteAssignment.mockResolvedValue({ unlocked: 0, lessonIds: [] });
+      prisma.assignmentSubmission.update.mockResolvedValue({
+        id: "s1",
+        status: "GRADED",
+        score: 80,
+      });
+      progressionService.handleCompleteAssignment.mockResolvedValue({
+        unlocked: 0,
+        lessonIds: [],
+      });
 
       await expect(
         service.gradeSubmission(tenantId, "s1", "t1", { score: 80 }),
       ).resolves.toMatchObject({ id: "s1", score: 80 });
       expect(prisma.assignmentSubmission.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ score: 80 }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({ score: 80 }),
+        }),
       );
     });
 
@@ -948,11 +957,7 @@ describe("AssignmentsService", () => {
         assignment: { timerMinutes: 300 },
       });
 
-      const result = await service.getAssignmentTimer(
-        tenantId,
-        userId,
-        "a1",
-      );
+      const result = await service.getAssignmentTimer(tenantId, userId, "a1");
 
       expect(result.timeRemainingSeconds).toBeGreaterThan(290 * 60);
       expect(result.isExpired).toBe(false);

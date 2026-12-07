@@ -157,6 +157,26 @@ export default function StudentExamRunnerPage({
     }
   }, [token, examId, view, fail]);
 
+  // After a failed attempt: re-read the server view so the retry decision is
+  // fresh (an active attempt resumes, an allowed retry opens the intro).
+  const retryExam = useCallback(async () => {
+    if (!token || !examId) return;
+    setPhase("loading");
+    try {
+      const v = await api.getStudentExamView(token, examId);
+      setView(v);
+      if (v.activeAttempt) {
+        const timer = await api.getExamTimer(token, examId);
+        setExpiresAt(timer.expiresAt);
+        setPhase("taking");
+        return;
+      }
+      setPhase(v.canAttempt ? "intro" : "closed");
+    } catch (e) {
+      fail(e, "تعذر تحميل الاختبار");
+    }
+  }, [token, examId, fail]);
+
   const submitExam = useCallback(
     async (auto: boolean) => {
       if (!token || !examId || submittingRef.current) return;
@@ -384,7 +404,11 @@ export default function StudentExamRunnerPage({
               >
                 {result?.isTimedOut
                   ? "انتهى الوقت وتم التسليم تلقائيًا."
-                  : (result?.message ?? "تم استلام إجاباتك بنجاح.")}
+                  : latest?.passed === true
+                    ? "مبروك النجاح 🎉 كمّل المحاضرة للآخر."
+                    : latest?.passed === false
+                      ? "مفيش مشكلة — راجع الشرح وحاول تاني، المحاولة التانية بتبني على الأولى."
+                      : (result?.message ?? "تم استلام إجاباتك بنجاح.")}
               </p>
               {latest && (
                 <div className="sc-spec-grid">
@@ -402,9 +426,26 @@ export default function StudentExamRunnerPage({
                         : "بانتظار التصحيح"}
                     </span>
                   </div>
+                  <div className="sc-spec">
+                    <span className="sc-spec-label">المحاولات</span>
+                    <span className="sc-spec-value">
+                      {attempts.length} من {view?.maxAttempts ?? 1}
+                    </span>
+                  </div>
                 </div>
               )}
               <div className="sc-nav-row">
+                {latest &&
+                  latest.passed === false &&
+                  attempts.length < (view?.maxAttempts ?? 1) && (
+                    <button
+                      type="button"
+                      className="sc-btn sc-btn-primary"
+                      onClick={() => void retryExam()}
+                    >
+                      حاول مرة تانية <span aria-hidden>←</span>
+                    </button>
+                  )}
                 {nextLesson ? (
                   <Link
                     href={`/student/lessons/${nextLesson.id}`}
@@ -414,10 +455,14 @@ export default function StudentExamRunnerPage({
                   </Link>
                 ) : (
                   <Link
-                    href="/student/lessons/l1"
+                    href={
+                      view?.lessonId
+                        ? `/student/lessons/${view.lessonId}`
+                        : "/student/exams"
+                    }
                     className="sc-btn sc-btn-primary"
                   >
-                    العودة إلى الدروس <span aria-hidden>←</span>
+                    العودة إلى صفحة الحصة <span aria-hidden>←</span>
                   </Link>
                 )}
                 <Link href="/student/exams" className="sc-btn sc-btn-ghost">

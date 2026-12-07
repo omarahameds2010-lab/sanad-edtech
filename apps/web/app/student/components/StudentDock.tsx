@@ -11,11 +11,11 @@ import { studentDict } from "@/app/student/i18n";
 import StudentOrb from "./StudentOrb";
 
 type DockIconName =
-  "grid" | "book" | "clipboard" | "file" | "search" | "target";
+  "grid" | "book" | "clipboard" | "file" | "search" | "target" | "spark";
 
 const items: Array<{
   href: string;
-  labelKey: "dashboard" | "courses" | "assignments" | "exams";
+  labelKey: "dashboard" | "courses" | "assignments" | "exams" | "sanad";
   exact: boolean;
   icon: DockIconName;
 }> = [
@@ -28,6 +28,7 @@ const items: Array<{
     icon: "clipboard",
   },
   { href: "/student/exams", labelKey: "exams", exact: false, icon: "file" },
+  { href: "/student/sanad", labelKey: "sanad", exact: false, icon: "spark" },
 ];
 
 function DockIcon({ name }: { name: DockIconName }) {
@@ -88,6 +89,13 @@ function DockIcon({ name }: { name: DockIconName }) {
           <circle cx="12" cy="12" r="8.5" />
           <circle cx="12" cy="12" r="4.5" />
           <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case "spark":
+      return (
+        <svg {...common}>
+          <path d="M12 3.5 13.8 9l5.5 1.8-5.5 1.8L12 18l-1.8-5.4L4.7 10.8 10.2 9z" />
+          <path d="M18.5 15.5 19.4 18l2.5.9-2.5.9-.9 2.5-.9-2.5-2.5-.9 2.5-.9z" />
         </svg>
       );
     default:
@@ -391,7 +399,9 @@ export default function StudentDock() {
             onClick={toggleTheme}
           >
             <ThemeIcon />
-            <span>{dark ? copy.nav.themeLightTitle : copy.nav.themeDarkTitle}</span>
+            <span>
+              {dark ? copy.nav.themeLightTitle : copy.nav.themeDarkTitle}
+            </span>
           </button>
           <div className="sd-drawer-lang">
             <span>{copy.nav.language}</span>

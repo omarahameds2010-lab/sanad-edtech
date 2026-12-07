@@ -40,7 +40,7 @@ export class ProgressController {
   }
 
   @Patch("lessons/:lessonId/progress")
-  @RequirePermission({ action: "update", resourceType: "lesson" })
+  @RequirePermission({ action: "watch", resourceType: "lesson" })
   async updateProgress(
     @Request() req,
     @Param("lessonId") lessonId: string,
@@ -56,7 +56,7 @@ export class ProgressController {
   }
 
   @Post("lessons/:lessonId/complete")
-  @RequirePermission({ action: "update", resourceType: "lesson" })
+  @RequirePermission({ action: "watch", resourceType: "lesson" })
   async completeLesson(@Request() req, @Param("lessonId") lessonId: string) {
     const result = await this.progressService.completeLesson(
       req.tenantId,

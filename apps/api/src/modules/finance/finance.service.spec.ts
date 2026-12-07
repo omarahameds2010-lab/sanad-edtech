@@ -263,6 +263,36 @@ describe("FinanceService", () => {
       });
     });
 
+    it("filters by amount range in minor units", async () => {
+      prisma.ledgerEntry.findMany.mockResolvedValue([]);
+
+      await service.getTransactions("tenant-1", {
+        period: "2026-12",
+        minMinor: "10000",
+        maxMinor: "90000",
+      });
+
+      const where = prisma.ledgerEntry.groupBy.mock.calls[0][0].where;
+      expect(where.amountMinor).toEqual({ gte: 10000n, lte: 90000n });
+    });
+
+    it("rejects malformed or inverted amount ranges", async () => {
+      await expect(
+        service.getTransactions("tenant-1", {
+          period: "2026-12",
+          minMinor: "12.5",
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      await expect(
+        service.getTransactions("tenant-1", {
+          period: "2026-12",
+          minMinor: "900",
+          maxMinor: "100",
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
     it("rejects an unknown state and a malformed cursor", async () => {
       await expect(
         service.getTransactions("tenant-1", { period: "2026-12", state: "x" }),

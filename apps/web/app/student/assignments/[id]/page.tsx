@@ -20,8 +20,16 @@ import {
 import { formatCountdown } from "@/app/lib/exam";
 import { useCountdown } from "@/app/lib/useCountdown";
 import ConfirmDialog from "@/app/student/components/ConfirmDialog";
+import {
+  draftStorageKey,
+  parseDraft,
+  pickDraftContent,
+  serializeDraft,
+} from "@/app/student/assignments/lib/draft";
 import AssignmentResultReview from "../components/AssignmentResultReview";
 import SubmissionTheater from "../components/SubmissionTheater";
+import SanadEvidenceDrawer from "@/app/components/sanad/SanadEvidenceDrawer";
+import "@/app/components/sanad/sanad-console.css";
 
 type Phase =
   | "loading"
@@ -78,6 +86,8 @@ export default function StudentAssignmentRunnerPage({
   const [theaterDone, setTheaterDone] = useState(false);
   const submitKeyRef = useRef<string>(newIdempotencyKey());
   const submittingRef = useRef(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
+  const [draftRestored, setDraftRestored] = useState(false);
 
   useEffect(() => {
     params.then((p) => setAssignmentId(p.id));
@@ -86,6 +96,25 @@ export default function StudentAssignmentRunnerPage({
   const fail = useCallback((e: unknown, fallback: string) => {
     setError(e instanceof ApiError ? e.message : fallback);
     setPhase("error");
+  }, []);
+
+  // Local draft helpers: a refresh must never cost the student their answer.
+  const readDraft = useCallback((id: string) => {
+    if (typeof window === "undefined") return null;
+    try {
+      return parseDraft(window.localStorage.getItem(draftStorageKey(id)));
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const clearDraft = useCallback((id: string) => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.removeItem(draftStorageKey(id));
+    } catch {
+      // Private mode / storage full: drafts are a nicety, not a requirement.
+    }
   }, []);
 
   useEffect(() => {
@@ -104,7 +133,15 @@ export default function StudentAssignmentRunnerPage({
           // An active attempt is always in progress: `submittedAt` is null
           // until the student hands it in, even when a previous attempt was
           // submitted on time.
-          setContent(v.activeSubmission.content ?? "");
+          const serverContent = v.activeSubmission.content ?? "";
+          // A local draft can hold more work than the server copy (typed
+          // after the last save). Only the longer one is restored.
+          const restored = pickDraftContent(
+            serverContent,
+            readDraft(assignmentId),
+          );
+          setContent(restored ?? serverContent);
+          setDraftRestored(restored !== null);
           const timer = await api.getAssignmentTimer(token, assignmentId);
           if (cancelled) return;
           setExpiresAt(timer.expiresAt);
@@ -124,7 +161,25 @@ export default function StudentAssignmentRunnerPage({
     return () => {
       cancelled = true;
     };
-  }, [assignmentId, token, fail]);
+  }, [assignmentId, token, fail, readDraft]);
+
+  // Debounced draft save while writing. Never blocks typing, never fails loud.
+  useEffect(() => {
+    if (phase !== "writing" || !assignmentId) return;
+    if (!content.trim()) return;
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(
+          draftStorageKey(assignmentId),
+          serializeDraft({ content, savedAt: Date.now() }),
+        );
+        setDraftSavedAt(Date.now());
+      } catch {
+        // Storage unavailable: keep the answer in memory only.
+      }
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [content, phase, assignmentId]);
 
   const startAttempt = useCallback(async () => {
     if (!token || !assignmentId || !view) return;
@@ -135,7 +190,10 @@ export default function StudentAssignmentRunnerPage({
         assignmentId,
         view.lessonId,
       );
+      if (assignmentId) clearDraft(assignmentId);
       setContent("");
+      setDraftRestored(false);
+      setDraftSavedAt(null);
       setExpiresAt(entered.attempt.expiresAt);
       setUnlockedLessonIds(entered.unlocked.lessonIds ?? []);
       submitKeyRef.current = newIdempotencyKey();
@@ -143,7 +201,7 @@ export default function StudentAssignmentRunnerPage({
     } catch (e) {
       fail(e, "تعذر بدء الواجب");
     }
-  }, [token, assignmentId, view, fail]);
+  }, [token, assignmentId, view, fail, clearDraft]);
 
   const submitWork = useCallback(
     async (auto: boolean) => {
@@ -162,6 +220,7 @@ export default function StudentAssignmentRunnerPage({
           content,
           submitKeyRef.current,
         );
+        if (assignmentId) clearDraft(assignmentId);
         const elapsed = Math.max(
           0,
           Math.round(
@@ -219,7 +278,7 @@ export default function StudentAssignmentRunnerPage({
         fail(e, auto ? "انتهى الوقت وتعذر التسليم" : "تعذر تسليم الواجب");
       }
     },
-    [token, assignmentId, content, fail],
+    [token, assignmentId, content, fail, clearDraft],
   );
 
   const handleExpire = useCallback(() => {
@@ -296,10 +355,7 @@ export default function StudentAssignmentRunnerPage({
                 صفحة الدرس
               </Link>
             ) : null}
-            <Link
-              href="/student/assignments"
-              className="sc-btn sc-btn-ghost"
-            >
+            <Link href="/student/assignments" className="sc-btn sc-btn-ghost">
               كل الواجبات
             </Link>
           </div>
@@ -519,6 +575,13 @@ export default function StudentAssignmentRunnerPage({
             <p className="sc-eyebrow" style={{ margin: 0 }}>
               إجابتك
             </p>
+            {(draftRestored || draftSavedAt) && (
+              <p className="ar-draft-note" role="status">
+                {draftRestored
+                  ? "استعدنا مسودتك المحفوظة على هذا الجهاز — كمّل من حيث توقفت."
+                  : "مسودة محفوظة تلقائيًا على هذا الجهاز."}
+              </p>
+            )}
             <textarea
               className="sc-input"
               style={{ marginTop: "var(--space-3)" }}
@@ -529,6 +592,10 @@ export default function StudentAssignmentRunnerPage({
             />
           </div>
         </article>
+
+        <div style={{ marginTop: "var(--space-6)" }}>
+          <SanadEvidenceDrawer token={token} contextLabel={view?.title} />
+        </div>
 
         <div className="sc-nav-row">
           <button

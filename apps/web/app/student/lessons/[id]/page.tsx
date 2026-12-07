@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/app/lib/auth";
 import { api, ApiError, type StudentLesson } from "@/app/lib/api";
@@ -73,6 +73,7 @@ export default function StudentLessonPage({
   const [data, setData] = useState<StudentLesson | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const lastSaveRef = useRef(0);
 
   useEffect(() => {
     params.then((p) => setLessonId(p.id));
@@ -105,9 +106,7 @@ export default function StudentLessonPage({
       })
       .catch((e) => {
         if (!cancelled) {
-          setError(
-            e instanceof ApiError ? e.message : "تعذر تحميل هذه الحصة",
-          );
+          setError(e instanceof ApiError ? e.message : "تعذر تحميل هذه الحصة");
         }
       })
       .finally(() => {
@@ -118,6 +117,45 @@ export default function StudentLessonPage({
       cancelled = true;
     };
   }, [lessonId, token]);
+
+  // The course context rides in the query string when the lesson was opened
+  // from the curriculum. A direct link falls back to the course id the lesson
+  // payload carries, so the whole path still renders.
+  useEffect(() => {
+    if (!data?.courseId) return;
+    setCourseId((current) => current ?? data.courseId ?? null);
+  }, [data]);
+
+  // Watch-position checkpoints. Failures are silent: saving progress must
+  // never interrupt the lesson.
+  const handleVideoProgress = useCallback(
+    (position: number, watchedSeconds: number) => {
+      if (!token || !lessonId) return;
+      const now = Date.now();
+      if (now - lastSaveRef.current < 5000) return;
+      lastSaveRef.current = now;
+      api
+        .updateLessonProgress(token, lessonId, {
+          positionSeconds: Math.floor(position),
+          watchedSeconds: Math.floor(watchedSeconds),
+        })
+        .then((progress) => {
+          setData((current) => (current ? { ...current, progress } : current));
+        })
+        .catch(() => {});
+    },
+    [token, lessonId],
+  );
+
+  const handleVideoEnded = useCallback(() => {
+    if (!token || !lessonId) return;
+    api
+      .completeLesson(token, lessonId)
+      .then((progress) => {
+        setData((current) => (current ? { ...current, progress } : current));
+      })
+      .catch(() => {});
+  }, [token, lessonId]);
 
   const {
     structure,
@@ -259,7 +297,7 @@ export default function StudentLessonPage({
   const backLabel = courseId ? "العودة إلى مسار الكورس" : "العودة إلى كورساتي";
 
   const firstVideo =
-    data.lesson.type === "VIDEO" ? data.videos[0] ?? null : null;
+    data.lesson.type === "VIDEO" ? (data.videos[0] ?? null) : null;
   const videoDuration =
     firstVideo?.duration && firstVideo.duration > 0
       ? firstVideo.duration
@@ -302,8 +340,7 @@ export default function StudentLessonPage({
   const examInstructions = examView?.instructions ?? null;
 
   const assignmentView = currentTask.details?.assignmentView ?? null;
-  const assignmentId =
-    data.assignment?.id ?? assignmentView?.id ?? null;
+  const assignmentId = data.assignment?.id ?? assignmentView?.id ?? null;
   const assignmentTimer =
     assignmentView?.timerMinutes ??
     (data.lesson.duration ? Math.round(data.lesson.duration / 60) : null);
@@ -312,9 +349,9 @@ export default function StudentLessonPage({
     : null;
   const assignmentHasAnswer = Boolean(
     assignmentView?.activeSubmission &&
-      (Boolean(assignmentView.activeSubmission.content?.trim()) ||
-        (Array.isArray(assignmentView.activeSubmission.attachments) &&
-          assignmentView.activeSubmission.attachments.length > 0)),
+    (Boolean(assignmentView.activeSubmission.content?.trim()) ||
+      (Array.isArray(assignmentView.activeSubmission.attachments) &&
+        assignmentView.activeSubmission.attachments.length > 0)),
   );
   const assignmentCta = assignmentView?.activeSubmission
     ? assignmentHasAnswer
@@ -345,7 +382,7 @@ export default function StudentLessonPage({
   const duration = formatDuration(
     headerMinutes
       ? headerMinutes * 60
-      : videoDuration ?? data.lesson.duration,
+      : (videoDuration ?? data.lesson.duration),
   );
 
   const fileKind =
@@ -416,10 +453,7 @@ export default function StudentLessonPage({
                   )}
                   <div className="lc-lock-actions">
                     {prerequisiteHref && (
-                      <Link
-                        href={prerequisiteHref}
-                        className="lc-solid-btn"
-                      >
+                      <Link href={prerequisiteHref} className="lc-solid-btn">
                         {prerequisiteLabel}
                         <TaskGlyph name="arrow" size={16} />
                       </Link>
@@ -438,6 +472,9 @@ export default function StudentLessonPage({
                         key={youTubeVideo.id}
                         video={youTubeVideo}
                         title={youTubeVideo.title || data.lesson.title}
+                        initialPosition={data.progress?.lastPosition ?? null}
+                        onProgress={handleVideoProgress}
+                        onEnded={handleVideoEnded}
                       />
                     ) : (
                       <div className="lc-cinema-frame lc-cinema-frame--empty">
@@ -473,9 +510,7 @@ export default function StudentLessonPage({
                           </>
                         )}
                         <span className="lc-sep" aria-hidden="true" />
-                        <span>
-                          {locked ? "مقفلة" : "متاحة الآن"}
-                        </span>
+                        <span>{locked ? "مقفلة" : "متاحة الآن"}</span>
                       </>
                     }
                   >
@@ -485,8 +520,7 @@ export default function StudentLessonPage({
                     </p>
                   </LessonNote>
                 </>
-              ) : data.lesson.type === "EXAM" ||
-                data.lesson.type === "QUIZ" ? (
+              ) : data.lesson.type === "EXAM" || data.lesson.type === "QUIZ" ? (
                 <>
                   <LessonTaskBrief
                     kind={data.lesson.type === "QUIZ" ? "QUIZ" : "EXAM"}
@@ -494,7 +528,9 @@ export default function StudentLessonPage({
                     description={examDescription}
                     timerMinutes={examTimer}
                     questionCount={
-                      examView?.questionCount ?? examView?.questions.length ?? null
+                      examView?.questionCount ??
+                      examView?.questions.length ??
+                      null
                     }
                     maxAttempts={examView?.maxAttempts ?? null}
                     status={baseStatus}
@@ -547,8 +583,8 @@ export default function StudentLessonPage({
                   />
                   <LessonNote label="ملاحظة الحصة">
                     <p>
-                      هذه الحصة من نوع {typeLabel(data.lesson.type)}، ولا
-                      تعرض الصفحة الحالية مواد قابلة للفتح بعد.
+                      هذه الحصة من نوع {typeLabel(data.lesson.type)}، ولا تعرض
+                      الصفحة الحالية مواد قابلة للفتح بعد.
                     </p>
                   </LessonNote>
                 </>
