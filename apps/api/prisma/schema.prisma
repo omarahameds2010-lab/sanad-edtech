@@ -60,6 +60,7 @@ model Tenant {
   studentLessonUnlocks  StudentLessonUnlock[]
   certificates          Certificate[]
   sanadSources          SanadSource[]
+  notifications         Notification[]
 
   @@map("tenants")
 }
@@ -136,6 +137,7 @@ model User {
   entitlements          Entitlement[]
   courses               Course[]               @relation("CourseTeacher")
   certificates          Certificate[]
+  notifications         Notification[]
 
   @@unique([tenantId, phone])
   @@unique([tenantId, email])
@@ -910,6 +912,8 @@ model Certificate {
   issuedAt         DateTime          @default(now())
   revokedAt        DateTime?
   createdById      String?
+  /// MANUAL (teacher) or AUTO (completion). Only AUTO is unique per student/course.
+  source           String            @default("MANUAL")
 
   tenant  Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   course  Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -919,6 +923,38 @@ model Certificate {
   @@index([courseId])
   @@index([status])
   @@map("certificates")
+}
+
+// ============================================
+// IN-PLATFORM NOTIFICATIONS
+// ============================================
+
+enum NotificationType {
+  EXAM_GRADED
+  ASSIGNMENT_GRADED
+  CERTIFICATE_ISSUED
+  LESSON_PUBLISHED
+}
+
+/// One row per student per event. Rows are tenant-scoped like every other
+/// table (FORCE RLS); the API always filters by tenantId AND userId.
+model Notification {
+  id        String           @id @default(uuid())
+  tenantId  String
+  userId    String
+  type      NotificationType
+  title     String
+  body      String?
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId, createdAt])
+  @@index([tenantId, userId, readAt])
+  @@map("notifications")
 }
 
 // ============================================

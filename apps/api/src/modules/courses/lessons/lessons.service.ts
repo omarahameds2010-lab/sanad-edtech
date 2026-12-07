@@ -12,10 +12,16 @@ import {
   LessonType,
   VideoStatus,
 } from "@prisma/client";
+import { NotificationsService } from "../../notifications/notifications.service";
+import { Optional } from "@nestjs/common";
 
 @Injectable()
 export class LessonsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional()
+    private readonly notifications?: NotificationsService,
+  ) {}
 
   private slugify(title: string): string {
     return (
@@ -360,10 +366,30 @@ export class LessonsService {
   async publishLesson(tenantId: string, lessonId: string) {
     const lesson = await this.getLesson(tenantId, lessonId);
     if (lesson.status === "PUBLISHED") return lesson;
-    return this.prisma.lesson.update({
+    const updated = await this.prisma.lesson.update({
       where: { id: lessonId },
       data: { status: "PUBLISHED", publishedAt: new Date() },
     });
+
+    // Only real content lessons announce themselves. Assignment/exam lessons
+    // are published together with their assessment and would double-notify.
+    if (lesson.type === LessonType.VIDEO || lesson.type === LessonType.PDF) {
+      const course = await this.prisma.course.findFirst({
+        where: { id: lesson.section.courseId, tenantId },
+        select: { title: true },
+      });
+      if (course) {
+        void this.notifications?.lessonPublished({
+          tenantId,
+          lessonId,
+          lessonTitle: lesson.title,
+          courseId: lesson.section.courseId,
+          courseTitle: course.title,
+        });
+      }
+    }
+
+    return updated;
   }
 
   async unpublishLesson(tenantId: string, lessonId: string) {

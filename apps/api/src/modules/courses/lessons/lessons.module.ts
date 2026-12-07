@@ -4,8 +4,10 @@ import {
   LessonsController,
   StudentLessonsController,
 } from "./lessons.controller";
+import { NotificationsModule } from "../../notifications/notifications.module";
 
 @Module({
+  imports: [NotificationsModule],
   controllers: [LessonsController, StudentLessonsController],
   providers: [LessonsService],
   exports: [LessonsService],

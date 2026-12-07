@@ -270,3 +270,9 @@ export const CanModerateCommunity = () =>
 
 export const CanCreateNotification = () =>
   RequirePermission({ action: "create", resourceType: "notification" });
+
+export const CanReadNotifications = () =>
+  RequirePermission({ action: "read", resourceType: "notification" });
+
+export const CanUpdateNotifications = () =>
+  RequirePermission({ action: "update", resourceType: "notification" });

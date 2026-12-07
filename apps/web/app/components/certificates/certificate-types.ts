@@ -1,12 +1,8 @@
 export type CertificateLang = "ar" | "en";
 export type CertificateSubject =
-  | "coding"
-  | "arabic"
-  | "math"
-  | "science"
-  | "physics"
-  | "ai";
-export type PerformanceLevel = "bronze" | "silver" | "gold" | "platinum" | "diamond";
+  "coding" | "arabic" | "math" | "science" | "physics" | "ai";
+export type PerformanceLevel =
+  "bronze" | "silver" | "gold" | "platinum" | "diamond";
 export type CourseLevel = "1" | "2" | "3" | "X";
 
 export interface CertificateData {
@@ -17,15 +13,37 @@ export interface CertificateData {
   courseLevel: CourseLevel;
   lang: CertificateLang;
   issuer: string;
+  /** The course instructor's name, printed next to the seal. */
+  instructorName?: string;
+  /** Visible serial number; the issued certificate passes its real code. */
+  serialNumber?: string;
   /** Optional illustrative date only; never a real issued date. */
   dateLabel?: string;
   /** Optional visible preview marker; preview-only is always rendered anyway. */
   previewLabel?: string;
 }
 
-export const PERFORMANCE_LEVELS = ["bronze", "silver", "gold", "platinum", "diamond"] as const satisfies readonly PerformanceLevel[];
-export const COURSE_LEVELS = ["1", "2", "3", "X"] as const satisfies readonly CourseLevel[];
-export const CERTIFICATE_SUBJECTS = ["coding", "arabic", "math", "science", "physics", "ai"] as const satisfies readonly CertificateSubject[];
+export const PERFORMANCE_LEVELS = [
+  "bronze",
+  "silver",
+  "gold",
+  "platinum",
+  "diamond",
+] as const satisfies readonly PerformanceLevel[];
+export const COURSE_LEVELS = [
+  "1",
+  "2",
+  "3",
+  "X",
+] as const satisfies readonly CourseLevel[];
+export const CERTIFICATE_SUBJECTS = [
+  "coding",
+  "arabic",
+  "math",
+  "science",
+  "physics",
+  "ai",
+] as const satisfies readonly CertificateSubject[];
 
 export const certificateCopy = {
   ar: {
@@ -53,6 +71,17 @@ export const certificateCopy = {
     issuedOn: "تاريخ الإصدار",
     codeLabel: "رمز الشهادة",
     verifyNote: "تحقق من الشهادة عبر رمزها في صفحة التحقق.",
+    certifyThat: "تشهد منصة سند التعليمية أن",
+    completedCourse: "قد أتم بنجاح دورة",
+    recognition:
+      "تُمنح هذه الشهادة تقديرًا لالتزامه ومشاركته الفعّالة وإتمامه للمسار بنجاح.",
+    serialNumber: "الرقم التسلسلي",
+    category: "التصنيف",
+    issueDate: "تاريخ الإصدار",
+    sanadTeam: "فريق سند",
+    tagline: "منصة تعليمية أثرها باقٍ",
+    courseInstructor: "مدرّس الدورة",
+    sampleDate: "—",
     subjects: {
       coding: "البرمجة",
       arabic: "اللغة العربية",
@@ -87,13 +116,26 @@ export const certificateCopy = {
     seal: "Original decorative preview seal",
     sealIssued: "Verification seal",
     signatureIssued: "Issuer signature",
-    previewOnly: "PREVIEW ONLY — This certificate has not been issued and cannot be verified.",
+    previewOnly:
+      "PREVIEW ONLY — This certificate has not been issued and cannot be verified.",
     previewOnlyPrint: "PREVIEW ONLY — not issued; cannot be verified.",
     verified: "Verified certificate",
     issuedByLabel: "Issued by",
     issuedOn: "Issued on",
     codeLabel: "Certificate code",
-    verifyNote: "Verify this certificate with its code on the verification page.",
+    verifyNote:
+      "Verify this certificate with its code on the verification page.",
+    certifyThat: "This is to certify that",
+    completedCourse: "has successfully completed the course",
+    recognition:
+      "This certificate is awarded in recognition of your dedication, active participation, and successful completion.",
+    serialNumber: "Serial Number",
+    category: "Course Category",
+    issueDate: "Issue Date",
+    sanadTeam: "Sanad Team",
+    tagline: "A trusted platform for lasting impact",
+    courseInstructor: "Course Instructor",
+    sampleDate: "—",
     subjects: {
       coding: "Coding",
       arabic: "Arabic language",
@@ -141,7 +183,8 @@ export const certificatePreviewCopy = {
     title: "Preview certificate design",
     lead: "Try everything locally. All data is sample data; the certificate has not been issued and cannot be verified.",
     editorTitle: "Customize sample data",
-    editorLead: "Your changes update the preview live and are not saved as an official record.",
+    editorLead:
+      "Your changes update the preview live and are not saved as an official record.",
     studentName: "Student name",
     courseTitle: "Course title",
     subject: "Subject",
@@ -153,9 +196,11 @@ export const certificatePreviewCopy = {
     required: "Required",
     requiredHelp: "Enter a non-empty name.",
     optionalSampleDate: "Optional sample date",
-    previewNotice: "PREVIEW ONLY — This certificate has not been issued and cannot be verified.",
+    previewNotice:
+      "PREVIEW ONLY — This certificate has not been issued and cannot be verified.",
     livePreview: "Live preview",
-    futureBackend: "Real issuance and verification require a later backend phase.",
+    futureBackend:
+      "Real issuance and verification require a later backend phase.",
     languageArabic: "العربية",
     languageEnglish: "English",
     performance: certificateCopy.en.performance,

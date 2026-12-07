@@ -33,6 +33,14 @@ The hosted database schema now matches the certificate routes. The migration was
 - Not tracked yet and shown as such (never estimated): commission, pending/available balances, payouts, sealed statements, disputes, and PDF/Excel exports.
 - Detail: `docs/TEACHER-FINANCE.md`.
 
+## Certificates & notifications (7 December 2026)
+
+- The certificate is one emerald-and-gold document (`apps/web/app/components/certificates/Certificate.tsx`) shared by the teacher print page `/certificates/:code/print` (Arabic/English toggle) and the public preview `/certificates/preview`. The gold frame, engraved corners, facts band (serial · category · issue date) and seal are pure CSS/SVG. Fonts: Amiri for Arabic, Cormorant Garamond for Latin.
+- In-platform notifications are real rows: `notifications` (migration `20261207130000_notifications`) is tenant-scoped with FORCE RLS and explicit `app_user` grants. `GET /api/v1/notifications`, `POST /api/v1/notifications/:id/read` and `POST /api/v1/notifications/read-all` always use the JWT user id; the bell lives in the student dock and the teacher rail.
+- Written on real events only: exam graded (automatic or teacher), assignment graded, certificate issued, and a published VIDEO/PDF lesson (one row per ACTIVE enrollment). Notification writes are best-effort and never roll back the action that produced them.
+- Automatic completion certificates are derived from recorded work: every published VIDEO/PDF lesson completed, every published exam passed, every published assignment graded. `certificates.source` is `MANUAL` or `AUTO`; the partial unique index `certificates_active_auto_student_course_key` (migration `20261207140000_certificate_unique_active`) makes concurrent completion events issue exactly one AUTO certificate. A student can only be linked to a certificate inside their own tenant.
+- Verification 7 December 2026: API **546/546** (55 suites), web **310/310** (23 files), both builds pass. Live proof: completing the last lessons as the demo student created exactly one AUTO certificate with its bell notification; the bell listed it, marking it read cleared the unread count, and a cross-user read is impossible.
+
 ## Release — historical snapshot (30 November 2026)
 
 | Item                | Value                                                                                                                                                                                                                                                                |

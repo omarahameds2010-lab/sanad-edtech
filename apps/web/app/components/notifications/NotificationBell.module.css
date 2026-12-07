@@ -1,0 +1,268 @@
+/* Notification bell + panel. Two tones: the graphite teacher rail and the
+   floating student dock. */
+
+.root {
+  position: relative;
+  display: inline-flex;
+}
+
+.trigger {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.root[data-tone="dark"] .trigger {
+  color: rgba(244, 244, 246, 0.62);
+}
+
+.root[data-tone="dark"] .trigger:hover,
+.root[data-tone="dark"] .trigger[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(244, 244, 246, 0.92);
+}
+
+.root[data-tone="light"] .trigger {
+  color: #4c5a50;
+}
+
+.root[data-tone="light"] .trigger:hover,
+.root[data-tone="light"] .trigger[aria-expanded="true"] {
+  background: rgba(4, 120, 87, 0.08);
+  color: #047857;
+}
+
+.trigger:focus-visible {
+  outline: 2px solid #34d399;
+  outline-offset: 2px;
+}
+
+.badge {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 1px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #d97706;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 15px;
+  text-align: center;
+  box-shadow: 0 0 0 2px rgba(11, 13, 13, 0.9);
+}
+
+.root[data-tone="light"] .badge {
+  box-shadow: 0 0 0 2px #fbfaf6;
+}
+
+/* -- Panel (ported to <body>, positioned inline next to the bell) ------- */
+.panel {
+  position: fixed;
+  z-index: 120;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #101413;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.5);
+}
+
+.panel[data-tone="light"] {
+  background: #fdfcf8;
+  border-color: rgba(28, 40, 32, 0.14);
+  box-shadow: 0 22px 60px rgba(20, 32, 24, 0.18);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 14px 11px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  color: rgba(244, 244, 246, 0.92);
+  font-size: 13.5px;
+}
+
+.panel[data-tone="light"] .head {
+  border-bottom-color: rgba(28, 40, 32, 0.1);
+  color: #1f2a22;
+}
+
+.markAll {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #6ee7b7;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.markAll:hover {
+  background: rgba(110, 231, 183, 0.1);
+}
+
+.panel[data-tone="light"] .markAll {
+  color: #047857;
+}
+
+.state {
+  margin: 0;
+  padding: 26px 16px;
+  color: rgba(244, 244, 246, 0.55);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.panel[data-tone="light"] .state {
+  color: #5b675e;
+}
+
+.list {
+  display: grid;
+  max-height: min(420px, 60vh);
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.list li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.045);
+}
+
+.panel[data-tone="light"] .list li + li {
+  border-top-color: rgba(28, 40, 32, 0.07);
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.panel[data-tone="light"] .row:hover {
+  background: rgba(4, 120, 87, 0.05);
+}
+
+.list li[data-unread="true"] .row {
+  background: rgba(52, 211, 153, 0.06);
+}
+
+.panel[data-tone="light"] .list li[data-unread="true"] .row {
+  background: rgba(4, 120, 87, 0.06);
+}
+
+.glyph {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-top: 1px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #a7f3d0;
+  font-size: 12.5px;
+  line-height: 1;
+}
+
+.glyph[data-type="EXAM_GRADED"] {
+  color: #6ee7b7;
+}
+
+.glyph[data-type="ASSIGNMENT_GRADED"] {
+  color: #fcd34d;
+}
+
+.glyph[data-type="CERTIFICATE_ISSUED"] {
+  color: #f0c987;
+}
+
+.glyph[data-type="LESSON_PUBLISHED"] {
+  color: #93c5fd;
+}
+
+.root[data-tone="light"] .glyph {
+  background: rgba(4, 120, 87, 0.08);
+  color: #047857;
+}
+
+.copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.title {
+  color: rgba(244, 244, 246, 0.92);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.panel[data-tone="light"] .title {
+  color: #1f2a22;
+}
+
+.body {
+  color: rgba(244, 244, 246, 0.55);
+  font-size: 11.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.panel[data-tone="light"] .body {
+  color: #5b675e;
+}
+
+.time {
+  margin-top: 2px;
+  color: rgba(244, 244, 246, 0.35);
+  font-size: 10px;
+}
+
+.panel[data-tone="light"] .time {
+  color: #8a948c;
+}
+
+.unreadDot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  margin-top: 9px;
+  border-radius: 50%;
+  background: #34d399;
+}

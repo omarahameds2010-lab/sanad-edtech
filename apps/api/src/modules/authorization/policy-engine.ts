@@ -339,7 +339,7 @@ export class PolicyEngine {
         video: ["watch"],
         liveSession: ["read", "join"],
         community: ["read", "create"],
-        notification: ["read"],
+        notification: ["read", "update"],
         analytics: [],
         settings: ["read", "update"],
         outbox: [],

@@ -7,6 +7,7 @@ import { useAuth } from "@/app/lib/auth";
 import { api, type CertificateRecord } from "@/app/lib/api";
 import { Certificate } from "@/app/components/certificates/Certificate";
 import type {
+  CertificateLang,
   CertificateSubject,
   CourseLevel,
   PerformanceLevel,
@@ -32,6 +33,8 @@ export default function PrintCertificatePage() {
   const [source, setSource] = useState<"teacher" | "student" | null>(null);
   const [state, setState] = useState<PageState>("loading");
   const [origin, setOrigin] = useState("");
+  // The reference design is English; the teacher can print an Arabic copy too.
+  const [certLang, setCertLang] = useState<CertificateLang>("en");
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -124,9 +127,7 @@ export default function PrintCertificatePage() {
       <main className={styles.page}>
         <div className={styles.stateCard}>
           <h1 className={styles.stateTitle}>
-            {state === "notfound"
-              ? "الشهادة مش موجودة"
-              : "تعذر تحميل الشهادة"}
+            {state === "notfound" ? "الشهادة مش موجودة" : "تعذر تحميل الشهادة"}
           </h1>
           <p className={styles.stateBody}>
             {state === "notfound"
@@ -166,9 +167,10 @@ export default function PrintCertificatePage() {
     );
   }
 
-  const issuedOn = new Intl.DateTimeFormat("ar-EG", {
-    dateStyle: "long",
-  }).format(new Date(certificate.issuedAt));
+  const issuedOn = new Intl.DateTimeFormat(
+    certLang === "ar" ? "ar-EG" : "en-GB",
+    { dateStyle: "long" },
+  ).format(new Date(certificate.issuedAt));
 
   return (
     <main className={styles.page}>
@@ -177,6 +179,30 @@ export default function PrintCertificatePage() {
           ← رجوع
         </Link>
         <div className={styles.actions}>
+          <div
+            className={styles.langToggle}
+            role="group"
+            aria-label="لغة الشهادة"
+          >
+            <button
+              type="button"
+              className={styles.langBtn}
+              data-active={certLang === "en"}
+              aria-pressed={certLang === "en"}
+              onClick={() => setCertLang("en")}
+            >
+              English
+            </button>
+            <button
+              type="button"
+              className={styles.langBtn}
+              data-active={certLang === "ar"}
+              aria-pressed={certLang === "ar"}
+              onClick={() => setCertLang("ar")}
+            >
+              العربية
+            </button>
+          </div>
           <button
             type="button"
             className={styles.primaryBtn}
@@ -203,12 +229,16 @@ export default function PrintCertificatePage() {
           studentName={certificate.studentName}
           courseTitle={certificate.course?.title ?? ""}
           subject={certificate.subject as CertificateSubject}
-          performanceLevel={
-            certificate.performanceLevel as PerformanceLevel
-          }
+          performanceLevel={certificate.performanceLevel as PerformanceLevel}
           courseLevel={certificate.courseLevel as CourseLevel}
-          lang="ar"
+          lang={certLang}
           issuer={certificate.tenant?.name ?? "منصة سند التعليمية"}
+          instructorName={
+            certificate.course?.teacher?.name ??
+            certificate.tenant?.name ??
+            "SANAD"
+          }
+          serialNumber={certificate.code}
           dateLabel={issuedOn}
           code={certificate.code}
           verifyUrl={

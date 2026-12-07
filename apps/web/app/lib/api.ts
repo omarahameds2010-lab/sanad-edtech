@@ -1063,8 +1063,26 @@ export interface CertificateRecord {
   issuedAt: string;
   revokedAt: string | null;
   createdById: string | null;
-  course?: { id: string; title: string } | null;
+  course?: {
+    id: string;
+    title: string;
+    teacher?: { name: string } | null;
+  } | null;
   tenant?: { name: string } | null;
+}
+
+export interface NotificationRecord {
+  id: string;
+  type:
+    | "EXAM_GRADED"
+    | "ASSIGNMENT_GRADED"
+    | "CERTIFICATE_ISSUED"
+    | "LESSON_PUBLISHED";
+  title: string;
+  body: string | null;
+  href: string | null;
+  readAt: string | null;
+  createdAt: string;
 }
 
 export interface TeacherAnalyticsOverview {
@@ -1747,6 +1765,34 @@ export const api = {
       `/api/v1/certificates/mine`,
       { token },
     ),
+
+  /** My own in-platform notifications (bell). */
+  listNotifications: (
+    token: string,
+    options?: { unread?: boolean; limit?: number },
+  ) => {
+    const params = new URLSearchParams();
+    if (options?.unread) params.set("unread", "true");
+    if (options?.limit) params.set("limit", String(options.limit));
+    const query = params.toString();
+    return apiFetch<{
+      notifications: NotificationRecord[];
+      unreadCount: number;
+    }>(`/api/v1/notifications${query ? `?${query}` : ""}`, { token });
+  },
+
+  markNotificationRead: (token: string, notificationId: string) =>
+    apiFetch<{ notification: NotificationRecord }>(
+      `/api/v1/notifications/${notificationId}/read`,
+      { token, method: "POST", body: {} },
+    ),
+
+  markAllNotificationsRead: (token: string) =>
+    apiFetch<{ updated: number }>(`/api/v1/notifications/read-all`, {
+      token,
+      method: "POST",
+      body: {},
+    }),
 
   listSections: (token: string, courseId: string) =>
     apiFetch<TeacherSection[]>(`/api/v1/teacher/courses/${courseId}/sections`, {

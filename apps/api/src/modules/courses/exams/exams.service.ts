@@ -18,6 +18,8 @@ import { IdempotencyService } from "../../payments/security/idempotency.service"
 import { ProgressionService } from "../progression/progression.service";
 import { assertLessonAccessible } from "../lessons/lesson-access";
 import { ExamExpiryScheduler } from "./expiry/exam-expiry.scheduler";
+import { NotificationsService } from "../../notifications/notifications.service";
+import { CertificatesService } from "../../certificates/certificates.service";
 
 @Injectable()
 export class ExamsService {
@@ -31,6 +33,10 @@ export class ExamsService {
     private progressionService: ProgressionService,
     @Optional()
     private readonly examExpiryScheduler?: ExamExpiryScheduler,
+    @Optional()
+    private readonly notifications?: NotificationsService,
+    @Optional()
+    private readonly certificates?: CertificatesService,
   ) {}
 
   // ==================== TEACHER METHODS ====================
@@ -346,6 +352,20 @@ export class ExamsService {
       attempt.examId,
       dto.score,
       passed,
+    );
+
+    // The student sees the result without refreshing the exam list.
+    void this.notifications?.examGraded({
+      tenantId,
+      studentId: attempt.studentId,
+      examId: attempt.examId,
+      examTitle: attempt.exam.title,
+      score: dto.score,
+    });
+    void this.certificates?.maybeIssueForExam(
+      tenantId,
+      attempt.studentId,
+      attempt.examId,
     );
 
     return { ...updated, unlocked };
@@ -730,6 +750,14 @@ export class ExamsService {
         autoGrade.score,
         autoGrade.passed,
       );
+      void this.notifications?.examGraded({
+        tenantId,
+        studentId: userId,
+        examId,
+        examTitle: exam.title,
+        score: autoGrade.score,
+      });
+      void this.certificates?.maybeIssueForExam(tenantId, userId, examId);
     } else {
       // SUBMITTED and TIMED_OUT both close the attempt — the client
       // auto-submits at zero, so the student handed in whatever they had.

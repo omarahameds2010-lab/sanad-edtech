@@ -3,12 +3,18 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  Optional,
 } from "@nestjs/common";
 import { PrismaService } from "../../tenants/prisma.service";
+import { CertificatesService } from "../../certificates/certificates.service";
 
 @Injectable()
 export class ProgressService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional()
+    private readonly certificates?: CertificatesService,
+  ) {}
 
   /**
    * Shared guard: verify the student has access to the lesson's course.
@@ -165,12 +171,19 @@ export class ProgressService {
   }
 
   async completeLesson(tenantId: string, userId: string, lessonId: string) {
-    await this.assertAccess(tenantId, userId, lessonId);
+    const lesson = await this.assertAccess(tenantId, userId, lessonId);
 
     const progress = await this.prisma.lessonProgress.upsert({
       where: { tenantId_userId_lessonId: { tenantId, userId, lessonId } },
       create: { tenantId, userId, lessonId, completedAt: new Date() },
       update: { completedAt: new Date() },
+    });
+
+    // Finishing the last lesson may complete the whole course.
+    void this.certificates?.maybeIssueCourseCompletion({
+      tenantId,
+      userId,
+      courseId: lesson.section.courseId,
     });
 
     return {

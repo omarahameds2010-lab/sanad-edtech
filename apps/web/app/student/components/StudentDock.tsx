@@ -7,6 +7,7 @@ import { useCommandPalette } from "@/app/hooks/useCommandPalette";
 import { useTheme } from "@/app/lib/theme-provider";
 import { LanguageSwitcher, useLang } from "@/app/components/landing/i18n";
 import LogoutDialog from "@/app/components/LogoutDialog";
+import { NotificationBell } from "@/app/components/notifications/NotificationBell";
 import { studentDict } from "@/app/student/i18n";
 import StudentOrb from "./StudentOrb";
 
@@ -246,6 +247,7 @@ export default function StudentDock() {
           );
         })}
         <span aria-hidden="true" className="sd-sep" />
+        <NotificationBell tone={dark ? "dark" : "light"} />
         <button
           type="button"
           className="sd-action"
@@ -368,6 +370,7 @@ export default function StudentDock() {
         <div className="sd-drawer-sep" aria-hidden="true" />
 
         <div className="sd-drawer-actions">
+          {menuOpen && <NotificationBell tone={dark ? "dark" : "light"} />}
           <button
             type="button"
             className="sd-drawer-action"

@@ -25,6 +25,7 @@ import { VideoModule } from "./modules/video/video.module";
 import { CoursesModule } from "./modules/courses/courses.module";
 import { AnalyticsModule } from "./modules/analytics/analytics.module";
 import { CertificatesModule } from "./modules/certificates/certificates.module";
+import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { FinanceModule } from "./modules/finance/finance.module";
 import { SanadModule } from "./modules/sanad/sanad.module";
 
@@ -84,6 +85,7 @@ import { SanadModule } from "./modules/sanad/sanad.module";
     CoursesModule,
     AnalyticsModule,
     CertificatesModule,
+    NotificationsModule,
     FinanceModule,
     SanadModule,
   ],

@@ -24,6 +24,8 @@ import {
 import { resolveBranchSources } from "../../sanad/sanad.scope";
 import { SanadScopeService } from "../../sanad/sanad.scope.service";
 import { SanadIngestService } from "../../sanad/sanad.ingest.service";
+import { NotificationsService } from "../../notifications/notifications.service";
+import { CertificatesService } from "../../certificates/certificates.service";
 
 @Injectable()
 export class AssignmentsService {
@@ -43,6 +45,12 @@ export class AssignmentsService {
     private sanadScope?: SanadScopeService,
     // Optional: graded student work is indexed in the background when set.
     private sanadIngest?: SanadIngestService,
+    // Optional: the in-platform notification written after grading. Never
+    // required for grading itself to succeed.
+    private notifications?: NotificationsService,
+    // Optional: a course-completion certificate is issued when this was the
+    // last outstanding unit.
+    private certificates?: CertificatesService,
   ) {}
 
   // ==================== TEACHER METHODS ====================
@@ -252,6 +260,7 @@ export class AssignmentsService {
   ) {
     const submission = await this.prisma.assignmentSubmission.findFirst({
       where: { id: submissionId, tenantId },
+      include: { assignment: { select: { title: true } } },
     });
 
     if (!submission) {
@@ -285,6 +294,20 @@ export class AssignmentsService {
       submission.studentId,
       submission.assignmentId,
       dto.score,
+    );
+
+    void this.notifications?.assignmentGraded({
+      tenantId,
+      studentId: submission.studentId,
+      assignmentId: submission.assignmentId,
+      assignmentTitle: submission.assignment.title,
+      score: dto.score,
+    });
+
+    void this.certificates?.maybeIssueForAssignment(
+      tenantId,
+      submission.studentId,
+      submission.assignmentId,
     );
 
     // Index the graded work so later SANAD queries can read the student's own

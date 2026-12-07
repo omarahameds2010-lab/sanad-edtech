@@ -18,6 +18,7 @@ import {
   SparkIcon,
   StudentsIcon,
 } from "./TeacherIcons";
+import { NotificationBell } from "@/app/components/notifications/NotificationBell";
 
 type IconProps = {
   size?: number;
@@ -106,6 +107,9 @@ export function TeacherSidebar({ pathname }: { pathname: string }) {
       </nav>
 
       <div className="tn-rail-foot">
+        <div className="tn-bell">
+          <NotificationBell tone="dark" />
+        </div>
         <Link
           href="/teacher/courses/new"
           className="tn-create"
