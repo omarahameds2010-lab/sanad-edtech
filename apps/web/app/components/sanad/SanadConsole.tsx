@@ -245,13 +245,6 @@ export default function SanadConsole({ role }: { role: Role }) {
             <p className="sn-eyebrow">{copy.eyebrow} · SANAD RAG</p>
             <h1 className="sn-title">{copy.title}</h1>
             <p className="sn-lead">{copy.lead}</p>
-            <div className="sn-flow" aria-label="مسار الطلب">
-              <span>واجهة المنصة</span>
-              <i aria-hidden>←</i>
-              <span>SANAD API</span>
-              <i aria-hidden>←</i>
-              <span>Qdrant + SQLite</span>
-            </div>
           </div>
         </div>
 
@@ -276,33 +269,6 @@ export default function SanadConsole({ role }: { role: Role }) {
         </div>
       </header>
 
-      <div className="sn-tiles">
-        <div className="sn-tile">
-          <span>محرك الاسترجاع</span>
-          <strong>SANAD RAG</strong>
-          <small>خدمة FastAPI مستقلة</small>
-        </div>
-        <div className="sn-tile">
-          <span>قاعدة المتجهات</span>
-          <strong>{status?.qdrantOk ? "متصل" : "—"}</strong>
-          <small>Qdrant</small>
-        </div>
-        <div className="sn-tile">
-          <span>فهرس المعرفة</span>
-          <strong>{status?.dbOk ? "متاح" : "—"}</strong>
-          <small>SQLite</small>
-        </div>
-        <div className="sn-tile">
-          <span>زمن الفحص</span>
-          <strong>{status ? formatLatency(status.latencyMs) : "…"}</strong>
-          <small>
-            {status
-              ? new Date(status.checkedAt).toLocaleTimeString("ar-EG")
-              : "لم يُفحص بعد"}
-          </small>
-        </div>
-      </div>
-
       <div className="sn-body">
         <div className="sn-main">
           <div className="sn-branches" role="group" aria-label="فرع المكتبة">
@@ -314,11 +280,6 @@ export default function SanadConsole({ role }: { role: Role }) {
                 aria-pressed={branch === item.id}
                 onClick={() => setBranch(item.id)}
               >
-                <span
-                  className="sn-chip-dot"
-                  style={{ background: item.color }}
-                  aria-hidden
-                />
                 {item.label}
                 {item.id !== "all" && branchCounts[item.id] ? (
                   <span className="sn-chip-count">{branchCounts[item.id]}</span>
@@ -530,15 +491,13 @@ export default function SanadConsole({ role }: { role: Role }) {
         <aside className="sn-side" aria-label="كيف تعمل الخدمة">
           <h2>كيف تعمل الخدمة؟</h2>
           <ol>
-            <li>سؤالك يصل إلى واجهة المنصة، وليس إلى سند مباشرة من المتصفح.</li>
+            <li>سؤالك يمر بواجهة المنصة، ولا يصل إلى سند من المتصفح مباشرة.</li>
             <li>
-              المنصة تحدد النطاق: اختيار الفرع يتحول إلى مصادر معتمدة على
-              الخادم.
+              المنصة تحدد النطاق: الفرع يتحول إلى مصادر معتمدة على الخادم.
             </li>
             <li>
-              سند يسترجع المقاطع من فهرس Qdrant ويعيد الأدلة وحدها دون توليد نص.
+              سند يسترجع المقاطع من فهرسه ويعيد الأدلة بمعرّف المصدر والمقطع.
             </li>
-            <li>كل استشهاد يعود بمعرّفه: المصدر ومعرّف المقطع.</li>
           </ol>
 
           <div className="sn-side-note">
@@ -547,12 +506,6 @@ export default function SanadConsole({ role }: { role: Role }) {
               سند خدمة مستقلة لا تشارك قاعدة بيانات المنصة. الاسترجاع فقط في هذه
               الواجهة، والدرجة النهائية تظل بيد المعلم.
             </p>
-          </div>
-
-          <div className="sn-side-meta">
-            <span>8 فروع معرفية</span>
-            <span>Qdrant + SQLite</span>
-            <span>بدون نموذج توليد</span>
           </div>
         </aside>
       </div>

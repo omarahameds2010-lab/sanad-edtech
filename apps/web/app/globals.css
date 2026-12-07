@@ -14305,6 +14305,7 @@ html[data-theme="light"] .student-shell .lp-footer--dark .lp-maker-arrow {
   --lc-line-strong: rgba(255, 255, 255, 0.16);
   --lc-emerald: #34d399;
   --lc-emerald-deep: #6ee7b7;
+  --lc-on-emerald: #04130d;
   --lc-emerald-line: rgba(52, 211, 153, 0.24);
   --lc-emerald-soft: rgba(52, 211, 153, 0.08);
   --lc-amber: #fbbf24;
@@ -14333,6 +14334,7 @@ html[data-theme="light"] .lc-page {
   --lc-line-strong: #cfc9bc;
   --lc-emerald: #047857;
   --lc-emerald-deep: #065f46;
+  --lc-on-emerald: #ffffff;
   --lc-emerald-line: rgba(4, 120, 87, 0.2);
   --lc-emerald-soft: rgba(4, 120, 87, 0.065);
   --lc-amber: #a66a24;
@@ -14676,10 +14678,11 @@ html[data-theme="light"] .lc-unit {
 }
 
 .lc-chapter-step + .lc-chapter-step::before {
-  content: "←";
+  content: "";
+  width: 14px;
+  height: 1px;
   margin-inline-end: 8px;
-  color: var(--lc-line-strong);
-  font-size: 10px;
+  background: var(--lc-line-strong);
 }
 
 .lc-chapter-step-dot {
@@ -14734,14 +14737,6 @@ html[data-theme="light"] .lc-unit {
   color: var(--lc-ink-soft);
 }
 
-.lc-chapter-count {
-  color: var(--lc-muted);
-  font-size: 10.5px;
-  font-weight: 600;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
 /* -- One clear next step -------------------------------------------- */
 .lc-next-step {
   display: flex;
@@ -14749,13 +14744,12 @@ html[data-theme="light"] .lc-unit {
   align-items: flex-start;
   gap: 4px;
   margin-top: 18px;
-  padding: 14px 16px;
-  border: 1px solid var(--lc-emerald-line);
-  border-radius: 14px;
-  background:
-    linear-gradient(135deg, var(--lc-emerald-soft), transparent 70%),
-    var(--lc-card);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  padding: 14px 16px 15px;
+  padding-inline-start: 18px;
+  border: 1px solid var(--lc-line);
+  border-inline-start: 2px solid var(--lc-emerald);
+  border-radius: 12px;
+  background: var(--lc-card);
 }
 
 .lc-next-step-kicker {
@@ -14791,7 +14785,7 @@ html[data-theme="light"] .lc-unit {
   padding: 9px 16px;
   border-radius: 10px;
   background: var(--lc-emerald);
-  color: #04130d;
+  color: var(--lc-on-emerald);
   font-size: 13px;
   font-weight: 750;
   line-height: 1.4;

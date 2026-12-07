@@ -358,8 +358,34 @@
   display: grid;
   gap: 2px;
   padding: 6px 10px;
+  border: 1px solid transparent;
   border-radius: 10px;
   background: var(--f-paper-2);
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color var(--f-dur-2) var(--f-ease-out),
+    transform var(--f-dur-2) var(--f-ease-out);
+}
+
+.equationItem:hover {
+  border-color: var(--f-hairline);
+  transform: translateY(-1px);
+}
+
+.explainLink {
+  margin-block-start: 8px;
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  color: var(--f-blue-deep);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .equationLabel {
@@ -892,6 +918,172 @@
 .tableWrap[data-density="compact"] .rowButton {
   min-block-size: 36px;
   padding: 2px 0;
+}
+
+/* --------------------------------------------- amount range + saved views */
+
+.amountForm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.amountInput {
+  border: 1px solid var(--f-hairline);
+  border-radius: 10px;
+  background: var(--f-paper);
+  color: var(--f-ink);
+  padding: 9px 10px;
+  min-block-size: 40px;
+  inline-size: 104px;
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.amountInput[aria-invalid="true"] {
+  border-color: var(--f-burgundy);
+}
+
+.amountError {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--f-burgundy);
+}
+
+.savedViews {
+  margin-block-start: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.savedChip {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--f-hairline);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--f-paper);
+}
+
+.savedChipApply {
+  border: 0;
+  background: transparent;
+  color: var(--f-ink);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 10px 7px 12px;
+  min-block-size: 36px;
+  cursor: pointer;
+}
+
+.savedChipApply:hover {
+  background: var(--f-paper-2);
+}
+
+.savedChipRemove {
+  border: 0;
+  border-inline-start: 1px solid var(--f-hairline);
+  background: transparent;
+  color: var(--f-muted);
+  font-size: 14px;
+  padding: 0 9px;
+  min-block-size: 36px;
+  cursor: pointer;
+}
+
+.savedChipRemove:hover {
+  color: var(--f-burgundy);
+  background: var(--f-burgundy-tint);
+}
+
+.saveForm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.viewNameInput {
+  border: 1px dashed var(--f-hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--f-ink);
+  padding: 7px 12px;
+  min-block-size: 36px;
+  inline-size: 170px;
+  font-size: 12px;
+  font-family: inherit;
+}
+
+.saveButton {
+  border: 1px solid var(--f-ink);
+  border-radius: 999px;
+  background: var(--f-ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 12px;
+  min-block-size: 36px;
+  cursor: pointer;
+}
+
+.saveButton:disabled {
+  background: transparent;
+  color: var(--f-muted);
+  border-color: var(--f-hairline);
+  cursor: not-allowed;
+}
+
+/* -------------------------------------------------- accessible data table */
+
+.dataTable {
+  margin-block-start: 12px;
+}
+
+.dataTableSummary {
+  inline-size: fit-content;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--f-blue-deep);
+  cursor: pointer;
+  padding: 6px 2px;
+  min-block-size: 32px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dataTableWrap {
+  overflow-x: auto;
+  margin-block-start: 6px;
+}
+
+.dataTableGrid {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.dataTableGrid th,
+.dataTableGrid td {
+  text-align: start;
+  padding: 7px 10px;
+  border-block-end: 1px solid var(--f-hairline);
+  white-space: nowrap;
+}
+
+.dataTableGrid thead th {
+  color: var(--f-muted);
+  font-weight: 600;
+  background: var(--f-paper-2);
+}
+
+.dataTableGrid tbody th {
+  font-weight: 600;
+  max-inline-size: 260px;
+  white-space: normal;
 }
 
 /* ------------------------------------------------------ course breakdown */

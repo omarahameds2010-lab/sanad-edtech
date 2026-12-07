@@ -171,44 +171,6 @@
   cursor: default;
 }
 
-/* -- Microservice tiles ---------------------------------------------- */
-.sn-tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-@media (min-width: 900px) {
-  .sn-tiles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.sn-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 14px 16px;
-  border: 1px solid var(--sn-hairline);
-  border-radius: 16px;
-  background: var(--sn-surface);
-}
-
-.sn-tile > span {
-  color: var(--sn-faint);
-  font-size: 12px;
-}
-
-.sn-tile > strong {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.sn-tile > small {
-  color: var(--sn-muted);
-  font-size: 11px;
-}
-
 /* -- Body layout ------------------------------------------------------ */
 .sn-body {
   display: grid;
@@ -267,12 +229,6 @@
   color: var(--sn-text);
   border-color: rgba(52, 211, 153, 0.5);
   background: var(--sn-accent-soft);
-}
-
-.sn-chip-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
 }
 
 /* -- Ask form --------------------------------------------------------- */
@@ -519,7 +475,8 @@
 .sn-branch-tag {
   padding: 2px 9px;
   border-radius: 999px;
-  border: 1px solid;
+  border: 1px solid var(--sn-hairline-strong);
+  color: var(--sn-muted);
   font-size: 11.5px;
   font-weight: 600;
 }
@@ -639,20 +596,6 @@
   color: var(--sn-muted);
   font-size: 12px;
   line-height: 1.8;
-}
-
-.sn-side-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.sn-side-meta span {
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--sn-hairline);
-  color: var(--sn-faint);
-  font-size: 10.5px;
 }
 
 /* -- Evidence drawer (in-context) ------------------------------------- */
@@ -962,29 +905,6 @@ html[data-theme="light"] .sn-select option {
 
 .sn-brand-copy {
   min-width: 0;
-}
-
-/* -- Microservice flow strip ------------------------------------------ */
-.sn-flow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-}
-
-.sn-flow span {
-  padding: 2px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--sn-hairline);
-  color: var(--sn-muted);
-  font-size: 10.5px;
-}
-
-.sn-flow i {
-  color: var(--sn-faint);
-  font-size: 11px;
-  font-style: normal;
 }
 
 /* -- Branch source counts --------------------------------------------- */

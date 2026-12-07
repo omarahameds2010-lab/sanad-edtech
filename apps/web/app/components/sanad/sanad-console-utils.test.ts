@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   allCitations,
-  branchColor,
   branchLabel,
   buildEvidenceMarkdown,
   citationText,
@@ -22,9 +21,8 @@ import {
 } from "./sanad-console-utils";
 
 describe("SANAD console helpers", () => {
-  it("resolves Arabic branch labels and colors", () => {
+  it("resolves Arabic branch labels", () => {
     expect(branchLabel("nahw")).toBe("النحو والإعراب");
-    expect(branchColor("nahw")).toBe("#10b981");
     expect(branchLabel("misc")).toBe("متفرقات");
     expect(branchLabel("missing")).toBe("missing");
   });

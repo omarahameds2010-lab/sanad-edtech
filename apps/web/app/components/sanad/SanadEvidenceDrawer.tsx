@@ -107,11 +107,6 @@ export default function SanadEvidenceDrawer({
                 aria-pressed={branch === item.id}
                 onClick={() => setBranch(item.id)}
               >
-                <span
-                  className="sn-chip-dot"
-                  style={{ background: item.color }}
-                  aria-hidden
-                />
                 {item.label}
               </button>
             ))}

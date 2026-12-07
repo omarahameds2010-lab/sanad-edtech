@@ -276,7 +276,8 @@ describe("finance helpers", () => {
 
     it("formats amounts in Arabic-Indic digits when asked", () => {
       const text = formatMoneyMinor("80000", "EGP", "arab");
-      expect(text).toContain("٨٠٠.٠٠");
+      // Arabic-Indic digits with the Arabic decimal separator (٫).
+      expect(text).toMatch(/٨٠٠[٫.]٠٠/);
       expect(text).not.toMatch(/[0-9]/);
     });
 

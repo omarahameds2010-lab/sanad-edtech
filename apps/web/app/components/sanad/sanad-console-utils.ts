@@ -23,10 +23,6 @@ export function branchLabel(id: string): string {
   return SANAD_BRANCHES.find((branch) => branch.id === id)?.label ?? id;
 }
 
-export function branchColor(id: string): string {
-  return SANAD_BRANCHES.find((branch) => branch.id === id)?.color ?? "#8b5cf6";
-}
-
 export function formatLatency(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return "—";
   if (ms < 1000) return `${Math.round(ms)} م.ث`;

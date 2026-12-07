@@ -47,6 +47,13 @@ export default function StudentCommandRegistrar() {
         perform: () => router.push("/student/exams"),
       },
       {
+        id: "go-sanad",
+        title: "افتح سند واسأل عن دليل",
+        category: "تنقل",
+        keywords: ["سند", "sanad", "ai", "استدلال", "مكتبة"],
+        perform: () => router.push("/student/sanad"),
+      },
+      {
         id: "browse-courses",
         title: "تصفح كتالوج الكورسات",
         category: "استكشاف",

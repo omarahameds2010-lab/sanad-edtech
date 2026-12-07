@@ -138,7 +138,7 @@ export default function TeacherExamGradingPage({
     <>
       <nav
         style={{
-          fontSize: 12,
+          fontSize: 14,
           color: "var(--text-muted)",
           marginBottom: "var(--space-sm)",
         }}
@@ -159,7 +159,7 @@ export default function TeacherExamGradingPage({
       >
         <div className="card" style={{ textAlign: "center" }}>
           <div style={{ fontSize: 28, fontWeight: 700 }}>{stats.total}</div>
-          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+          <div style={{ fontSize: 14, color: "var(--text-muted)" }}>
             الإجمالي
           </div>
         </div>
@@ -167,7 +167,7 @@ export default function TeacherExamGradingPage({
           <div style={{ fontSize: 28, fontWeight: 700, color: "#fbbf24" }}>
             {stats.pending}
           </div>
-          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+          <div style={{ fontSize: 14, color: "var(--text-muted)" }}>
             بانتظار التصحيح
           </div>
         </div>
@@ -175,13 +175,13 @@ export default function TeacherExamGradingPage({
           <div style={{ fontSize: 28, fontWeight: 700, color: "#10b981" }}>
             {stats.graded}
           </div>
-          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>مُصحّح</div>
+          <div style={{ fontSize: 14, color: "var(--text-muted)" }}>مُصحّح</div>
         </div>
         <div className="card" style={{ textAlign: "center" }}>
           <div style={{ fontSize: 28, fontWeight: 700, color: "#10b981" }}>
             {stats.passed}
           </div>
-          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>ناجح</div>
+          <div style={{ fontSize: 14, color: "var(--text-muted)" }}>ناجح</div>
         </div>
       </div>
 
@@ -219,7 +219,7 @@ export default function TeacherExamGradingPage({
                       </Link>
                       <div
                         style={{
-                          fontSize: 11,
+                          fontSize: 14,
                           fontWeight: 400,
                           color: "var(--text-muted)",
                         }}
@@ -242,7 +242,7 @@ export default function TeacherExamGradingPage({
                           display: "inline-block",
                           padding: "2px 10px",
                           borderRadius: "999px",
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: 600,
                           background: `${statusColor(att.status)}20`,
                           color: statusColor(att.status),
@@ -259,7 +259,7 @@ export default function TeacherExamGradingPage({
                     <td
                       style={{
                         padding: "var(--space-md)",
-                        fontSize: 12,
+                        fontSize: 14,
                         color: "var(--text-muted)",
                       }}
                     >
@@ -279,7 +279,7 @@ export default function TeacherExamGradingPage({
                           setFeedback("");
                           setNotice(null);
                         }}
-                        style={{ padding: "4px 12px", fontSize: 12 }}
+                        style={{ padding: "4px 12px", fontSize: 14 }}
                       >
                         تعديل التقييم
                       </button>

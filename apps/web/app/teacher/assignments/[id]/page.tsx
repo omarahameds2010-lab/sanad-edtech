@@ -212,7 +212,7 @@ export default function TeacherAssignmentGradingPage({
     <>
       <nav
         style={{
-          fontSize: 12,
+          fontSize: 14,
           color: "var(--text-muted)",
           marginBottom: "var(--space-sm)",
         }}
@@ -234,7 +234,7 @@ export default function TeacherAssignmentGradingPage({
       >
         <div className="card" style={{ textAlign: "center" }}>
           <div style={{ fontSize: 28, fontWeight: 700 }}>{stats.total}</div>
-          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+          <div style={{ fontSize: 14, color: "var(--text-muted)" }}>
             الإجمالي
           </div>
         </div>
@@ -242,7 +242,7 @@ export default function TeacherAssignmentGradingPage({
           <div style={{ fontSize: 28, fontWeight: 700, color: "#fbbf24" }}>
             {stats.pending}
           </div>
-          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+          <div style={{ fontSize: 14, color: "var(--text-muted)" }}>
             بانتظار التصحيح
           </div>
         </div>
@@ -250,7 +250,7 @@ export default function TeacherAssignmentGradingPage({
           <div style={{ fontSize: 28, fontWeight: 700, color: "#10b981" }}>
             {stats.graded}
           </div>
-          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>مُصحّح</div>
+          <div style={{ fontSize: 14, color: "var(--text-muted)" }}>مُصحّح</div>
         </div>
       </div>
 
@@ -288,7 +288,7 @@ export default function TeacherAssignmentGradingPage({
                       </Link>
                       <div
                         style={{
-                          fontSize: 11,
+                          fontSize: 14,
                           fontWeight: 400,
                           color: "var(--text-muted)",
                         }}
@@ -300,7 +300,7 @@ export default function TeacherAssignmentGradingPage({
                     <td
                       style={{
                         padding: "var(--space-md)",
-                        fontSize: 12,
+                        fontSize: 14,
                         fontWeight: 600,
                       }}
                       dir="ltr"
@@ -313,7 +313,7 @@ export default function TeacherAssignmentGradingPage({
                           display: "inline-block",
                           padding: "2px 10px",
                           borderRadius: "999px",
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: 600,
                           background: `${statusColor(sub.status)}20`,
                           color: statusColor(sub.status),
@@ -330,7 +330,7 @@ export default function TeacherAssignmentGradingPage({
                     <td
                       style={{
                         padding: "var(--space-md)",
-                        fontSize: 12,
+                        fontSize: 14,
                         color: "var(--text-muted)",
                       }}
                     >
@@ -350,7 +350,7 @@ export default function TeacherAssignmentGradingPage({
                           setFeedback(sub.feedback ?? "");
                           setNotice(null);
                         }}
-                        style={{ padding: "4px 12px", fontSize: 12 }}
+                        style={{ padding: "4px 12px", fontSize: 14 }}
                       >
                         تصحيح
                       </button>
@@ -395,7 +395,7 @@ export default function TeacherAssignmentGradingPage({
               <h3 style={{ marginBottom: "var(--space-md)" }}>التصحيح</h3>
               <p
                 style={{
-                  fontSize: 13,
+                  fontSize: 16,
                   color: "var(--text-muted)",
                   marginBottom: 8,
                 }}
@@ -409,7 +409,7 @@ export default function TeacherAssignmentGradingPage({
                 style={{ display: "block", marginBottom: "var(--space-sm)" }}
               >
                 <span
-                  style={{ display: "block", fontSize: 13, marginBottom: 4 }}
+                  style={{ display: "block", fontSize: 16, marginBottom: 4 }}
                 >
                   الدرجة (0–100)
                 </span>
@@ -427,7 +427,7 @@ export default function TeacherAssignmentGradingPage({
                 style={{ display: "block", marginBottom: "var(--space-md)" }}
               >
                 <span
-                  style={{ display: "block", fontSize: 13, marginBottom: 4 }}
+                  style={{ display: "block", fontSize: 16, marginBottom: 4 }}
                 >
                   ملاحظات للطالب
                 </span>
@@ -440,7 +440,7 @@ export default function TeacherAssignmentGradingPage({
                 />
               </label>
               {notice && (
-                <p style={{ fontSize: 13, marginBottom: "var(--space-sm)" }}>
+                <p style={{ fontSize: 16, marginBottom: "var(--space-sm)" }}>
                   {notice}
                 </p>
               )}
@@ -509,7 +509,7 @@ export default function TeacherAssignmentGradingPage({
                     onClick={() => setAskBranch(b.id)}
                     style={{
                       padding: "4px 10px",
-                      fontSize: 12,
+                      fontSize: 14,
                       borderRadius: 999,
                       border: `1px solid ${b.color}`,
                       background:
@@ -544,11 +544,11 @@ export default function TeacherAssignmentGradingPage({
                     background: "var(--bg-surface)",
                     borderRadius: 8,
                     padding: 8,
-                    fontSize: 13,
+                    fontSize: 16,
                     marginBottom: 6,
                   }}
                 >
-                  <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                  <div style={{ fontSize: 14, color: "var(--text-muted)" }}>
                     {p.source_id} · {p.branch}
                   </div>
                   <div>{p.text.slice(0, 220)}</div>
@@ -581,7 +581,7 @@ export default function TeacherAssignmentGradingPage({
                       { id: `c${c.length + 1}`, description: "", max_score: 0 },
                     ])
                   }
-                  style={{ fontSize: 12 }}
+                  style={{ fontSize: 14 }}
                 >
                   + معيار
                 </button>
@@ -633,7 +633,7 @@ export default function TeacherAssignmentGradingPage({
                   {aiResult.needsTeacherReview && (
                     <p
                       style={{
-                        fontSize: 12,
+                        fontSize: 14,
                         color: "#f59e0b",
                         fontWeight: 700,
                         marginBottom: 6,

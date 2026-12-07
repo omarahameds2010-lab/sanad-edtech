@@ -405,7 +405,7 @@ export default function StudentExamRunnerPage({
                 {result?.isTimedOut
                   ? "انتهى الوقت وتم التسليم تلقائيًا."
                   : latest?.passed === true
-                    ? "مبروك النجاح 🎉 كمّل المحاضرة للآخر."
+                    ? "مبروك النجاح — كمّل المحاضرة للآخر."
                     : latest?.passed === false
                       ? "مفيش مشكلة — راجع الشرح وحاول تاني، المحاولة التانية بتبني على الأولى."
                       : (result?.message ?? "تم استلام إجاباتك بنجاح.")}

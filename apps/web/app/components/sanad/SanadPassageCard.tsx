@@ -3,7 +3,6 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import type { AskSanadPassage } from "@/app/lib/api";
 import {
-  branchColor,
   branchLabel,
   citationText,
   highlightSegments,
@@ -56,19 +55,11 @@ export default function SanadPassageCard({
     <li className="sn-passage" style={{ "--sn-i": index } as CSSProperties}>
       <header className="sn-passage-head">
         <span className="sn-passage-index">{index + 1}</span>
-        <span
-          className="sn-branch-tag"
-          style={{
-            color: branchColor(passage.branch),
-            borderColor: `${branchColor(passage.branch)}44`,
-          }}
-        >
-          {branchLabel(passage.branch)}
-        </span>
+        <span className="sn-branch-tag">{branchLabel(passage.branch)}</span>
         {index === 0 ? <span className="sn-top">الأقرب</span> : null}
         <code className="sn-source">{passage.source_id}</code>
-        <span className="sn-score-num" title="درجة المطابقة النسبية">
-          {passage.score.toFixed(3)}
+        <span className="sn-score-num" title="المطابقة النسبية داخل النتائج">
+          {score}%
         </span>
       </header>
 

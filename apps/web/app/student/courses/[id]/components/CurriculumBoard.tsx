@@ -106,7 +106,6 @@ export function CurriculumBoard({
   const finishedTotal = tasks.filter(taskFinished).length;
   const finishedPercent =
     tasks.length === 0 ? 0 : Math.round((finishedTotal / tasks.length) * 100);
-  const hasExpired = tasks.some((task) => task.lesson.lockStatus === "EXPIRED");
   const description = course.description ?? course.shortDescription;
   const startHref = startTask
     ? ((linkForTask ? linkForTask(startTask) : taskHref(startTask, courseId)) ??
@@ -201,17 +200,13 @@ export function CurriculumBoard({
               style={{ width: `${finishedPercent}%` }}
             />
           </div>
-          <p className="lc-availability-note">
-            {summary.total === 0
-              ? "لا توجد مهام منشورة في هذا المسار بعد."
-              : allChaptersDone
-                ? "خلصت كل المحاضرات المتاحة في المسار — برافو عليك! راجعها وقت ما تحب."
-                : summary.open === summary.total
-                  ? "جميع مهام المسار متاحة الآن."
-                  : hasExpired
-                    ? `${summary.open} من ${summary.total} مهام متاحة الآن — بعض المهام انتهت.`
-                    : `${summary.open} من ${summary.total} مهام متاحة الآن — الباقي يُفتح بالتسلسل.`}
-          </p>
+          {(summary.total === 0 || allChaptersDone) && (
+            <p className="lc-availability-note">
+              {summary.total === 0
+                ? "لا توجد مهام منشورة في هذا المسار بعد."
+                : "خلصت كل المحاضرات المتاحة في المسار — برافو عليك! راجعها وقت ما تحب."}
+            </p>
+          )}
         </div>
       </header>
 
@@ -236,9 +231,7 @@ export function CurriculumBoard({
               >
                 <header className="lc-unit-head">
                   <div className="lc-unit-heading">
-                    <p className="lc-eyebrow">
-                      {isLecture ? "مسار المحاضرة" : "مسار الوحدة"}
-                    </p>
+                    {!isLecture && <p className="lc-eyebrow">مسار الوحدة</p>}
                     <h2 className="lc-unit-title">{chapter.sectionTitle}</h2>
                     {isLecture && (
                       <ol
@@ -280,9 +273,6 @@ export function CurriculumBoard({
                     <span className="lc-unit-index" aria-hidden="true">
                       {String(index + 1).padStart(2, "0")}
                     </span>
-                    <span className="lc-unit-count">
-                      {taskCountLabel(sectionTasks.length)}
-                    </span>
                     {isLecture && (
                       <span
                         className="lc-chapter-state"
@@ -293,11 +283,6 @@ export function CurriculumBoard({
                           : chapter.state === "active"
                             ? "شغّال عليها"
                             : "لم تبدأ"}
-                      </span>
-                    )}
-                    {isLecture && (
-                      <span className="lc-chapter-count">
-                        خلصت {chapter.finishedCount} من {chapter.totalCount}
                       </span>
                     )}
                   </div>

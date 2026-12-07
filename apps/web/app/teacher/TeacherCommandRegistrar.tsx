@@ -50,6 +50,13 @@ const teacherActions: CommandAction[] = [
     perform: () => window.location.assign("/teacher/exams"),
   },
   {
+    id: "go-sanad",
+    title: "افتح سند للاستدلال",
+    category: "تنقل",
+    keywords: ["go", "sanad", "ai", "evidence", "سند", "أدلة"],
+    perform: () => window.location.assign("/teacher/sanad"),
+  },
+  {
     id: "go-settings",
     title: "افتح الإعدادات",
     category: "تنقل",

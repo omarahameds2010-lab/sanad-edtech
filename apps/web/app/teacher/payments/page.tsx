@@ -57,6 +57,7 @@ import {
   toMinor,
   transactionKindLabel,
   type Numerals,
+  type SavedFinanceView,
 } from "./lib/finance";
 import s from "./finance.module.css";
 
@@ -140,6 +141,7 @@ function downloadCsv(filename: string, content: string) {
  */
 function CountUpMoney({ value }: { value: string }) {
   const target = toMinor(value);
+  const numerals = useNumerals();
   const [shown, setShown] = useState<bigint>(target);
 
   useEffect(() => {
@@ -172,8 +174,10 @@ function CountUpMoney({ value }: { value: string }) {
 
   return (
     <span className={s.countUp}>
-      <span className={s.srOnly}>{formatMoneyMinor(value)}</span>
-      <bdi aria-hidden>{formatMoneyMinor(shown)}</bdi>
+      <span className={s.srOnly}>
+        {formatMoneyMinor(value, "EGP", numerals)}
+      </span>
+      <bdi aria-hidden>{formatMoneyMinor(shown, "EGP", numerals)}</bdi>
     </span>
   );
 }
@@ -187,14 +191,15 @@ function Money({
   direction?: "IN" | "OUT";
   className?: string;
 }) {
+  const numerals = useNumerals();
   if (!direction) {
     return (
       <bdi className={`${s.money} ${className ?? ""}`}>
-        {formatMoneyMinor(value)}
+        {formatMoneyMinor(value, "EGP", numerals)}
       </bdi>
     );
   }
-  const { sign, glyph, amount } = signedMoney(value, direction);
+  const { sign, glyph, amount } = signedMoney(value, direction, numerals);
   return (
     <span className={`${s.money} ${className ?? ""}`}>
       <span className={s.srOnly}>
@@ -276,6 +281,7 @@ function TrendStrip({
   activePeriod: string;
   onSelect: (key: string) => void;
 }) {
+  const numerals = useNumerals();
   if (!trend) return null;
   const hasActivity = trend.months.some(
     (month) =>
@@ -319,8 +325,8 @@ function TrendStrip({
               className={`${s.trendMonth} ${active ? s.trendMonthActive : ""}`}
               onClick={() => onSelect(month.key)}
               aria-pressed={active}
-              title={`${periodLabel(month.key)} · محصّل ${formatMoneyMinor(month.collectedMinor)} · مرتجع ${formatMoneyMinor(month.refundedMinor)}`}
-              aria-label={`${periodLabel(month.key)}: محصّل ${formatMoneyMinor(month.collectedMinor)}، مرتجع ${formatMoneyMinor(month.refundedMinor)}`}
+              title={`${periodLabel(month.key, numerals)} · محصّل ${formatMoneyMinor(month.collectedMinor, "EGP", numerals)} · مرتجع ${formatMoneyMinor(month.refundedMinor, "EGP", numerals)}`}
+              aria-label={`${periodLabel(month.key, numerals)}: محصّل ${formatMoneyMinor(month.collectedMinor, "EGP", numerals)}، مرتجع ${formatMoneyMinor(month.refundedMinor, "EGP", numerals)}`}
             >
               <span className={s.trendBarTrack} aria-hidden>
                 <span
@@ -339,7 +345,7 @@ function TrendStrip({
                 ) : null}
               </span>
               <span className={s.trendMonthLabel}>
-                {shortPeriodLabel(month.key)}
+                {shortPeriodLabel(month.key, numerals)}
               </span>
             </button>
           );
@@ -351,6 +357,45 @@ function TrendStrip({
         <span className={`${s.legendSwatch} ${s.legendRefunded}`} aria-hidden />
         مرتجع
       </p>
+
+      <details className={s.dataTable}>
+        <summary className={s.dataTableSummary}>عرض كجدول</summary>
+        <div className={s.dataTableWrap}>
+          <table className={s.dataTableGrid}>
+            <caption className={s.srOnly}>حركة آخر ٦ شهور لكل شهر</caption>
+            <thead>
+              <tr>
+                <th scope="col">الشهر</th>
+                <th scope="col">محصّل</th>
+                <th scope="col">مرتجع</th>
+                <th scope="col">صافي</th>
+              </tr>
+            </thead>
+            <tbody>
+              {trend.months.map((month) => (
+                <tr key={month.key}>
+                  <th scope="row">{periodLabel(month.key, numerals)}</th>
+                  <td>
+                    <bdi>
+                      {formatMoneyMinor(month.collectedMinor, "EGP", numerals)}
+                    </bdi>
+                  </td>
+                  <td>
+                    <bdi>
+                      {formatMoneyMinor(month.refundedMinor, "EGP", numerals)}
+                    </bdi>
+                  </td>
+                  <td>
+                    <bdi>
+                      {formatMoneyMinor(month.netMinor, "EGP", numerals)}
+                    </bdi>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </section>
   );
 }
@@ -362,6 +407,7 @@ function BreakdownPanel({
   breakdown: FinanceCourseBreakdown | null;
   onSelectCourse: (courseId: string) => void;
 }) {
+  const numerals = useNumerals();
   if (!breakdown || breakdown.rows.length === 0) return null;
   const max = Math.max(
     1,
@@ -400,7 +446,7 @@ function BreakdownPanel({
                 className={s.breakdownRow}
                 onClick={() => row.courseId && onSelectCourse(row.courseId)}
                 disabled={!row.courseId}
-                aria-label={`${row.courseName}: صافي ${formatMoneyMinor(row.netMinor)}، اعرض حركاته`}
+                aria-label={`${row.courseName}: صافي ${formatMoneyMinor(row.netMinor, "EGP", numerals)}، اعرض حركاته`}
               >
                 <span className={s.breakdownName}>{row.courseName}</span>
                 <span className={s.breakdownTrack} aria-hidden>
@@ -417,11 +463,11 @@ function BreakdownPanel({
                   }`}
                 >
                   {net > toMinor("0") ? "+" : ""}
-                  {formatMoneyMinor(row.netMinor)}
+                  {formatMoneyMinor(row.netMinor, "EGP", numerals)}
                 </bdi>
                 <span className={s.breakdownMeta}>
-                  محصّل {formatMoneyMinor(row.collectedMinor)} · مرتجع{" "}
-                  {formatMoneyMinor(row.refundedMinor)}
+                  محصّل {formatMoneyMinor(row.collectedMinor, "EGP", numerals)}{" "}
+                  · مرتجع {formatMoneyMinor(row.refundedMinor, "EGP", numerals)}
                 </span>
               </button>
             </li>
@@ -436,11 +482,25 @@ function BreakdownPanel({
                 <span className={s.breakdownBarGhost} />
               </span>
               <bdi className={s.breakdownAmount}>
-                {formatMoneyMinor(breakdown.unattributed.collectedMinor)}
+                {formatMoneyMinor(
+                  breakdown.unattributed.collectedMinor,
+                  "EGP",
+                  numerals,
+                )}
               </bdi>
               <span className={s.breakdownMeta}>
-                محصّل {formatMoneyMinor(breakdown.unattributed.collectedMinor)}{" "}
-                · مرتجع {formatMoneyMinor(breakdown.unattributed.refundedMinor)}
+                محصّل{" "}
+                {formatMoneyMinor(
+                  breakdown.unattributed.collectedMinor,
+                  "EGP",
+                  numerals,
+                )}{" "}
+                · مرتجع{" "}
+                {formatMoneyMinor(
+                  breakdown.unattributed.refundedMinor,
+                  "EGP",
+                  numerals,
+                )}
               </span>
             </div>
           </li>
@@ -454,6 +514,69 @@ function BreakdownPanel({
           ? " الشهر فيه حركات أكتر من سقف الفحص، فالتوزيع ناقص."
           : ""}
       </p>
+
+      <details className={s.dataTable}>
+        <summary className={s.dataTableSummary}>عرض كجدول</summary>
+        <div className={s.dataTableWrap}>
+          <table className={s.dataTableGrid}>
+            <caption className={s.srOnly}>
+              توزيع حركات الشهر على الكورسات
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">الكورس</th>
+                <th scope="col">محصّل</th>
+                <th scope="col">مرتجع</th>
+                <th scope="col">صافي</th>
+              </tr>
+            </thead>
+            <tbody>
+              {breakdown.rows.map((row) => (
+                <tr key={row.courseId ?? row.courseName}>
+                  <th scope="row">{row.courseName}</th>
+                  <td>
+                    <bdi>
+                      {formatMoneyMinor(row.collectedMinor, "EGP", numerals)}
+                    </bdi>
+                  </td>
+                  <td>
+                    <bdi>
+                      {formatMoneyMinor(row.refundedMinor, "EGP", numerals)}
+                    </bdi>
+                  </td>
+                  <td>
+                    <bdi>{formatMoneyMinor(row.netMinor, "EGP", numerals)}</bdi>
+                  </td>
+                </tr>
+              ))}
+              {hasUnattributed ? (
+                <tr>
+                  <th scope="row">بدون كورس مرتبط</th>
+                  <td>
+                    <bdi>
+                      {formatMoneyMinor(
+                        breakdown.unattributed.collectedMinor,
+                        "EGP",
+                        numerals,
+                      )}
+                    </bdi>
+                  </td>
+                  <td>
+                    <bdi>
+                      {formatMoneyMinor(
+                        breakdown.unattributed.refundedMinor,
+                        "EGP",
+                        numerals,
+                      )}
+                    </bdi>
+                  </td>
+                  <td>—</td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </section>
   );
 }
@@ -465,6 +588,7 @@ function JourneyBar({
   overview: FinanceOverview;
   onFilter: (state: StateFilter) => void;
 }) {
+  const numerals = useNumerals();
   const segments = journeySegments(
     overview.totals.collectedMinor,
     overview.totals.refundedMinor,
@@ -481,7 +605,7 @@ function JourneyBar({
       <div
         className={s.journeyBar}
         role="img"
-        aria-label={`من إجمالي المحصّل: صافي لك ${formatMoneyMinor(netMinor)} ومرتجع ${formatMoneyMinor(refundedMinor)}`}
+        aria-label={`من إجمالي المحصّل: صافي لك ${formatMoneyMinor(netMinor, "EGP", numerals)} ومرتجع ${formatMoneyMinor(refundedMinor, "EGP", numerals)}`}
       >
         {segments.map((segment) => (
           <span
@@ -498,11 +622,13 @@ function JourneyBar({
           type="button"
           className={s.legendItem}
           onClick={() => onFilter("received")}
-          aria-label={`اعرض حركات التحصيل، صافي لك ${formatMoneyMinor(netMinor)}`}
+          aria-label={`اعرض حركات التحصيل، صافي لك ${formatMoneyMinor(netMinor, "EGP", numerals)}`}
         >
           <span className={`${s.legendSwatch} ${s.legendNet}`} aria-hidden />
           <span>صافي لك</span>
-          <bdi className={s.legendAmount}>{formatMoneyMinor(netMinor)}</bdi>
+          <bdi className={s.legendAmount}>
+            {formatMoneyMinor(netMinor, "EGP", numerals)}
+          </bdi>
           <span className={s.legendArrow} aria-hidden>
             ←
           </span>
@@ -511,7 +637,7 @@ function JourneyBar({
           type="button"
           className={s.legendItem}
           onClick={() => onFilter("refunded")}
-          aria-label={`اعرض المرتجعات، ${formatMoneyMinor(refundedMinor)}`}
+          aria-label={`اعرض المرتجعات، ${formatMoneyMinor(refundedMinor, "EGP", numerals)}`}
         >
           <span
             className={`${s.legendSwatch} ${s.legendRefunded}`}
@@ -519,7 +645,7 @@ function JourneyBar({
           />
           <span>مرتجع</span>
           <bdi className={s.legendAmount}>
-            {formatMoneyMinor(refundedMinor)}
+            {formatMoneyMinor(refundedMinor, "EGP", numerals)}
           </bdi>
           <span className={s.legendArrow} aria-hidden>
             ←
@@ -565,6 +691,7 @@ function OverviewPanel({
   onShowLedger: (state: StateFilter) => void;
   onShowCourse: (courseId: string) => void;
 }) {
+  const numerals = useNumerals();
   const negativeNet =
     toMinor(overview.totals.netAfterRefundsMinor) < toMinor("0");
   return (
@@ -595,44 +722,74 @@ function OverviewPanel({
             ) : null}
 
             <div className={s.equation}>
-              <span className={s.equationItem}>
+              <button
+                type="button"
+                className={s.equationItem}
+                onClick={() => onShowLedger("received")}
+                aria-label="اعرض حركات التحصيل"
+              >
                 <span className={s.equationLabel}>محصّل</span>
                 <bdi className={`${s.equationValue} ${s.equationIn}`}>
-                  {formatMoneyMinor(overview.totals.collectedMinor)}
+                  {formatMoneyMinor(
+                    overview.totals.collectedMinor,
+                    "EGP",
+                    numerals,
+                  )}
                 </bdi>
-              </span>
+              </button>
               <span className={s.equationOp}>
                 <span aria-hidden>−</span>
                 <span className={s.srOnly}>ناقص</span>
               </span>
-              <span className={s.equationItem}>
+              <button
+                type="button"
+                className={s.equationItem}
+                onClick={() => onShowLedger("refunded")}
+                aria-label="اعرض حركات المرتجع"
+              >
                 <span className={s.equationLabel}>مرتجع</span>
                 <bdi className={`${s.equationValue} ${s.equationOut}`}>
-                  {formatMoneyMinor(overview.totals.refundedMinor)}
+                  {formatMoneyMinor(
+                    overview.totals.refundedMinor,
+                    "EGP",
+                    numerals,
+                  )}
                 </bdi>
-              </span>
+              </button>
               <span className={s.equationOp}>
                 <span aria-hidden>=</span>
                 <span className={s.srOnly}>يساوي</span>
               </span>
-              <span className={`${s.equationItem} ${s.equationTotal}`}>
+              <button
+                type="button"
+                className={`${s.equationItem} ${s.equationTotal}`}
+                onClick={() => onShowLedger("all")}
+                aria-label="اعرض كل الحركات اللي كوّنت الرقم"
+              >
                 <span className={s.equationLabel}>صافي</span>
                 <bdi className={s.equationValue}>
-                  {formatMoneyMinor(overview.totals.netAfterRefundsMinor)}
+                  {formatMoneyMinor(
+                    overview.totals.netAfterRefundsMinor,
+                    "EGP",
+                    numerals,
+                  )}
                 </bdi>
-              </span>
+              </button>
             </div>
           </div>
           <div className={s.asOf}>
             <span className={s.asOfLive}>
               <span className={s.liveDot} aria-hidden />
-              آخر تحديث {formatFinanceDateTime(overview.asOf)}
+              آخر تحديث {formatFinanceDateTime(overview.asOf, numerals)}
             </span>
             {overview.pendingGatewayConfirmation > 0 ? (
               <>
                 <br />
-                {formatCount(overview.pendingGatewayConfirmation)} دفعة بانتظار
-                تأكيد بوابة الدفع
+                {formatCount(
+                  overview.pendingGatewayConfirmation,
+                  numerals,
+                )}{" "}
+                دفعة بانتظار تأكيد بوابة الدفع
               </>
             ) : null}
           </div>
@@ -649,41 +806,40 @@ function OverviewPanel({
         </div>
       </section>
 
-      <div className={s.kpis}>
-        <Kpi
-          label="محصّل"
-          tone="emerald"
-          value={<Money value={overview.totals.collectedMinor} />}
-          definition={`${formatCount(overview.totals.captureCount)} حركة تحصيل مؤكدة في الفترة، من الدفتر.`}
+      <div className={s.statStrip}>
+        <button
+          type="button"
+          className={s.stat}
           onClick={() => onShowLedger("received")}
-          actionLabel="اعرض التحصيل"
-        />
-        <Kpi
-          label="مرتجع"
-          tone="burgundy"
-          value={<Money value={overview.totals.refundedMinor} />}
-          definition={`${formatCount(overview.totals.refundCount)} عملية استرداد في الفترة.`}
+        >
+          <span className={s.statLabel}>محصّل</span>
+          <span className={`${s.statValue} ${s.statValueIn}`}>
+            <Money value={overview.totals.collectedMinor} />
+          </span>
+          <span className={s.statHint}>
+            {formatCount(overview.totals.captureCount, numerals)} حركة · اعرض
+          </span>
+        </button>
+        <button
+          type="button"
+          className={s.stat}
           onClick={() => onShowLedger("refunded")}
-          actionLabel="اعرض المرتجعات"
-        />
-        <Kpi
-          label="عمولة المنصة"
-          tone="muted"
-          value="غير مسجلة"
-          definition="العمولة لسه مش متسجلة في الدفتر بنسبة محفوظة وقت التحصيل، فمفيش رقم تقديري هنا."
-        />
-        <Kpi
-          label="طلاب دافعين"
-          tone="muted"
-          value={formatCount(overview.payingStudents)}
-          definition="عدد الطلاب المختلفين اللي اتحصّل منهم مبلغ في الفترة، من الدفتر. الطالب اللي دفع مرتين بيتحسب مرة واحدة."
-        />
-        <Kpi
-          label="التحويلات"
-          tone="muted"
-          value="غير متتبعة"
-          definition="مفيش سجل تحويلات (payouts) لسه، فمفيش تاريخ أو حالة تحويل نعرضها."
-        />
+        >
+          <span className={s.statLabel}>مرتجع</span>
+          <span className={`${s.statValue} ${s.statValueOut}`}>
+            <Money value={overview.totals.refundedMinor} />
+          </span>
+          <span className={s.statHint}>
+            {formatCount(overview.totals.refundCount, numerals)} استرداد · اعرض
+          </span>
+        </button>
+        <div className={s.stat}>
+          <span className={s.statLabel}>طلاب دافعين</span>
+          <span className={s.statValue}>
+            {formatCount(overview.payingStudents, numerals)}
+          </span>
+          <span className={s.statHint}>بيتحسب الطالب مرة واحدة</span>
+        </div>
       </div>
 
       <TrendStrip
@@ -694,79 +850,47 @@ function OverviewPanel({
 
       <BreakdownPanel breakdown={breakdown} onSelectCourse={onShowCourse} />
 
-      <div className={s.split}>
-        <section className={s.panel} aria-labelledby="finance-payout-title">
-          <h2 className={s.panelTitle} id="finance-payout-title">
-            التحويل القادم
-          </h2>
-          <p className={s.panelBody}>
-            لما يبقى فيه رصيد متاح وتحويلات مسجلة، هتلاقي هنا التاريخ والمبلغ
-            والحالة ورقم المرجع.
-          </p>
-          <span className={s.payoutState}>
-            <ClockIcon size={15} />
-            مفيش موعد تحويل متاح لسه
+      <div className={s.toolsStrip}>
+        <span className={s.toolsPayout}>
+          <ClockIcon size={14} />
+          التحويل القادم: مش متاح لسه
+        </span>
+        <div className={s.toolsActions}>
+          <button
+            type="button"
+            className={`${s.exportButton} ${s.exportButtonActive} ${
+              exportDone ? s.exportButtonDone : ""
+            }`}
+            onClick={onExportCsv}
+            disabled={exporting}
+            aria-describedby="finance-export-note"
+          >
+            {exportDone ? (
+              <>
+                <CheckIcon size={14} /> تم التنزيل
+              </>
+            ) : exporting ? (
+              "جاري التجهيز…"
+            ) : (
+              "CSV"
+            )}
+          </button>
+          <button
+            type="button"
+            className={`${s.exportButton} ${s.exportButtonActive}`}
+            onClick={() => window.print()}
+          >
+            طباعة / PDF
+          </button>
+          <span className={s.toolsNote} id="finance-export-note">
+            CSV لكل سطور الفلتر الحالي. PDF وExcel لسه مش متاحين.
           </span>
-        </section>
-
-        <section className={s.panel} aria-labelledby="finance-export-title">
-          <h2 className={s.panelTitle} id="finance-export-title">
-            تصدير الكشف
-          </h2>
-          <p className={s.panelBody} id="finance-export-note">
-            CSV بيصدّر كل سطور الفلتر الحالي من الكشف الحي (مش كشف مختوم). PDF
-            وExcel لسه محتاجين خدمة التصدير.
+        </div>
+        {exportNotice ? (
+          <p className={s.exportNotice} role="status">
+            {exportNotice}
           </p>
-          <div className={s.exportRow}>
-            <button
-              type="button"
-              className={s.exportButton}
-              disabled
-              aria-disabled="true"
-            >
-              PDF
-            </button>
-            <button
-              type="button"
-              className={s.exportButton}
-              disabled
-              aria-disabled="true"
-            >
-              Excel
-            </button>
-            <button
-              type="button"
-              className={`${s.exportButton} ${s.exportButtonActive} ${
-                exportDone ? s.exportButtonDone : ""
-              }`}
-              onClick={onExportCsv}
-              disabled={exporting}
-              aria-describedby="finance-export-note"
-            >
-              {exportDone ? (
-                <>
-                  <CheckIcon size={14} /> تم التنزيل
-                </>
-              ) : exporting ? (
-                "جاري التجهيز…"
-              ) : (
-                "CSV"
-              )}
-            </button>
-            <button
-              type="button"
-              className={`${s.exportButton} ${s.exportButtonActive}`}
-              onClick={() => window.print()}
-            >
-              طباعة / PDF
-            </button>
-          </div>
-          {exportNotice ? (
-            <p className={s.exportNotice} role="status">
-              {exportNotice}
-            </p>
-          ) : null}
-        </section>
+        ) : null}
       </div>
     </>
   );
@@ -1030,6 +1154,14 @@ export default function TeacherFinancePage() {
   const [courseId, setCourseId] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
+  const [minInput, setMinInput] = useState("");
+  const [maxInput, setMaxInput] = useState("");
+  const [minMinor, setMinMinor] = useState("");
+  const [maxMinor, setMaxMinor] = useState("");
+  const [amountError, setAmountError] = useState<string | null>(null);
+  const [savedViews, setSavedViews] = useState<SavedFinanceView[]>([]);
+  const [viewName, setViewName] = useState("");
+  const [numerals, setNumerals] = useState<Numerals>("latn");
   const [courses, setCourses] = useState<TeacherCourse[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DetailState>(null);
@@ -1052,7 +1184,11 @@ export default function TeacherFinancePage() {
 
   const periodToday = useMemo(() => currentPeriodKey(), []);
   const filtersActive =
-    stateFilter !== "all" || courseId !== "" || search !== "";
+    stateFilter !== "all" ||
+    courseId !== "" ||
+    search !== "" ||
+    minMinor !== "" ||
+    maxMinor !== "";
 
   useEffect(() => {
     const update = () => setOffline(!navigator.onLine);
@@ -1088,7 +1224,101 @@ export default function TeacherFinancePage() {
       setSearch(requestedQuery);
       setSearchInput(requestedQuery);
     }
+    const requestedMin = params.get("min");
+    if (requestedMin && /^\d+$/.test(requestedMin)) {
+      setMinMinor(requestedMin);
+      setMinInput(minorToDecimal(requestedMin));
+    }
+    const requestedMax = params.get("max");
+    if (requestedMax && /^\d+$/.test(requestedMax)) {
+      setMaxMinor(requestedMax);
+      setMaxInput(minorToDecimal(requestedMax));
+    }
   }, []);
+
+  // Display preferences and saved views are per device.
+  useEffect(() => {
+    const storedNumerals = window.localStorage.getItem(
+      "sanad:finance:numerals",
+    );
+    if (storedNumerals === "arab" || storedNumerals === "latn") {
+      setNumerals(storedNumerals);
+    }
+    setSavedViews(
+      parseSavedViews(window.localStorage.getItem(SAVED_FINANCE_VIEWS_KEY)),
+    );
+  }, []);
+
+  function toggleNumerals() {
+    setNumerals((previous) => {
+      const next = previous === "latn" ? "arab" : "latn";
+      window.localStorage.setItem("sanad:finance:numerals", next);
+      return next;
+    });
+  }
+
+  function persistViews(next: SavedFinanceView[]) {
+    setSavedViews(next);
+    window.localStorage.setItem(
+      SAVED_FINANCE_VIEWS_KEY,
+      serializeSavedViews(next),
+    );
+  }
+
+  function saveCurrentView() {
+    const name = viewName.trim();
+    if (!name) return;
+    const view: SavedFinanceView = {
+      id: `v-${Date.now().toString(36)}`,
+      name: name.slice(0, 40),
+      period,
+      state: stateFilter,
+      courseId,
+      q: search,
+      minMinor,
+      maxMinor,
+    };
+    persistViews([view, ...savedViews.filter((entry) => entry.name !== name)]);
+    setViewName("");
+  }
+
+  function applyView(view: SavedFinanceView) {
+    setPeriod(view.period || currentPeriodKey());
+    setStateFilter(view.state);
+    setCourseId(view.courseId);
+    setSearch(view.q);
+    setSearchInput(view.q);
+    setMinMinor(view.minMinor);
+    setMaxMinor(view.maxMinor);
+    setMinInput(view.minMinor ? minorToDecimal(view.minMinor) : "");
+    setMaxInput(view.maxMinor ? minorToDecimal(view.maxMinor) : "");
+    setAmountError(null);
+  }
+
+  function removeView(id: string) {
+    persistViews(savedViews.filter((view) => view.id !== id));
+  }
+
+  function applyAmountRange(event: React.FormEvent) {
+    event.preventDefault();
+    const parsedMin = minInput.trim() ? parseMoneyInput(minInput) : "";
+    const parsedMax = maxInput.trim() ? parseMoneyInput(maxInput) : "";
+    if (parsedMin === null || parsedMax === null) {
+      setAmountError(
+        "اكتب المبلغ بالجنيه، بحد أقصى قرشين عشريين. مثال: 250.50",
+      );
+      return;
+    }
+    const minValue = parsedMin ?? "";
+    const maxValue = parsedMax ?? "";
+    if (minValue && maxValue && BigInt(minValue) > BigInt(maxValue)) {
+      setAmountError("«من» أكبر من «إلى».");
+      return;
+    }
+    setAmountError(null);
+    setMinMinor(minValue);
+    setMaxMinor(maxValue);
+  }
 
   // "/" focuses the statement search from anywhere on the page, Esc clears it.
   useEffect(() => {
@@ -1163,6 +1393,8 @@ export default function TeacherFinancePage() {
         state: stateFilter,
         courseId: courseId || undefined,
         q: search || undefined,
+        minMinor: minMinor || undefined,
+        maxMinor: maxMinor || undefined,
       })
       .then((result) => {
         if (!alive) return;
@@ -1178,7 +1410,16 @@ export default function TeacherFinancePage() {
     return () => {
       alive = false;
     };
-  }, [token, period, stateFilter, courseId, search, retryTick]);
+  }, [
+    token,
+    period,
+    stateFilter,
+    courseId,
+    search,
+    minMinor,
+    maxMinor,
+    retryTick,
+  ]);
 
   useEffect(() => {
     if (!token) return;
@@ -1282,6 +1523,8 @@ export default function TeacherFinancePage() {
         state: stateFilter,
         courseId: courseId || undefined,
         q: search || undefined,
+        minMinor: minMinor || undefined,
+        maxMinor: maxMinor || undefined,
         cursor: ledger.nextCursor,
       });
       setLedger((previous) =>
@@ -1309,6 +1552,8 @@ export default function TeacherFinancePage() {
           state: stateFilter,
           courseId: courseId || undefined,
           q: search || undefined,
+          minMinor: minMinor || undefined,
+          maxMinor: maxMinor || undefined,
           cursor,
           limit: 100,
         });
@@ -1344,6 +1589,11 @@ export default function TeacherFinancePage() {
     setCourseId("");
     setSearch("");
     setSearchInput("");
+    setMinMinor("");
+    setMaxMinor("");
+    setMinInput("");
+    setMaxInput("");
+    setAmountError(null);
   }
 
   function shareLink() {
@@ -1353,6 +1603,8 @@ export default function TeacherFinancePage() {
       state: stateFilter,
       courseId,
       q: search,
+      minMinor,
+      maxMinor,
     });
     navigator.clipboard
       ?.writeText(url)
@@ -1417,288 +1669,70 @@ export default function TeacherFinancePage() {
   }
 
   return (
-    <div className={s.finance} data-finance-page="true">
-      <div className={s.printHeader} aria-hidden>
-        <p className={s.printBrand}>سند · كشف حساب المدرس</p>
-        <p className={s.printMeta}>
-          {userName} · {periodLabel(period)}
-        </p>
-        <p className={s.printDraft}>مسودة — مش كشف مختوم ومش فاتورة ضريبية</p>
-      </div>
-      <header className={s.head}>
-        <div>
-          <p className={s.eyebrow}>المالية</p>
-          <h1 className={s.title}>كشف حسابك</h1>
-          <p className={s.subtitle}>
-            كل جنيه اتحصّل أو اترجع، من دفتر حسابات المنصة.
+    <NumeralsContext.Provider value={numerals}>
+      <div className={s.finance} data-finance-page="true">
+        <div className={s.printHeader} aria-hidden>
+          <p className={s.printBrand}>سند · كشف حساب المدرس</p>
+          <p className={s.printMeta}>
+            {userName} · {periodLabel(period, numerals)}
           </p>
+          <p className={s.printDraft}>مسودة — مش كشف مختوم ومش فاتورة ضريبية</p>
         </div>
-        <div className={s.period}>
-          <button
-            type="button"
-            className={s.periodButton}
-            onClick={() => setPeriod((value) => shiftPeriodKey(value, -1))}
-            aria-label="الشهر السابق"
-          >
-            ›
-          </button>
-          <span className={s.periodLabel} aria-live="polite">
-            {periodLabel(period)}
-          </span>
-          <button
-            type="button"
-            className={s.periodButton}
-            onClick={() => setPeriod((value) => shiftPeriodKey(value, 1))}
-            disabled={period >= periodToday}
-            aria-label="الشهر التالي"
-          >
-            ‹
-          </button>
-        </div>
-      </header>
-
-      {offline ? (
-        <div className={s.offlineBanner} role="status">
-          <AlertIcon size={16} />
-          أنت غير متصل. اللي ظاهر آخر نسخة معروفة، والتحديث هيستنى لما الاتصال
-          يرجع.
-        </div>
-      ) : null}
-
-      {overviewState === "loading" ? <OverviewSkeleton /> : null}
-
-      {overviewState === "forbidden" ? (
-        <StateCard
-          icon={<ShieldAlertIcon size={22} />}
-          title="مالكش صلاحية"
-          body="الوصول لبيانات المالية متاح للمدرس صاحب المساحة فقط."
-        />
-      ) : null}
-
-      {overviewState === "error" ? (
-        <StateCard
-          icon={<AlertIcon size={22} />}
-          title="ما قدرناش نحمّل الملخص"
-          body={overviewError ?? "حصل خطأ. جرّب تاني."}
-          action={
+        <header className={s.head}>
+          <div>
+            <p className={s.eyebrow}>المالية</p>
+            <h1 className={s.title}>كشف حسابك</h1>
+            <p className={s.subtitle}>
+              كل جنيه اتحصّل أو اترجع، من دفتر حسابات المنصة.
+            </p>
+          </div>
+          <div className={s.period}>
             <button
               type="button"
-              className={s.stateAction}
-              onClick={() => setRetryTick((value) => value + 1)}
+              className={s.periodButton}
+              onClick={() => setPeriod((value) => shiftPeriodKey(value, -1))}
+              aria-label="الشهر السابق"
             >
-              حاول تاني
+              ›
             </button>
-          }
-        />
-      ) : null}
-
-      {overviewState === "ready" && overview ? (
-        overview.hasActivity ? (
-          <>
-            <OverviewPanel
-              overview={overview}
-              trend={trend}
-              breakdown={breakdown}
-              activePeriod={period}
-              onSelectPeriod={setPeriod}
-              onExportCsv={exportCsv}
-              exporting={exporting}
-              exportDone={exportDone}
-              exportNotice={exportNotice}
-              onShowLedger={showLedger}
-              onShowCourse={showCourse}
-            />
-          </>
-        ) : (
-          <>
-            <section className={s.hero} aria-labelledby="finance-empty-hero">
-              <p className={s.heroLabel} id="finance-empty-hero">
-                صافي التحصيل بعد المرتجعات
-              </p>
-              <p className={s.heroFigure}>
-                <Money value="0" />
-              </p>
-              <p className={s.heroDefinition}>
-                لسه مفيش حركات في الشهر ده. أول عملية دفع هتظهر هنا وهتتقرأ من
-                دفتر الحسابات مباشرة.
-              </p>
-              <EmptyJourney />
-            </section>
-            <div className={s.kpis}>
-              <Kpi
-                label="محصّل"
-                tone="emerald"
-                value={<Money value="0" />}
-                definition="مفيش حركة تحصيل في الفترة دي."
-              />
-              <Kpi
-                label="مرتجع"
-                tone="burgundy"
-                value={<Money value="0" />}
-                definition="مفيش استرداد في الفترة دي."
-              />
-              <Kpi
-                label="عمولة المنصة"
-                tone="muted"
-                value="غير مسجلة"
-                definition="العمولة لسه مش متسجلة في الدفتر."
-              />
-              <Kpi
-                label="التحويلات"
-                tone="muted"
-                value="غير متتبعة"
-                definition="مفيش سجل تحويلات لسه."
-              />
-            </div>
-          </>
-        )
-      ) : null}
-
-      <section
-        ref={ledgerRef}
-        className={s.ledger}
-        aria-labelledby="finance-ledger-title"
-      >
-        <div className={s.ledgerHead}>
-          <h2 className={s.sectionTitle} id="finance-ledger-title">
-            الحركات
-          </h2>
-          <div className={s.filters}>
-            <div
-              className={s.chipGroup}
-              role="group"
-              aria-label="فلترة بالحالة"
-            >
-              {STATE_FILTERS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={`${s.chip} ${
-                    stateFilter === option.value ? s.chipActive : ""
-                  }`}
-                  aria-pressed={stateFilter === option.value}
-                  onClick={() => setStateFilter(option.value)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-
-            <form
-              className={s.searchForm}
-              onSubmit={(event) => {
-                event.preventDefault();
-                setSearch(searchInput.trim());
-              }}
-            >
-              <input
-                ref={searchRef}
-                className={s.searchInput}
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="رقم الطلب أو اسم الكورس"
-                aria-label="بحث في الحركات"
-              />
-              {searchInput ? (
-                <button
-                  type="button"
-                  className={s.searchClear}
-                  aria-label="مسح البحث"
-                  onClick={() => {
-                    setSearchInput("");
-                    setSearch("");
-                    searchRef.current?.focus();
-                  }}
-                >
-                  ×
-                </button>
-              ) : null}
-              <button className={s.searchButton} type="submit">
-                بحث
-              </button>
-            </form>
-
-            {courses.length > 0 ? (
-              <select
-                className={s.select}
-                value={courseId}
-                onChange={(event) => setCourseId(event.target.value)}
-                aria-label="فلترة بالكورس"
-              >
-                <option value="">كل الكورسات</option>
-                {courses.map((course) => (
-                  <option key={course.id} value={course.id}>
-                    {course.title}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-
-            {filtersActive ? (
-              <button
-                type="button"
-                className={s.clearFilter}
-                onClick={clearFilters}
-              >
-                مسح الفلتر
-              </button>
-            ) : null}
-
+            <span className={s.periodLabel} aria-live="polite">
+              {periodLabel(period, numerals)}
+            </span>
             <button
               type="button"
-              className={s.shareLink}
-              onClick={shareLink}
-              aria-live="polite"
+              className={s.periodButton}
+              onClick={() => setPeriod((value) => shiftPeriodKey(value, 1))}
+              disabled={period >= periodToday}
+              aria-label="الشهر التالي"
             >
-              {linkCopied ? (
-                <>
-                  <CheckIcon size={13} /> تم نسخ الرابط
-                </>
-              ) : (
-                "نسخ رابط الفلتر"
-              )}
-            </button>
-
-            <button
-              type="button"
-              className={s.densityToggle}
-              onClick={toggleDensity}
-              aria-pressed={density === "compact"}
-              title="تبديل كثافة الصفوف"
-            >
-              {density === "compact" ? "عرض مريح" : "عرض مضغوط"}
+              ‹
             </button>
           </div>
-        </div>
+        </header>
 
-        {ledgerState === "ready" && ledger ? (
-          <p className={s.totalsLine} aria-live="polite">
-            المعروض: محصّل{" "}
-            <bdi>{formatMoneyMinor(ledger.totals.collectedMinor)}</bdi> · مرتجع{" "}
-            <bdi>{formatMoneyMinor(ledger.totals.refundedMinor)}</bdi> · صافي{" "}
-            <bdi>{formatMoneyMinor(ledger.totals.netAfterRefundsMinor)}</bdi> (
-            {formatCount(
-              ledger.totals.captureCount + ledger.totals.refundCount,
-            )}{" "}
-            حركة) — الأرقام دي بتتحسب على الفلتر الحالي.
-          </p>
+        {offline ? (
+          <div className={s.offlineBanner} role="status">
+            <AlertIcon size={16} />
+            أنت غير متصل. اللي ظاهر آخر نسخة معروفة، والتحديث هيستنى لما الاتصال
+            يرجع.
+          </div>
         ) : null}
 
-        {ledgerState === "loading" ? <LedgerSkeleton /> : null}
+        {overviewState === "loading" ? <OverviewSkeleton /> : null}
 
-        {ledgerState === "forbidden" ? (
+        {overviewState === "forbidden" ? (
           <StateCard
             icon={<ShieldAlertIcon size={22} />}
             title="مالكش صلاحية"
-            body="الوصول لحركات المالية متاح للمدرس صاحب المساحة فقط."
+            body="الوصول لبيانات المالية متاح للمدرس صاحب المساحة فقط."
           />
         ) : null}
 
-        {ledgerState === "error" ? (
+        {overviewState === "error" ? (
           <StateCard
             icon={<AlertIcon size={22} />}
-            title="ما قدرناش نحمّل الحركات"
-            body={ledgerError ?? "حصل خطأ. جرّب تاني."}
+            title="ما قدرناش نحمّل الملخص"
+            body={overviewError ?? "حصل خطأ. جرّب تاني."}
             action={
               <button
                 type="button"
@@ -1711,170 +1745,492 @@ export default function TeacherFinancePage() {
           />
         ) : null}
 
-        {ledgerState === "ready" && ledger && ledger.rows.length === 0 ? (
-          <StateCard
-            icon={<InboxIcon size={22} />}
-            title={
-              filtersActive ? "مفيش نتائج للفلتر ده" : "مفيش حركات في الشهر ده"
-            }
-            body={
-              filtersActive
-                ? "جرّب تشيل الفلتر أو تغيّر الشهر."
-                : "أول عملية دفع هتظهر هنا."
-            }
-            action={
-              filtersActive ? (
+        {overviewState === "ready" && overview ? (
+          overview.hasActivity ? (
+            <>
+              <OverviewPanel
+                overview={overview}
+                trend={trend}
+                breakdown={breakdown}
+                activePeriod={period}
+                onSelectPeriod={setPeriod}
+                onExportCsv={exportCsv}
+                exporting={exporting}
+                exportDone={exportDone}
+                exportNotice={exportNotice}
+                onShowLedger={showLedger}
+                onShowCourse={showCourse}
+              />
+            </>
+          ) : (
+            <>
+              <section className={s.hero} aria-labelledby="finance-empty-hero">
+                <p className={s.heroLabel} id="finance-empty-hero">
+                  صافي التحصيل بعد المرتجعات
+                </p>
+                <p className={s.heroFigure}>
+                  <Money value="0" />
+                </p>
+                <p className={s.heroDefinition}>
+                  لسه مفيش حركات في الشهر ده. أول عملية دفع هتظهر هنا وهتتقرأ من
+                  دفتر الحسابات مباشرة.
+                </p>
+                <EmptyJourney />
+              </section>
+              <div className={s.kpis}>
+                <Kpi
+                  label="محصّل"
+                  tone="emerald"
+                  value={<Money value="0" />}
+                  definition="مفيش حركة تحصيل في الفترة دي."
+                />
+                <Kpi
+                  label="مرتجع"
+                  tone="burgundy"
+                  value={<Money value="0" />}
+                  definition="مفيش استرداد في الفترة دي."
+                />
+                <Kpi
+                  label="عمولة المنصة"
+                  tone="muted"
+                  value="غير مسجلة"
+                  definition="العمولة لسه مش متسجلة في الدفتر."
+                />
+                <Kpi
+                  label="التحويلات"
+                  tone="muted"
+                  value="غير متتبعة"
+                  definition="مفيش سجل تحويلات لسه."
+                />
+              </div>
+            </>
+          )
+        ) : null}
+
+        <section
+          ref={ledgerRef}
+          className={s.ledger}
+          aria-labelledby="finance-ledger-title"
+        >
+          <div className={s.ledgerHead}>
+            <h2 className={s.sectionTitle} id="finance-ledger-title">
+              الحركات
+            </h2>
+            <div className={s.filters}>
+              <div
+                className={s.chipGroup}
+                role="group"
+                aria-label="فلترة بالحالة"
+              >
+                {STATE_FILTERS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={`${s.chip} ${
+                      stateFilter === option.value ? s.chipActive : ""
+                    }`}
+                    aria-pressed={stateFilter === option.value}
+                    onClick={() => setStateFilter(option.value)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+
+              <form
+                className={s.searchForm}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  setSearch(searchInput.trim());
+                }}
+              >
+                <input
+                  ref={searchRef}
+                  className={s.searchInput}
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  placeholder="رقم الطلب أو اسم الكورس"
+                  aria-label="بحث في الحركات"
+                />
+                {searchInput ? (
+                  <button
+                    type="button"
+                    className={s.searchClear}
+                    aria-label="مسح البحث"
+                    onClick={() => {
+                      setSearchInput("");
+                      setSearch("");
+                      searchRef.current?.focus();
+                    }}
+                  >
+                    ×
+                  </button>
+                ) : null}
+                <button className={s.searchButton} type="submit">
+                  بحث
+                </button>
+              </form>
+
+              {courses.length > 0 ? (
+                <select
+                  className={s.select}
+                  value={courseId}
+                  onChange={(event) => setCourseId(event.target.value)}
+                  aria-label="فلترة بالكورس"
+                >
+                  <option value="">كل الكورسات</option>
+                  {courses.map((course) => (
+                    <option key={course.id} value={course.id}>
+                      {course.title}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+
+              <form
+                className={s.amountForm}
+                onSubmit={applyAmountRange}
+                aria-label="فلترة بالمبلغ بالجنيه"
+              >
+                <input
+                  className={s.amountInput}
+                  inputMode="decimal"
+                  placeholder="من (جنيه)"
+                  value={minInput}
+                  onChange={(event) => setMinInput(event.target.value)}
+                  aria-label="أقل مبلغ بالجنيه"
+                  aria-invalid={Boolean(amountError)}
+                />
+                <input
+                  className={s.amountInput}
+                  inputMode="decimal"
+                  placeholder="إلى (جنيه)"
+                  value={maxInput}
+                  onChange={(event) => setMaxInput(event.target.value)}
+                  aria-label="أكبر مبلغ بالجنيه"
+                  aria-invalid={Boolean(amountError)}
+                />
+                <button className={s.searchButton} type="submit">
+                  تطبيق
+                </button>
+                {amountError ? (
+                  <span className={s.amountError} role="alert">
+                    {amountError}
+                  </span>
+                ) : null}
+              </form>
+
+              {filtersActive ? (
                 <button
                   type="button"
-                  className={s.stateAction}
+                  className={s.clearFilter}
                   onClick={clearFilters}
                 >
                   مسح الفلتر
                 </button>
-              ) : undefined
-            }
-          />
-        ) : null}
+              ) : null}
 
-        {ledgerState === "ready" && ledger && ledger.rows.length > 0 ? (
-          <>
-            <div className={s.tableWrap} data-density={density}>
-              <table className={s.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">التاريخ</th>
-                    <th scope="col">الوصف</th>
-                    <th scope="col">النوع</th>
-                    <th scope="col">المبلغ</th>
-                    <th scope="col">الطلب</th>
-                    <th scope="col">حالة الدفعة</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ledger.rows.map((row) => {
-                    const open = expandedId === row.id;
-                    return (
-                      <RowGroup
-                        key={row.id}
-                        row={row}
-                        open={open}
-                        detail={detail}
-                        onToggle={() => toggleRow(row.id)}
-                        onRetryDetail={retryDetail}
-                      />
-                    );
-                  })}
-                </tbody>
-              </table>
+              <details className={s.viewOptions}>
+                <summary className={s.viewOptionsSummary}>خيارات العرض</summary>
+                <div className={s.viewOptionsBody}>
+                  <button
+                    type="button"
+                    className={s.shareLink}
+                    onClick={shareLink}
+                    aria-live="polite"
+                  >
+                    {linkCopied ? (
+                      <>
+                        <CheckIcon size={13} /> تم نسخ الرابط
+                      </>
+                    ) : (
+                      "نسخ رابط الفلتر"
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    className={s.densityToggle}
+                    onClick={toggleDensity}
+                    aria-pressed={density === "compact"}
+                  >
+                    {density === "compact" ? "عرض مريح" : "عرض مضغوط"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className={s.densityToggle}
+                    onClick={toggleNumerals}
+                    aria-pressed={numerals === "arab"}
+                    title="تبديل شكل الأرقام بين الغربية والعربية-الهندية"
+                  >
+                    {numerals === "latn" ? "الأرقام: 123" : "الأرقام: ١٢٣"}
+                  </button>
+                </div>
+              </details>
             </div>
+          </div>
 
-            <div className={s.cards}>
-              {groupRowsByDay(ledger.rows).map((group) => (
-                <section className={s.dayGroup} key={group.key}>
-                  <h3 className={s.dayHeading}>
-                    <span>{group.label}</span>
-                    <span className={s.dayCount}>
-                      {formatCount(group.rows.length)} حركة
-                    </span>
-                  </h3>
-                  {group.rows.map((row) => {
-                    const open = expandedId === row.id;
-                    return (
-                      <article className={s.card} key={row.id}>
-                        <div className={s.cardTop}>
-                          <span
-                            className={`${s.kindChip} ${
-                              row.kind === "CAPTURE"
-                                ? s.kindCapture
-                                : s.kindRefund
-                            }`}
-                          >
-                            {transactionKindLabel(row.kind)}
-                          </span>
-                          <span className={s.cardDate}>
-                            {formatFinanceDate(row.occurredAt)}
-                          </span>
-                        </div>
-                        <p className={s.cardDescription}>{row.description}</p>
-                        <div className={s.cardBottom}>
-                          <Money
-                            value={row.amountMinor}
-                            direction={row.direction}
-                            className={
-                              row.direction === "IN" ? s.amountIn : s.amountOut
-                            }
-                          />
-                          <button
-                            type="button"
-                            className={s.cardToggle}
-                            aria-expanded={open}
-                            data-ledger-toggle="true"
-                            onKeyDown={moveLedgerFocus}
-                            onClick={() => toggleRow(row.id)}
-                          >
-                            {open ? "إخفاء التفاصيل" : "التفاصيل"}
-                          </button>
-                        </div>
-                        {open ? (
-                          <div className={s.cardDetail}>
-                            <RowDetails
-                              row={row}
-                              detail={detail}
-                              onRetry={retryDetail}
-                            />
-                          </div>
-                        ) : null}
-                      </article>
-                    );
-                  })}
-                </section>
+          {savedViews.length > 0 || filtersActive ? (
+            <div className={s.savedViews} aria-label="عروض محفوظة">
+              {savedViews.map((view) => (
+                <span className={s.savedChip} key={view.id}>
+                  <button
+                    type="button"
+                    className={s.savedChipApply}
+                    onClick={() => applyView(view)}
+                  >
+                    {view.name}
+                  </button>
+                  <button
+                    type="button"
+                    className={s.savedChipRemove}
+                    onClick={() => removeView(view.id)}
+                    aria-label={`حذف العرض المحفوظ ${view.name}`}
+                  >
+                    ×
+                  </button>
+                </span>
               ))}
-            </div>
-
-            {ledger.nextCursor ? (
-              <button
-                type="button"
-                className={s.loadMore}
-                onClick={loadMore}
-                disabled={loadingMore}
+              <form
+                className={s.saveForm}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  saveCurrentView();
+                }}
               >
-                {loadingMore ? "جاري التحميل…" : "عرض حركات أقدم"}
-              </button>
-            ) : null}
-          </>
-        ) : null}
-      </section>
+                <input
+                  className={s.viewNameInput}
+                  value={viewName}
+                  onChange={(event) => setViewName(event.target.value)}
+                  placeholder="اسم العرض المحفوظ"
+                  aria-label="اسم العرض المحفوظ"
+                  maxLength={40}
+                />
+                <button
+                  type="submit"
+                  className={s.saveButton}
+                  disabled={!viewName.trim()}
+                >
+                  حفظ العرض
+                </button>
+              </form>
+            </div>
+          ) : null}
 
-      <section
-        className={s.statements}
-        aria-labelledby="finance-statements-title"
-      >
-        <h2 className={s.sectionTitle} id="finance-statements-title">
-          الكشوف الشهرية
-        </h2>
-        <div className={s.statementEmpty}>
-          <p className={s.statementEmptyTitle}>مفيش كشف مختوم لسه</p>
-          <p className={s.statementEmptyBody}>
-            الكشف المختوم بيتولّد من نسخة محفوظة (snapshot) فيها بصمة محتوى، مش
-            من بيانات حية. إغلاق الفترات والختم لسه مش منفذين، فلما يتم أول
-            إغلاق هتلاقي الكشف هنا مع رقم تحقق.
-          </p>
+          {ledgerState === "ready" && ledger ? (
+            <p className={s.totalsLine} aria-live="polite">
+              المعروض: محصّل{" "}
+              <bdi>{formatMoneyMinor(ledger.totals.collectedMinor)}</bdi> ·
+              مرتجع <bdi>{formatMoneyMinor(ledger.totals.refundedMinor)}</bdi> ·
+              صافي{" "}
+              <bdi>{formatMoneyMinor(ledger.totals.netAfterRefundsMinor)}</bdi>{" "}
+              (
+              {formatCount(
+                ledger.totals.captureCount + ledger.totals.refundCount,
+              )}{" "}
+              حركة) — الأرقام دي بتتحسب على الفلتر الحالي.
+            </p>
+          ) : null}
+
+          {ledgerState === "loading" ? <LedgerSkeleton /> : null}
+
+          {ledgerState === "forbidden" ? (
+            <StateCard
+              icon={<ShieldAlertIcon size={22} />}
+              title="مالكش صلاحية"
+              body="الوصول لحركات المالية متاح للمدرس صاحب المساحة فقط."
+            />
+          ) : null}
+
+          {ledgerState === "error" ? (
+            <StateCard
+              icon={<AlertIcon size={22} />}
+              title="ما قدرناش نحمّل الحركات"
+              body={ledgerError ?? "حصل خطأ. جرّب تاني."}
+              action={
+                <button
+                  type="button"
+                  className={s.stateAction}
+                  onClick={() => setRetryTick((value) => value + 1)}
+                >
+                  حاول تاني
+                </button>
+              }
+            />
+          ) : null}
+
+          {ledgerState === "ready" && ledger && ledger.rows.length === 0 ? (
+            <StateCard
+              icon={<InboxIcon size={22} />}
+              title={
+                filtersActive
+                  ? "مفيش نتائج للفلتر ده"
+                  : "مفيش حركات في الشهر ده"
+              }
+              body={
+                filtersActive
+                  ? "جرّب تشيل الفلتر أو تغيّر الشهر."
+                  : "أول عملية دفع هتظهر هنا."
+              }
+              action={
+                filtersActive ? (
+                  <button
+                    type="button"
+                    className={s.stateAction}
+                    onClick={clearFilters}
+                  >
+                    مسح الفلتر
+                  </button>
+                ) : undefined
+              }
+            />
+          ) : null}
+
+          {ledgerState === "ready" && ledger && ledger.rows.length > 0 ? (
+            <>
+              <div className={s.tableWrap} data-density={density}>
+                <table className={s.table}>
+                  <thead>
+                    <tr>
+                      <th scope="col">التاريخ</th>
+                      <th scope="col">الوصف</th>
+                      <th scope="col">النوع</th>
+                      <th scope="col">المبلغ</th>
+                      <th scope="col">الطلب</th>
+                      <th scope="col">حالة الدفعة</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ledger.rows.map((row) => {
+                      const open = expandedId === row.id;
+                      return (
+                        <RowGroup
+                          key={row.id}
+                          row={row}
+                          open={open}
+                          detail={detail}
+                          onToggle={() => toggleRow(row.id)}
+                          onRetryDetail={retryDetail}
+                        />
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className={s.cards}>
+                {groupRowsByDay(ledger.rows).map((group) => (
+                  <section className={s.dayGroup} key={group.key}>
+                    <h3 className={s.dayHeading}>
+                      <span>{group.label}</span>
+                      <span className={s.dayCount}>
+                        {formatCount(group.rows.length, numerals)} حركة
+                      </span>
+                    </h3>
+                    {group.rows.map((row) => {
+                      const open = expandedId === row.id;
+                      return (
+                        <article className={s.card} key={row.id}>
+                          <div className={s.cardTop}>
+                            <span
+                              className={`${s.kindChip} ${
+                                row.kind === "CAPTURE"
+                                  ? s.kindCapture
+                                  : s.kindRefund
+                              }`}
+                            >
+                              {transactionKindLabel(row.kind)}
+                            </span>
+                            <span className={s.cardDate}>
+                              {formatFinanceDate(row.occurredAt, numerals)}
+                            </span>
+                          </div>
+                          <p className={s.cardDescription}>{row.description}</p>
+                          <div className={s.cardBottom}>
+                            <Money
+                              value={row.amountMinor}
+                              direction={row.direction}
+                              className={
+                                row.direction === "IN"
+                                  ? s.amountIn
+                                  : s.amountOut
+                              }
+                            />
+                            <button
+                              type="button"
+                              className={s.cardToggle}
+                              aria-expanded={open}
+                              data-ledger-toggle="true"
+                              onKeyDown={moveLedgerFocus}
+                              onClick={() => toggleRow(row.id)}
+                            >
+                              {open ? "إخفاء التفاصيل" : "التفاصيل"}
+                            </button>
+                          </div>
+                          {open ? (
+                            <div className={s.cardDetail}>
+                              <RowDetails
+                                row={row}
+                                detail={detail}
+                                onRetry={retryDetail}
+                              />
+                            </div>
+                          ) : null}
+                        </article>
+                      );
+                    })}
+                  </section>
+                ))}
+              </div>
+
+              {ledger.nextCursor ? (
+                <button
+                  type="button"
+                  className={s.loadMore}
+                  onClick={loadMore}
+                  disabled={loadingMore}
+                >
+                  {loadingMore ? "جاري التحميل…" : "عرض حركات أقدم"}
+                </button>
+              ) : null}
+            </>
+          ) : null}
+        </section>
+
+        <section
+          className={s.statements}
+          aria-labelledby="finance-statements-title"
+        >
+          <h2 className={s.sectionTitle} id="finance-statements-title">
+            الكشوف الشهرية
+          </h2>
+          <div className={s.statementEmpty}>
+            <p className={s.statementEmptyTitle}>مفيش كشف مختوم لسه</p>
+            <p className={s.statementEmptyBody}>
+              الكشف المختوم بيتولّد من نسخة محفوظة (snapshot) فيها بصمة محتوى،
+              مش من بيانات حية. إغلاق الفترات والختم لسه مش منفذين، فلما يتم أول
+              إغلاق هتلاقي الكشف هنا مع رقم تحقق.
+            </p>
+          </div>
+        </section>
+
+        <p className={s.footerNote}>
+          ده كشف حساب مش فاتورة ضريبية. كل الأرقام من دفتر الحسابات؛ العمولة
+          والتحويلات مش متتبعة لسه، ومفيش رقم تقديري بيتعرض مكانهم.
+        </p>
+
+        <div className={s.printFooter} aria-hidden>
+          <span>سند · كشف حساب المدرس</span>
+          <span>
+            {overview
+              ? `آخر تحديث ${formatFinanceDateTime(overview.asOf, numerals)}`
+              : ""}
+          </span>
+          <span>مش فاتورة ضريبية · الأرقام من دفتر الحسابات</span>
         </div>
-      </section>
-
-      <p className={s.footerNote}>
-        ده كشف حساب مش فاتورة ضريبية. كل الأرقام من دفتر الحسابات؛ العمولة
-        والتحويلات مش متتبعة لسه، ومفيش رقم تقديري بيتعرض مكانهم.
-      </p>
-
-      <div className={s.printFooter} aria-hidden>
-        <span>سند · كشف حساب المدرس</span>
-        <span>
-          {overview ? `آخر تحديث ${formatFinanceDateTime(overview.asOf)}` : ""}
-        </span>
-        <span>مش فاتورة ضريبية · الأرقام من دفتر الحسابات</span>
       </div>
-    </div>
+    </NumeralsContext.Provider>
   );
 }
 
@@ -1915,7 +2271,7 @@ function RowGroup({
               size={14}
               className={`${s.chevron} ${open ? s.chevronOpen : ""}`}
             />
-            <span>{formatFinanceDate(row.occurredAt)}</span>
+            <span>{formatFinanceDate(row.occurredAt, numerals)}</span>
           </button>
         </td>
         <td className={s.descriptionCell}>
