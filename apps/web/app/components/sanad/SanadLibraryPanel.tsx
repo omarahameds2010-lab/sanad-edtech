@@ -6,6 +6,7 @@ import {
   ApiError,
   type SanadMaterialKind,
   type SanadMaterialsResult,
+  type TeacherCourse,
 } from "@/app/lib/api";
 import {
   materialKindLabel,
@@ -49,21 +50,89 @@ export default function SanadLibraryPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const [courses, setCourses] = useState<TeacherCourse[]>([]);
+  const [syncCourseId, setSyncCourseId] = useState("");
+  const [syncing, setSyncing] = useState(false);
+  const [coursesLoading, setCoursesLoading] = useState(false);
+  const [coursesError, setCoursesError] = useState<string | null>(null);
+
   const load = useCallback(async () => {
     if (!token) return;
     try {
       setData(await api.listSanadMaterials(token));
       setLoadError(null);
     } catch (e) {
-      setLoadError(
-        e instanceof ApiError ? e.message : "تعذر تحميل مواد سند",
-      );
+      setLoadError(e instanceof ApiError ? e.message : "تعذر تحميل مواد سند");
     }
   }, [token]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Course sync: the teacher picks one of their PUBLISHED courses and the API
+  // reads its published lessons/assignments/exams from the LMS database. The
+  // list is fetched only when the panel is open, so the console stays light.
+  useEffect(() => {
+    if (!token || !canIngest || !open) return;
+    let cancelled = false;
+    setCoursesLoading(true);
+    api
+      .listTeacherCourses(token)
+      .then((rows) => {
+        if (cancelled) return;
+        const published = rows.filter(
+          (course) => course.status === "PUBLISHED",
+        );
+        setCourses(published);
+        setCoursesError(null);
+        setSyncCourseId((current) => current || published[0]?.id || "");
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setCoursesError(
+          e instanceof ApiError ? e.message : "تعذر تحميل كورساتك",
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setCoursesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, canIngest, open]);
+
+  async function syncCourse() {
+    if (!token || !syncCourseId || syncing) return;
+    setSyncing(true);
+    setFormError(null);
+    setNotice(null);
+    try {
+      const res = await api.syncSanadCourse(token, syncCourseId);
+      await load();
+      if (res.ingested === 0 && res.failed === 0) {
+        setNotice(
+          `لا توجد مواد منشورة قابلة للاستيراد في «${res.courseTitle}».`,
+        );
+        return;
+      }
+      const parts = [`${res.ingested} مادة`];
+      if (res.chunks) parts.push(`${res.chunks} مقطعًا`);
+      if (res.skipped) parts.push(`${res.skipped} غير منشورة تم تجاوزها`);
+      if (res.failed) parts.push(`${res.failed} فشلت`);
+      setNotice(`تمت مزامنة «${res.courseTitle}»: ${parts.join(" · ")}.`);
+    } catch (e) {
+      setFormError(
+        e instanceof ApiError
+          ? e.status === 503
+            ? "خدمة سند غير متاحة الآن؛ راجع القائمة، فقد تكون بعض المواد دخلت بالفعل."
+            : e.message
+          : "تعذرت مزامنة مواد الكورس.",
+      );
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   async function submit() {
     if (!token || busy) return;
@@ -153,7 +222,7 @@ export default function SanadLibraryPanel({
             </strong>
             <small>
               {canIngest
-                ? "أضف دروسك وواجباتك واختباراتك وفيديوهاتك فيتعلم سند من محتواك"
+                ? "استورد مواد كورساتك المنشورة، أو أضف نصًا مباشرة"
                 : "مواد معلمك وإجاباتك المصححة فقط — لا شيء من زملائك"}
             </small>
           </span>
@@ -174,6 +243,59 @@ export default function SanadLibraryPanel({
             <p className="sn-error" role="alert">
               {loadError}
             </p>
+          ) : null}
+
+          {canIngest ? (
+            <div className="sn-ingest sn-sync">
+              <div className="sn-library-copy">
+                <strong>استيراد من كورس منشور</strong>
+                <small>
+                  تُفهرس نصوص الدروس والواجبات وأسئلة الاختبار المنشورة،
+                  وتظهر لطلاب مساحتك في البحث. لا تُرسل الإجابات أو الشروح.
+                </small>
+              </div>
+              {coursesError ? (
+                <p className="sn-error" role="alert">
+                  {coursesError}
+                </p>
+              ) : coursesLoading ? (
+                <p className="sn-idle">جارٍ تحميل كورساتك…</p>
+              ) : courses.length > 0 ? (
+                <div className="sn-ingest-row">
+                  <select
+                    className="sn-input sn-select"
+                    value={syncCourseId}
+                    onChange={(event) => setSyncCourseId(event.target.value)}
+                    aria-label="الكورس المراد استيراده"
+                  >
+                    {courses.map((course) => (
+                      <option key={course.id} value={course.id}>
+                        {course.title}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="sn-submit"
+                    onClick={() => void syncCourse()}
+                    disabled={syncing || !syncCourseId}
+                  >
+                    {syncing ? (
+                      <>
+                        <span className="sn-spinner" aria-hidden /> جارٍ
+                        الاستيراد…
+                      </>
+                    ) : (
+                      "استورد المواد"
+                    )}
+                  </button>
+                </div>
+              ) : (
+                <p className="sn-idle">
+                  لا توجد كورسات منشورة بعد — انشر الكورس أولًا.
+                </p>
+              )}
+            </div>
           ) : null}
 
           {canIngest ? (
@@ -268,9 +390,7 @@ export default function SanadLibraryPanel({
                       aria-hidden
                     />
                     <span className="sn-material-main">
-                      <strong title={material.title}>
-                        {material.title}
-                      </strong>
+                      <strong title={material.title}>{material.title}</strong>
                       <small>
                         {materialKindLabel(material.kind)}
                         {material.studentId ? " · إجابة طالب" : ""} ·{" "}

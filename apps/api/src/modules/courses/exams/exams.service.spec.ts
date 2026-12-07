@@ -814,4 +814,162 @@ describe("ExamsService", () => {
       expect(query).not.toHaveProperty("select");
     });
   });
+
+  describe("getStudentAttemptReview", () => {
+    const question = (over: Record<string, any>) => ({
+      id: "q1",
+      type: "MCQ",
+      text: "ما إعراب الفاعل؟",
+      explanation: "الفاعل مرفوع.",
+      points: 1,
+      position: 0,
+      options: [
+        { id: "a", text: "مرفوع" },
+        { id: "b", text: "منصوب" },
+      ],
+      correctAnswer: { correctOptionId: "a" },
+      ...over,
+    });
+
+    it("is scoped to the calling student's own attempt", async () => {
+      prisma.examAttempt.findFirst.mockResolvedValue({
+        id: "at1",
+        attemptNumber: 1,
+        status: "GRADED",
+        score: 100,
+        passed: true,
+        answers: [{ questionId: "q1", answer: "a" }],
+        exam: {
+          id: "e1",
+          title: "امتحان",
+          showCorrectAnswers: false,
+          questions: [question({})],
+        },
+      });
+
+      await service.getStudentAttemptReview(tenantId, userId, "e1", "at1");
+
+      expect(prisma.examAttempt.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: "at1",
+            examId: "e1",
+            studentId: userId,
+            tenantId,
+          },
+        }),
+      );
+    });
+
+    it("scores objective answers but hides the key by default", async () => {
+      prisma.examAttempt.findFirst.mockResolvedValue({
+        id: "at1",
+        attemptNumber: 1,
+        status: "GRADED",
+        score: 100,
+        passed: true,
+        answers: [{ questionId: "q1", answer: "a" }],
+        exam: {
+          id: "e1",
+          title: "امتحان",
+          showCorrectAnswers: false,
+          questions: [question({})],
+        },
+      });
+
+      const review = await service.getStudentAttemptReview(
+        tenantId,
+        userId,
+        "e1",
+        "at1",
+      );
+
+      expect(review.correctCount).toBe(1);
+      expect(review.questions[0].isCorrect).toBe(true);
+      expect(review.questions[0].studentAnswer).toBe("a");
+      expect(review.questions[0].correctAnswer).toBeNull();
+      expect(review.questions[0].explanation).toBeNull();
+    });
+
+    it("reveals the key and the explanation when the exam allows it", async () => {
+      prisma.examAttempt.findFirst.mockResolvedValue({
+        id: "at1",
+        attemptNumber: 1,
+        status: "GRADED",
+        score: 0,
+        passed: false,
+        answers: [{ questionId: "q1", answer: "b" }],
+        exam: {
+          id: "e1",
+          title: "امتحان",
+          showCorrectAnswers: true,
+          questions: [question({})],
+        },
+      });
+
+      const review = await service.getStudentAttemptReview(
+        tenantId,
+        userId,
+        "e1",
+        "at1",
+      );
+
+      expect(review.correctCount).toBe(0);
+      expect(review.questions[0].isCorrect).toBe(false);
+      expect(review.questions[0].correctAnswer).toEqual({
+        correctOptionId: "a",
+      });
+      expect(review.questions[0].explanation).toBe("الفاعل مرفوع.");
+    });
+
+    it("leaves written questions without a machine verdict", async () => {
+      prisma.examAttempt.findFirst.mockResolvedValue({
+        id: "at1",
+        attemptNumber: 1,
+        status: "SUBMITTED",
+        answers: [{ questionId: "q2", answer: "إجابة مقالية" }],
+        exam: {
+          id: "e1",
+          title: "امتحان",
+          showCorrectAnswers: true,
+          questions: [
+            question({
+              id: "q2",
+              type: "ESSAY",
+              options: null,
+              correctAnswer: null,
+            }),
+          ],
+        },
+      });
+
+      const review = await service.getStudentAttemptReview(
+        tenantId,
+        userId,
+        "e1",
+        "at1",
+      );
+
+      expect(review.questions[0].isCorrect).toBeNull();
+      expect(review.questions[0].studentAnswer).toBe("إجابة مقالية");
+    });
+
+    it("refuses to review an attempt that is still running", async () => {
+      prisma.examAttempt.findFirst.mockResolvedValue({
+        id: "at1",
+        status: "IN_PROGRESS",
+        answers: [],
+        exam: {
+          id: "e1",
+          title: "امتحان",
+          showCorrectAnswers: false,
+          questions: [],
+        },
+      });
+
+      await expect(
+        service.getStudentAttemptReview(tenantId, userId, "e1", "at1"),
+      ).rejects.toThrow(ConflictException);
+    });
+  });
 });

@@ -138,6 +138,26 @@ describe("SanadIngestService", () => {
     );
   });
 
+  it("reuses a deterministic course-sync source id on re-sync", async () => {
+    const { prisma, create, update } = makePrisma({
+      id: "row-9",
+      sourceId: "lms_t1_lesson_lesson-9",
+    });
+    const { client, ingestMaterial } = makeClient();
+    const service = new SanadIngestService(prisma, client);
+
+    await service.ingest({
+      ...BASE,
+      sourceId: "lms_t1_lesson_lesson-9",
+    });
+
+    expect(create).not.toHaveBeenCalled();
+    expect(ingestMaterial.mock.calls[0][0]).toBe("lms_t1_lesson_lesson-9");
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "row-9" } }),
+    );
+  });
+
   it("marks the row FAILED and maps errors honestly", async () => {
     const { prisma, update } = makePrisma();
     const ingestMaterial = jest

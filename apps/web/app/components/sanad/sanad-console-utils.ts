@@ -333,3 +333,35 @@ export function buildEvidenceMarkdown(evidence: ExportEvidence): string {
 
   return `${lines.join("\n").trimEnd()}\n`;
 }
+
+// ---------------------------------------------------------------------------
+// Shareable console state (?branch=nahw&q=...)
+// ---------------------------------------------------------------------------
+
+export interface ConsoleParams {
+  branch: string | null;
+  question: string | null;
+}
+
+/** Read the console state from a location.search string. */
+export function parseConsoleParams(search: string): ConsoleParams {
+  const params = new URLSearchParams(search);
+  return {
+    branch: params.get("branch")?.trim() || null,
+    question: params.get("q")?.trim() || null,
+  };
+}
+
+/** Build the canonical console search string for a branch/question pair. */
+export function consoleSearch(branch: string, question?: string): string {
+  const params = new URLSearchParams();
+  params.set("branch", branch);
+  const clean = question?.trim();
+  if (clean) params.set("q", clean);
+  return `?${params.toString()}`;
+}
+
+/** Only accept a branch that exists in the library (never search by accident). */
+export function validBranch(id: string | null): string | null {
+  return id && SANAD_BRANCHES.some((branch) => branch.id === id) ? id : null;
+}

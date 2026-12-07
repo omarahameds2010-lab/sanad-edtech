@@ -13,6 +13,7 @@ import { RequirePermission } from "../authorization/authorization.decorators";
 import { SanadService } from "./sanad.service";
 import { SanadIngestService } from "./sanad.ingest.service";
 import { SanadRegistryService } from "./sanad.registry.service";
+import { SanadCourseSyncService } from "./sanad.course-sync.service";
 import type { SanadSourceKind } from "@prisma/client";
 
 /**
@@ -29,6 +30,7 @@ export class SanadController {
     private readonly sanadService: SanadService,
     private readonly ingestService: SanadIngestService,
     private readonly registry: SanadRegistryService,
+    private readonly courseSync: SanadCourseSyncService,
   ) {}
 
   @Get("status")
@@ -112,6 +114,28 @@ export class SanadController {
         req.tenantId,
         req.user.sub,
         req.user.role,
+      ),
+    };
+  }
+
+  /**
+   * Import a course's published study content (lessons, assignments, exam
+   * questions) into the SANAD library without manual copy/paste.
+   * Re-running is idempotent: deterministic source ids overwrite in place.
+   */
+  @Post("courses/:courseId/sync")
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @RequirePermission({
+    action: "update",
+    resourceType: "course",
+    resourceIdParam: "courseId",
+  })
+  async syncCourse(@Request() req, @Param("courseId") courseId: string) {
+    return {
+      data: await this.courseSync.syncCourse(
+        req.tenantId,
+        req.user.sub,
+        courseId,
       ),
     };
   }

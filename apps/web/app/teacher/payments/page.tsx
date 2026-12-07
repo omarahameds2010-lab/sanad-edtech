@@ -219,10 +219,12 @@ function TrendStrip({
   trend,
   activePeriod,
   onSelect,
+  bare = false,
 }: {
   trend: FinanceTrend | null;
   activePeriod: string;
   onSelect: (key: string) => void;
+  bare?: boolean;
 }) {
   const numerals = useNumerals();
   if (!trend) return null;
@@ -245,17 +247,19 @@ function TrendStrip({
 
   return (
     <section
-      className={`${s.panel} ${s.trendPanel}`}
-      aria-labelledby="finance-trend-title"
+      className={bare ? s.analysisSection : `${s.panel} ${s.trendPanel}`}
+      aria-labelledby={bare ? undefined : "finance-trend-title"}
     >
-      <div className={s.trendHead}>
-        <h2 className={s.panelTitle} id="finance-trend-title">
-          آخر ٦ شهور
-        </h2>
-        <p className={s.panelBody}>
-          كل شهر من الدفتر. اضغط على شهر تفتح حركاته.
-        </p>
-      </div>
+      {bare ? null : (
+        <div className={s.trendHead}>
+          <h2 className={s.panelTitle} id="finance-trend-title">
+            آخر ٦ شهور
+          </h2>
+          <p className={s.panelBody}>
+            كل شهر من الدفتر. اضغط على شهر تفتح حركاته.
+          </p>
+        </div>
+      )}
       <div className={s.trendBars}>
         {trend.months.map((month) => {
           const collected = Number(toMinor(month.collectedMinor));
@@ -346,9 +350,11 @@ function TrendStrip({
 function BreakdownPanel({
   breakdown,
   onSelectCourse,
+  bare = false,
 }: {
   breakdown: FinanceCourseBreakdown | null;
   onSelectCourse: (courseId: string) => void;
+  bare?: boolean;
 }) {
   const numerals = useNumerals();
   if (!breakdown || breakdown.rows.length === 0) return null;
@@ -362,17 +368,19 @@ function BreakdownPanel({
 
   return (
     <section
-      className={`${s.panel} ${s.breakdownPanel}`}
-      aria-labelledby="finance-breakdown-title"
+      className={bare ? s.analysisSection : `${s.panel} ${s.breakdownPanel}`}
+      aria-labelledby={bare ? undefined : "finance-breakdown-title"}
     >
-      <div className={s.trendHead}>
-        <h2 className={s.panelTitle} id="finance-breakdown-title">
-          الفلوس جت منين؟
-        </h2>
-        <p className={s.panelBody}>
-          توزيع حركات الشهر على الكورسات. اضغط على كورس تفلتر الكشف عليه.
-        </p>
-      </div>
+      {bare ? null : (
+        <div className={s.trendHead}>
+          <h2 className={s.panelTitle} id="finance-breakdown-title">
+            الفلوس جت منين؟
+          </h2>
+          <p className={s.panelBody}>
+            توزيع حركات الشهر على الكورسات. اضغط على كورس تفلتر الكشف عليه.
+          </p>
+        </div>
+      )}
 
       <ul className={s.breakdownList}>
         {breakdown.rows.map((row) => {
@@ -520,6 +528,98 @@ function BreakdownPanel({
           </table>
         </div>
       </details>
+    </section>
+  );
+}
+
+function AnalysisPanel({
+  trend,
+  breakdown,
+  activePeriod,
+  onSelectPeriod,
+  onSelectCourse,
+}: {
+  trend: FinanceTrend | null;
+  breakdown: FinanceCourseBreakdown | null;
+  activePeriod: string;
+  onSelectPeriod: (key: string) => void;
+  onSelectCourse: (courseId: string) => void;
+}) {
+  const [tab, setTab] = useState<"months" | "courses">("months");
+  const hasTrend = Boolean(
+    trend &&
+    trend.months.some(
+      (month) =>
+        toMinor(month.collectedMinor) > toMinor("0") ||
+        toMinor(month.refundedMinor) > toMinor("0"),
+    ),
+  );
+  const hasBreakdown = Boolean(breakdown && breakdown.rows.length > 0);
+  if (!hasTrend && !hasBreakdown) return null;
+
+  const effective: "months" | "courses" = !hasTrend
+    ? "courses"
+    : !hasBreakdown
+      ? "months"
+      : tab;
+
+  return (
+    <section
+      className={`${s.panel} ${s.analysisPanel}`}
+      aria-labelledby="finance-analysis-title"
+    >
+      <div className={s.analysisHead}>
+        <div>
+          <h2 className={s.panelTitle} id="finance-analysis-title">
+            تحليل الشهر
+          </h2>
+          <p className={s.panelBody}>
+            {effective === "months"
+              ? "كل شهر من الدفتر. اضغط على شهر تفتح حركاته."
+              : "توزيع حركات الشهر على الكورسات. اضغط على كورس تفلتر الكشف عليه."}
+          </p>
+        </div>
+        {hasTrend && hasBreakdown ? (
+          <div className={s.tabGroup} role="group" aria-label="عرض التحليل">
+            <button
+              type="button"
+              className={`${s.tab} ${effective === "months" ? s.tabActive : ""}`}
+              aria-pressed={effective === "months"}
+              onClick={() => setTab("months")}
+            >
+              الشهور
+            </button>
+            <button
+              type="button"
+              className={`${s.tab} ${effective === "courses" ? s.tabActive : ""}`}
+              aria-pressed={effective === "courses"}
+              onClick={() => setTab("courses")}
+            >
+              الكورسات
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      {hasTrend ? (
+        <div hidden={effective !== "months"}>
+          <TrendStrip
+            trend={trend}
+            activePeriod={activePeriod}
+            onSelect={onSelectPeriod}
+            bare
+          />
+        </div>
+      ) : null}
+      {hasBreakdown ? (
+        <div hidden={effective !== "courses"}>
+          <BreakdownPanel
+            breakdown={breakdown}
+            onSelectCourse={onSelectCourse}
+            bare
+          />
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -781,13 +881,13 @@ function OverviewPanel({
         </div>
       </div>
 
-      <TrendStrip
+      <AnalysisPanel
         trend={trend}
+        breakdown={breakdown}
         activePeriod={activePeriod}
-        onSelect={onSelectPeriod}
+        onSelectPeriod={onSelectPeriod}
+        onSelectCourse={onShowCourse}
       />
-
-      <BreakdownPanel breakdown={breakdown} onSelectCourse={onShowCourse} />
 
       <div className={s.toolsStrip}>
         <span className={s.toolsPayout}>

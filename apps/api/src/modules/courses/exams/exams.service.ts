@@ -803,10 +803,7 @@ export class ExamsService {
     );
     if (!objective) return null;
 
-    const answerList = Array.isArray(answers) ? answers : [];
-    const byQuestion = new Map<string, any>(
-      answerList.map((entry: any) => [entry?.questionId, entry?.answer]),
-    );
+    const byQuestion = this.answersByQuestion(answers);
 
     let earned = 0;
     let totalPoints = 0;
@@ -815,13 +812,7 @@ export class ExamsService {
       const points =
         question.points && question.points > 0 ? question.points : 1;
       totalPoints += points;
-      const raw = byQuestion.get(question.id);
-      const answer =
-        typeof raw === "string"
-          ? raw
-          : raw && typeof raw === "object"
-            ? (raw.optionId ?? raw.answer ?? raw.correctOptionId ?? null)
-            : null;
+      const answer = this.normalizeAnswerValue(byQuestion.get(question.id));
       if (answer === question.correctAnswer.correctOptionId) {
         earned += points;
         correct += 1;
@@ -835,6 +826,123 @@ export class ExamsService {
       passed: score >= (exam?.passingScore ?? 60),
       correct,
       questionCount: questions.length,
+    };
+  }
+
+  /** The stored answer payload may be an array (web) or an object (legacy). */
+  private answersByQuestion(answers: any): Map<string, any> {
+    const map = new Map<string, any>();
+    if (Array.isArray(answers)) {
+      for (const entry of answers) {
+        if (entry && typeof entry === "object" && entry.questionId) {
+          map.set(String(entry.questionId), entry.answer);
+        }
+      }
+    } else if (answers && typeof answers === "object") {
+      for (const [questionId, answer] of Object.entries(answers)) {
+        map.set(questionId, answer);
+      }
+    }
+    return map;
+  }
+
+  private normalizeAnswerValue(raw: any): string | null {
+    if (typeof raw === "string") return raw;
+    if (raw && typeof raw === "object") {
+      const value = raw.optionId ?? raw.answer ?? raw.correctOptionId;
+      return typeof value === "string" ? value : null;
+    }
+    return null;
+  }
+
+  /**
+   * Student-safe review of one of their own attempts.
+   *
+   * Returns the question, the student's answer and per-question correctness.
+   * The answer key and the explanation leave the server only when the exam
+   * has showCorrectAnswers enabled. Another student's attempt is unreachable:
+   * the lookup is scoped by tenant AND studentId.
+   */
+  async getStudentAttemptReview(
+    tenantId: string,
+    userId: string,
+    examId: string,
+    attemptId: string,
+  ) {
+    const attempt = await this.prisma.examAttempt.findFirst({
+      where: { id: attemptId, examId, studentId: userId, tenantId },
+      include: {
+        exam: {
+          include: { questions: { orderBy: { position: "asc" } } },
+        },
+      },
+    });
+
+    if (!attempt) throw new NotFoundException("Attempt not found");
+    if (attempt.status === AttemptStatus.IN_PROGRESS) {
+      throw new ConflictException("Attempt is still in progress");
+    }
+
+    const exam = attempt.exam;
+    const answers = this.answersByQuestion(attempt.answers);
+    let earnedPoints = 0;
+    let totalPoints = 0;
+    let correctCount = 0;
+
+    const questions = exam.questions.map((question) => {
+      const points = question.points > 0 ? question.points : 1;
+      totalPoints += points;
+      const studentAnswer = answers.get(question.id) ?? null;
+      const normalized = this.normalizeAnswerValue(studentAnswer);
+      const key =
+        question.correctAnswer &&
+        typeof question.correctAnswer === "object" &&
+        typeof (question.correctAnswer as any).correctOptionId === "string"
+          ? ((question.correctAnswer as any).correctOptionId as string)
+          : null;
+      const isObjective =
+        question.type === ExamQuestionType.MCQ ||
+        question.type === ExamQuestionType.TRUE_FALSE;
+      const isCorrect = isObjective && key !== null && normalized === key;
+      if (isCorrect) {
+        earnedPoints += points;
+        correctCount += 1;
+      }
+
+      return {
+        id: question.id,
+        type: question.type,
+        text: question.text,
+        points,
+        options: question.options,
+        studentAnswer,
+        // null for written questions: only the teacher can judge them.
+        isCorrect: isObjective ? isCorrect : null,
+        correctAnswer: exam.showCorrectAnswers
+          ? (question.correctAnswer ?? null)
+          : null,
+        explanation: exam.showCorrectAnswers
+          ? (question.explanation ?? null)
+          : null,
+      };
+    });
+
+    return {
+      attemptId: attempt.id,
+      examId,
+      examTitle: exam.title,
+      attemptNumber: attempt.attemptNumber,
+      status: attempt.status,
+      submittedAt: attempt.submittedAt,
+      gradedAt: attempt.gradedAt,
+      score: attempt.score,
+      passed: attempt.passed,
+      showCorrectAnswers: exam.showCorrectAnswers,
+      correctCount,
+      questionCount: questions.length,
+      earnedPoints,
+      totalPoints,
+      questions,
     };
   }
 

@@ -5,6 +5,7 @@ import { SanadService } from "./sanad.service";
 import { SanadScopeService } from "./sanad.scope.service";
 import { SanadIngestService } from "./sanad.ingest.service";
 import { SanadRegistryService } from "./sanad.registry.service";
+import { SanadCourseSyncService } from "./sanad.course-sync.service";
 
 /**
  * SANAD integration module.
@@ -22,6 +23,7 @@ import { SanadRegistryService } from "./sanad.registry.service";
     SanadScopeService,
     SanadIngestService,
     SanadRegistryService,
+    SanadCourseSyncService,
   ],
   exports: [SanadClient, SanadScopeService, SanadIngestService],
 })

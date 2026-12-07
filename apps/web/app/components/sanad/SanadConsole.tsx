@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/app/lib/auth";
 import {
   api,
@@ -15,13 +15,16 @@ import {
   allCitations,
   branchLabel,
   buildEvidenceMarkdown,
+  consoleSearch,
   evidenceFileName,
   formatLatency,
   historyKey,
+  parseConsoleParams,
   pushRecent,
   readHistory,
   statusLabel,
   statusTone,
+  validBranch,
 } from "./sanad-console-utils";
 import { useSanadStatus } from "./useSanadStatus";
 
@@ -145,18 +148,32 @@ export default function SanadConsole({ role }: { role: Role }) {
     [role],
   );
 
+  const writeUrl = useCallback((nextBranch: string, asked?: string) => {
+    if (typeof window === "undefined") return;
+    // The console owns its own URL state. `replaceState` keeps the SPA alive
+    // (no Next navigation) and makes a reload/share reproduce the same query.
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${consoleSearch(nextBranch, asked)}`,
+    );
+  }, []);
+
   const ask = useCallback(
-    async (text: string) => {
+    async (text: string, branchOverride?: string) => {
       const clean = text.trim();
       if (!token || !clean || asking) return;
+      const activeBranch = validBranch(branchOverride ?? null) ?? branch;
+      setBranch(activeBranch);
       setAsking(true);
       setError(null);
       setResult(null);
       setAskedQuery(clean);
+      writeUrl(activeBranch, clean);
       try {
         const res = await api.askSanadEvidence(token, {
           question: clean,
-          branch,
+          branch: activeBranch,
           topK: 5,
         });
         setResult(res);
@@ -177,8 +194,27 @@ export default function SanadConsole({ role }: { role: Role }) {
         setAsking(false);
       }
     },
-    [asking, branch, remember, token],
+    [asking, branch, remember, token, writeUrl],
   );
+
+  // Shareable state: `?branch=nahw&q=...` restores the branch, prefills the
+  // question, and runs it once after the session token is ready.
+  const sharedQuestionRan = useRef(false);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = parseConsoleParams(window.location.search);
+    const sharedBranch = validBranch(params.branch);
+    if (sharedBranch) setBranch(sharedBranch);
+    if (params.question) setQuestion(params.question);
+  }, []);
+
+  useEffect(() => {
+    if (!token || sharedQuestionRan.current) return;
+    sharedQuestionRan.current = true;
+    const params = parseConsoleParams(window.location.search);
+    if (!params.question) return;
+    void ask(params.question, validBranch(params.branch) ?? undefined);
+  }, [ask, token]);
 
   const maxScore = useMemo(
     () =>
@@ -194,6 +230,16 @@ export default function SanadConsole({ role }: { role: Role }) {
       window.setTimeout(() => setCopied(null), 1600);
     } catch {
       setError("تعذر نسخ الاستشهادات من المتصفح.");
+    }
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied("__link__");
+      window.setTimeout(() => setCopied(null), 1600);
+    } catch {
+      setError("تعذر نسخ الرابط من المتصفح.");
     }
   }
 
@@ -278,7 +324,10 @@ export default function SanadConsole({ role }: { role: Role }) {
                 type="button"
                 className={`sn-chip${branch === item.id ? " is-active" : ""}`}
                 aria-pressed={branch === item.id}
-                onClick={() => setBranch(item.id)}
+                onClick={() => {
+                  setBranch(item.id);
+                  writeUrl(item.id, askedQuery || undefined);
+                }}
               >
                 {item.label}
                 {item.id !== "all" && branchCounts[item.id] ? (
@@ -434,6 +483,16 @@ export default function SanadConsole({ role }: { role: Role }) {
                           onClick={exportEvidence}
                         >
                           تصدير Markdown
+                        </button>
+                        <button
+                          type="button"
+                          className="sn-copy"
+                          onClick={() => void copyLink()}
+                          title="انسخ رابط الاستعلام الحالي لمشاركته مع معلم أو زميل"
+                        >
+                          {copied === "__link__"
+                            ? "تم نسخ الرابط ✓"
+                            : "نسخ الرابط"}
                         </button>
                       </>
                     ) : null}

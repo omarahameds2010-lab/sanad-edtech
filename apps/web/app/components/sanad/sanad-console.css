@@ -744,6 +744,12 @@
   border: 1px dashed var(--sn-hairline);
 }
 
+/* Course import is the primary action; the manual paste stays secondary. */
+.sn-sync {
+  border-style: solid;
+  background: var(--sn-surface-hi);
+}
+
 .sn-ingest-row {
   display: flex;
   flex-wrap: wrap;

@@ -102,8 +102,7 @@ export class ExamsController {
       {
         // Students and teachers share the index endpoint. Students receive
         // only navigation metadata; the full brief lives behind `/view`.
-        studentSafe:
-          req.user.role === "STUDENT" || req.user.role === "PARENT",
+        studentSafe: req.user.role === "STUDENT" || req.user.role === "PARENT",
       },
     );
     return { data: result };
@@ -209,6 +208,30 @@ export class ExamsController {
       req.tenantId,
       req.user.sub,
       examId,
+    );
+    return { data: result };
+  }
+
+  /**
+   * Review one of my attempts: what I answered, what was right, and (when the
+   * exam allows it) the correct answer with the explanation.
+   */
+  @Get(":examId/attempts/:attemptId/review")
+  @RequirePermission({
+    action: "read",
+    resourceType: "exam",
+    resourceIdParam: "examId",
+  })
+  async reviewAttempt(
+    @Request() req,
+    @Param("examId") examId: string,
+    @Param("attemptId") attemptId: string,
+  ) {
+    const result = await this.examsService.getStudentAttemptReview(
+      req.tenantId,
+      req.user.sub,
+      examId,
+      attemptId,
     );
     return { data: result };
   }

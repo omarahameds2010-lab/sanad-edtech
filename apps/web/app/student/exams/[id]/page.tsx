@@ -13,6 +13,7 @@ import {
   api,
   ApiError,
   newIdempotencyKey,
+  type AttemptReview,
   type ExamAnswer,
   type ExamQuestionView,
   type NextLessonRef,
@@ -27,6 +28,7 @@ import {
 } from "@/app/lib/exam";
 import { useCountdown } from "@/app/lib/useCountdown";
 import ConfirmDialog from "@/app/student/components/ConfirmDialog";
+import { AttemptReviewPanel } from "./components/AttemptReviewPanel";
 
 type Phase =
   | "loading"
@@ -89,6 +91,7 @@ export default function StudentExamRunnerPage({
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [result, setResult] = useState<SubmitExamResult | null>(null);
   const [attempts, setAttempts] = useState<StudentAttemptSummary[]>([]);
+  const [review, setReview] = useState<AttemptReview | null>(null);
   const [nextLesson, setNextLesson] = useState<NextLessonRef | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -176,6 +179,25 @@ export default function StudentExamRunnerPage({
       fail(e, "تعذر تحميل الاختبار");
     }
   }, [token, examId, fail]);
+
+  // Latest attempt review: answers, verdicts, and the key when allowed.
+  useEffect(() => {
+    if (phase !== "done" || !token || !examId) return;
+    const latest = attempts[0];
+    if (!latest) return;
+    let cancelled = false;
+    api
+      .getAttemptReview(token, examId, latest.id)
+      .then((value) => {
+        if (!cancelled) setReview(value);
+      })
+      .catch(() => {
+        if (!cancelled) setReview(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [phase, token, examId, attempts]);
 
   const submitExam = useCallback(
     async (auto: boolean) => {
@@ -434,6 +456,7 @@ export default function StudentExamRunnerPage({
                   </div>
                 </div>
               )}
+              {review && <AttemptReviewPanel review={review} />}
               <div className="sc-nav-row">
                 {latest &&
                   latest.passed === false &&

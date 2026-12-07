@@ -4,6 +4,7 @@ import {
   branchLabel,
   buildEvidenceMarkdown,
   citationText,
+  consoleSearch,
   evidenceFileName,
   formatLatency,
   highlightSegments,
@@ -12,12 +13,14 @@ import {
   materialStatusLabel,
   materialStatusTone,
   normalizeArabic,
+  parseConsoleParams,
   pushRecent,
   queryTokens,
   readHistory,
   relativeScore,
   statusLabel,
   statusTone,
+  validBranch,
 } from "./sanad-console-utils";
 
 describe("SANAD console helpers", () => {
@@ -183,5 +186,28 @@ describe("SANAD console helpers", () => {
     expect(materialStatusTone("INGESTED")).toBe("ok");
     expect(materialStatusTone("FAILED")).toBe("error");
     expect(materialStatusTone("ARCHIVED")).toBe("muted");
+  });
+
+  it("round-trips shareable console state through the URL", () => {
+    const search = consoleSearch("nahw", "ما الفرق بين الحال والتمييز؟");
+    expect(search).toContain("branch=nahw");
+    expect(parseConsoleParams(search)).toEqual({
+      branch: "nahw",
+      question: "ما الفرق بين الحال والتمييز؟",
+    });
+
+    expect(consoleSearch("all")).toBe("?branch=all");
+    expect(parseConsoleParams("?branch=all")).toEqual({
+      branch: "all",
+      question: null,
+    });
+    expect(parseConsoleParams("")).toEqual({ branch: null, question: null });
+  });
+
+  it("accepts only real branches from a shared link", () => {
+    expect(validBranch("nahw")).toBe("nahw");
+    expect(validBranch("lms")).toBe("lms");
+    expect(validBranch("not-a-branch")).toBeNull();
+    expect(validBranch(null)).toBeNull();
   });
 });

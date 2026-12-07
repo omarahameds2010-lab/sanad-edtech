@@ -39,6 +39,52 @@ const prisma = new PrismaClient({
 
 const TENANT_SLUG = "sanad-demo";
 
+/**
+ * Why an answer is right or wrong, keyed by the exact question text.
+ * Shown to the student in the attempt review (the exams enable it).
+ */
+const EXPLANATIONS: Record<string, string> = {
+  "الفعل الماضي في اللغة العربية:":
+    "الفعل الماضي مبني دائمًا، ويُبنى على الفتح أو السكون أو الضم حسب ما يتصل به.",
+  "«يكتبْنَ» في جملة: «الطالبات يكتبْنَ الدرسَ»:":
+    "نون النسوة ضمير مبني، واتصالها بالمضارع يجعله مبنيًا على السكون.",
+  "«والله لأجتهدنَّ» — الفعل «أجتهدنَّ»:":
+    "نون التوكيد المباشرة تبني الفعل المضارع على الفتح.",
+  "علامة بناء الفعل الماضي المتصل بواو الجماعة هي:":
+    "واو الجماعة ضمير رفع متحرك، ويناسب آخر الماضي معها الضم.",
+  "«كتبْتُ الدرسَ» — الفعل «كتبْتُ» مبني على:":
+    "تاء الفاعل المتحركة تبنى الفعل الماضي على السكون.",
+  "فعل الأمر مبني دائمًا.":
+    "فعل الأمر مبني دائمًا، وبناؤه على ما يُجزم به مضارعه.",
+  "الفعل المضارع معرب دائمًا.":
+    "المضارع يُبنى إذا اتصلت به نون التوكيد المباشرة أو نون النسوة، وإلا فهو معرب.",
+  "الاسم المبني هو الذي:":
+    "المبني لا يتغير آخره بتغير موقعه في الجملة، والمعرب هو الذي يتغير.",
+  "«هذا» اسم إشارة مبني على:":
+    "أسماء الإشارة مبنية، و«هذا» مبني على السكون في محل رفع أو نصب أو جر.",
+  "«الذي» اسم موصول مبني على:":
+    "الأسماء الموصولة مبنية، و«الذي» مبني على السكون.",
+  "«جاء الطالبُ» — علامة إعراب «الطالب»:":
+    "«الطالب» فاعل مرفوع، وعلامة رفعه الضمة الظاهرة.",
+  "أي الأسماء الآتية معرب؟":
+    "«محمد» علم مفرد معرب، أما «هؤلاء» و«الذي» و«أنت» فأسماء مبنية.",
+  "الأسماء كلها معربة.":
+    "من الأسماء ما هو مبني: أسماء الإشارة والموصولة والضمائر وأسماء الأفعال.",
+  "من علامات إعراب الاسم: الرفع والنصب والجر.":
+    "الاسم يُرفع ويُنصب ويُجر، ولا يدخله الجزم.",
+  "الميزان الصرفي مقياس يُعرف به:":
+    "الميزان الصرفي يكشف بنية الكلمة: حروفها الأصلية والزائدة وترتيبها.",
+  "وزن كلمة «كاتب»:": "«كاتب» على وزن فاعل، والألف زائدة بعد الفاء والعين.",
+  "وزن كلمة «مكتوب»:": "«مكتوب» على وزن مفعول، والميم زائدة في أولها.",
+  "في كلمة «استخرج» الحروف الزائدة عن الأصل:":
+    "أصلها «خرج»، فوزنها استفعل، والزائد: الهمزة والسين والتاء.",
+  "وزن كلمة «انطلق»:": "أصلها «طلق»، فوزنها انفعل، والزائد: الهمزة والنون.",
+  "اسم الفاعل من «كتب» هو «مكتوب».":
+    "اسم الفاعل «كاتب»، أما «مكتوب» فاسم مفعول.",
+  "الميزان الصرفي يساعد على معرفة الحروف الأصلية والزائدة في الكلمة.":
+    "بمقارنة الكلمة بالميزان يظهر ما هو أصل وما هو زائد.",
+};
+
 interface QuestionSeed {
   type: "MCQ" | "TRUE_FALSE";
   text: string;
@@ -608,7 +654,7 @@ async function main() {
       shuffleQuestions: false,
       shuffleOptions: false,
       showResults: true,
-      showCorrectAnswers: false,
+      showCorrectAnswers: true,
       status: "PUBLISHED" as const,
     };
     exam = exam
@@ -621,23 +667,41 @@ async function main() {
           },
         });
 
-    const questionCount = await prisma.examQuestion.count({
+    // Upsert by position: keeps question ids (old attempts keep their review)
+    // while letting a corrected explanation/answer key reach existing data.
+    const existingQuestions = await prisma.examQuestion.findMany({
       where: { tenantId: tenant.id, examId: exam.id },
+      orderBy: { position: "asc" },
+      select: { id: true, position: true },
     });
-    if (questionCount === 0) {
-      await prisma.examQuestion.createMany({
-        data: lecture.examQuestions.map((question, position) => ({
-          tenantId: tenant.id,
-          examId: exam!.id,
-          type: question.type,
-          text: question.text,
-          explanation: question.explanation ?? null,
-          points: 1,
-          position,
-          options: question.options,
-          correctAnswer: { correctOptionId: question.correctOptionId },
-        })),
-      });
+    for (const [position, question] of lecture.examQuestions.entries()) {
+      const payload = {
+        type: question.type,
+        text: question.text,
+        explanation:
+          EXPLANATIONS[question.text] ?? question.explanation ?? null,
+        points: 1,
+        position,
+        options: question.options,
+        correctAnswer: { correctOptionId: question.correctOptionId },
+      };
+      const existing = existingQuestions.find(
+        (row: { id: string; position: number }) => row.position === position,
+      );
+      if (existing) {
+        await prisma.examQuestion.update({
+          where: { id: existing.id },
+          data: payload,
+        });
+      } else {
+        await prisma.examQuestion.create({
+          data: {
+            tenantId: tenant.id,
+            examId: exam.id,
+            ...payload,
+          },
+        });
+      }
     }
 
     // Keep the lesson<->content links explicit for the teacher workspace.

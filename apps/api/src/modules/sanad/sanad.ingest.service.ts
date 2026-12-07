@@ -25,6 +25,13 @@ export interface IngestInput {
   lessonId?: string;
   studentId?: string;
   submissionId?: string;
+  /**
+   * Deterministic SANAD source id. Course sync uses
+   * `lms_<tenantId>_<kind>_<contentRowId>` so re-syncing a course overwrites
+   * the same vector instead of creating a duplicate registry row. Manual
+   * ingest omits it and keeps the registry-row-id format.
+   */
+  sourceId?: string;
 }
 
 /**
@@ -70,15 +77,22 @@ export class SanadIngestService {
 
     // A graded submission is re-ingested on every re-grade: reuse its row so
     // SANAD overwrites the same source_id rather than growing duplicates.
+    // Course sync passes a deterministic sourceId for the same reason.
     const existing = input.submissionId
       ? await this.prisma.sanadSource.findFirst({
           where: { tenantId: input.tenantId, submissionId: input.submissionId },
         })
-      : null;
+      : input.sourceId
+        ? await this.prisma.sanadSource.findFirst({
+            where: { tenantId: input.tenantId, sourceId: input.sourceId },
+          })
+        : null;
 
     const id = existing?.id ?? randomUUID();
     const sourceId =
-      existing?.sourceId ?? this.buildSourceId(input.tenantId, input.kind, id);
+      existing?.sourceId ??
+      input.sourceId ??
+      this.buildSourceId(input.tenantId, input.kind, id);
 
     const data = {
       title,

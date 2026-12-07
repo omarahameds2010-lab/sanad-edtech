@@ -324,6 +324,40 @@ export interface SubmitExamResult {
   submittedAt: string;
   isTimedOut: boolean;
   message: string;
+  autoGraded?: boolean;
+  score?: number;
+  passed?: boolean;
+}
+
+export interface AttemptReviewQuestion {
+  id: string;
+  type: string;
+  text: string;
+  points: number;
+  options: { id: string; text: string }[] | null;
+  studentAnswer: unknown;
+  /** null for written questions: only the teacher can judge them. */
+  isCorrect: boolean | null;
+  correctAnswer: { correctOptionId?: string } | null;
+  explanation: string | null;
+}
+
+export interface AttemptReview {
+  attemptId: string;
+  examId: string;
+  examTitle: string;
+  attemptNumber: number;
+  status: string;
+  submittedAt: string | null;
+  gradedAt: string | null;
+  score: number | null;
+  passed: boolean | null;
+  showCorrectAnswers: boolean;
+  correctCount: number;
+  questionCount: number;
+  earnedPoints: number;
+  totalPoints: number;
+  questions: AttemptReviewQuestion[];
 }
 
 export interface StudentAttemptSummary {
@@ -1391,6 +1425,22 @@ export interface SanadMaterialsResult {
   totalChunks: number;
 }
 
+/** Result of importing a course's published material into SANAD. */
+export interface SanadCourseSyncResult {
+  courseId: string;
+  courseTitle: string;
+  ingested: number;
+  failed: number;
+  skipped: number;
+  chunks: number;
+  materials: Array<{
+    title: string;
+    kind: SanadMaterialKind;
+    status: SanadMaterialStatus;
+    chunks: number;
+  }>;
+}
+
 // ---------------------------------------------------------------------------
 // Endpoint functions
 // ---------------------------------------------------------------------------
@@ -1463,6 +1513,13 @@ export const api = {
     apiFetch<StudentAttemptSummary[]>(`/api/v1/exams/${examId}/attempts/me`, {
       token,
     }),
+
+  /** My own attempt review: answers, verdicts, and the key when allowed. */
+  getAttemptReview: (token: string, examId: string, attemptId: string) =>
+    apiFetch<AttemptReview>(
+      `/api/v1/exams/${examId}/attempts/${attemptId}/review`,
+      { token },
+    ),
 
   listExams: (token: string) =>
     apiFetch<ExamListResult>("/api/v1/exams?status=PUBLISHED", { token }),
@@ -1931,6 +1988,12 @@ export const api = {
 
   archiveSanadMaterial: (token: string, id: string) =>
     apiFetch<SanadMaterial>(`/api/v1/sanad/materials/${id}/archive`, {
+      token,
+      method: "POST",
+    }),
+
+  syncSanadCourse: (token: string, courseId: string) =>
+    apiFetch<SanadCourseSyncResult>(`/api/v1/sanad/courses/${courseId}/sync`, {
       token,
       method: "POST",
     }),

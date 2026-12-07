@@ -26,6 +26,13 @@
 
 The hosted database schema now matches the certificate routes. The migration was additive (new table, enum, indexes, RLS policies, and grants), and the pre-migration backup is in `backups/` (gitignored).
 
+## Teacher finance statement (6-7 December 2026)
+
+- `/teacher/payments` is now the teacher finance statement: a paper sheet with the period hero (net after refunds), the money journey bar, real movement stats, a 6-month trend, per-course attribution, filter-scoped ledger totals, cursor-paginated movement rows with drill-down, saved views, amount-range filters and a digits setting (Western/Arabic-Indic).
+- API module `apps/api/src/modules/finance/` exposes tenant-scoped, read-only `GET /api/v1/teacher/finance/overview|transactions|transactions/:entryId|trend|breakdown` behind `payment: read`. All totals are summed from `ledger_entries` (`CUSTOMER_CLEARING`), never from a separate counter; Cairo month bounds handle DST.
+- Not tracked yet and shown as such (never estimated): commission, pending/available balances, payouts, sealed statements, disputes, and PDF/Excel exports.
+- Detail: `docs/TEACHER-FINANCE.md`.
+
 ## Release — historical snapshot (30 November 2026)
 
 | Item                | Value                                                                                                                                                                                                                                                                |

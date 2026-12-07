@@ -43,6 +43,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A quiet rose-gold rule: the one identity mark on the sheet. */
+.finance::before {
+  content: "";
+  display: block;
+  inline-size: 56px;
+  block-size: 3px;
+  margin-block-end: 16px;
+  border-radius: 999px;
+  background: var(--f-rosegold);
+}
+
 .finance *,
 .finance *::before,
 .finance *::after {
@@ -357,22 +368,20 @@
 .equationItem {
   display: grid;
   gap: 2px;
-  padding: 6px 10px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--f-paper-2);
+  padding: 2px 2px;
+  border: 0;
+  border-block-end: 1px dotted transparent;
+  border-radius: 0;
+  background: transparent;
   font: inherit;
   color: inherit;
   text-align: start;
   cursor: pointer;
-  transition:
-    border-color var(--f-dur-2) var(--f-ease-out),
-    transform var(--f-dur-2) var(--f-ease-out);
+  transition: border-color var(--f-dur-2) var(--f-ease-out);
 }
 
 .equationItem:hover {
-  border-color: var(--f-hairline);
-  transform: translateY(-1px);
+  border-block-end-color: var(--f-hairline);
 }
 
 .explainLink {
@@ -557,6 +566,13 @@
   gap: 6px;
   margin-block-start: 12px;
   font-size: 12px;
+  color: var(--f-muted);
+}
+
+.untrackedNote {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
   color: var(--f-muted);
 }
 
@@ -1227,6 +1243,58 @@ button.stat:hover {
   flex-wrap: wrap;
   gap: 6px;
   margin-block-start: 8px;
+}
+
+/* ---------------------------------------------------------- analysis tabs */
+
+.analysisPanel {
+  margin-block-start: 16px;
+}
+
+.analysisHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.analysisSection {
+  margin-block-start: 8px;
+}
+
+.tabGroup {
+  display: inline-flex;
+  border: 1px solid var(--f-hairline);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.tab {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--f-ink);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  min-block-size: 32px;
+  cursor: pointer;
+  transition: background-color var(--f-dur-2) var(--f-ease-out);
+}
+
+.tab:hover {
+  background: var(--f-paper-2);
+}
+
+.tabActive {
+  background: var(--f-ink);
+  color: #fff;
+}
+
+.tabActive:hover {
+  background: var(--f-ink);
 }
 
 /* ------------------------------------------------------ course breakdown */
