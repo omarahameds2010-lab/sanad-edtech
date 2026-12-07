@@ -279,7 +279,10 @@ function TrendStrip({
                 <span
                   className={s.trendBarCollected}
                   style={{
-                    height: `${Math.max(3, Math.round((collected / max) * 100))}%`,
+                    height:
+                      collected > 0
+                        ? `${Math.max(3, Math.round((collected / max) * 100))}%`
+                        : "0%",
                   }}
                 />
                 {refunded > 0 ? (
