@@ -266,14 +266,14 @@ if (!url) {
 
 Local verification (16 November 2026):
 
-| Check | Result |
-| --- | --- |
-| Startup role | `DB runtime role: app_user (superuser=off)` |
-| RLS isolation e2e | **5/5** (scoped SELECT; cross-tenant UPDATE/DELETE = 0 rows; cross-tenant INSERT rejected; empty context = 0 rows) |
-| Voucher checkout | order + `SANAD-2026` intent `success: true`; one ACTIVE paid enrollment |
+| Check                 | Result                                                                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Startup role          | `DB runtime role: app_user (superuser=off)`                                                                                        |
+| RLS isolation e2e     | **5/5** (scoped SELECT; cross-tenant UPDATE/DELETE = 0 rows; cross-tenant INSERT rejected; empty context = 0 rows)                 |
+| Voucher checkout      | order + `SANAD-2026` intent `success: true`; one ACTIVE paid enrollment                                                            |
 | Signed Paymob webhook | async event **PROCESSED** with tenant ID; order **CONFIRMED**, intent **SUCCEEDED**, payment **PAID**, ledger + enrollment created |
-| Live smoke | **8/8** through `https://sanad-edtech.vercel.app` (22 November 2026) |
-| Demo doctor | **10/10** (22 November 2026) |
+| Live smoke            | **8/8** through `https://sanad-edtech.vercel.app` (22 November 2026)                                                               |
+| Demo doctor           | **10/10** (22 November 2026)                                                                                                       |
 
 To reproduce locally:
 
@@ -285,39 +285,28 @@ pnpm --filter api exec jest --config ./test/jest-e2e.json --runInBand rls-isolat
 
 `pnpm demo:reset -Force` is the destructive reset: backup → `prisma migrate deploy` → remove known RLS test tenants → truncate demo tables → seed free + paid demo → verify. It preserves `tenants`, `tenant_domains`, and `_prisma_migrations`.
 
-### 5.2 Hosted activation — pending
+### 5.2 Supabase runtime cutover — done 7 December 2026
 
-The Railway API endpoint is retired (`404 Application not found`), so the hosted runtime was not migrated and **RLS must not be claimed as active there**. If the API is redeployed to a host, activate it in this order:
+The local API now runs against the Supabase database (PostgreSQL 17.12, project `cqptxjpckpqtjbqzefnj`) as `app_user` through the session pooler, with FORCE RLS active. The API itself still runs on the laptop behind the Cloudflare quick tunnel; only the database moved.
 
-1. **Rotate the database password by hand** in the provider dashboard.
-2. Confirm `app_user` exists and is not a superuser / does not have `BYPASSRLS`:
+How it is wired (all local-only, nothing secret in git):
 
-   ```sql
-   SELECT rolname, rolsuper, rolbypassrls
-   FROM pg_roles
-   WHERE rolname = 'app_user';
-   ```
+- `apps/api/.env` holds `SUPABASE_OWNER_URL` (migrations/seeds) and `SUPABASE_APP_URL` (runtime). Both are gitignored.
+- `%TEMP%\sanad-local\runtime-database-url.txt` holds the runtime URL (plus `connection_limit=3&pool_timeout=20&connect_timeout=15`). `scripts/demo/start.ps1` reads it, if present, instead of the local `app_user` URL, so the watchdog keeps the Supabase runtime across restarts.
+- Migrations and seeds:
+  ```powershell
+  $url = "..."   # SUPABASE_OWNER_URL from apps/api/.env
+  $env:DATABASE_URL = $url; $env:MIGRATION_DATABASE_URL = $url
+  pnpm --filter api exec prisma migrate deploy
+  pnpm --filter api seed:lectures
+  ```
+- The data cutover (7 December 2026): local dump → Supabase after a full `pg_dump` backup, with the 84 foreign keys dropped and recreated around the load inside one transaction. Row counts matched the local database exactly afterwards.
 
-3. Confirm grants for `app_user` on the application tables.
-4. Apply all migrations as the owner.
-5. Set the runtime environment:
+Verified: 16/16 migrations on Supabase, `notifications` has FORCE RLS + 4 policies + `app_user` grants, `app_user` is not a superuser and has no `BYPASSRLS`, student login works, the notification bell reads and marks rows read through the API (checked directly in the database), and `/api/v1/certificates/mine` plus a course structure load return 200.
 
-   ```text
-   DATABASE_URL=postgresql://app_user:<password>@<host>:<port>/<db>?schema=public
-   # Do NOT set MIGRATION_DATABASE_URL in the runtime service.
-   ```
+Trade-off: every Prisma operation opens a short transaction that sets the RLS context, so each query is four network round trips to AWS eu-west-1. Requests take roughly 2-7 seconds. Hosting the API near the database removes that latency.
 
-6. Deploy the current code, which reads `DATABASE_URL` only.
-7. Re-run the isolation proof with `RLS_ADMIN_URL` and `RLS_APP_URL`:
-
-   ```powershell
-   cd apps/api
-   pnpm exec jest --config ./test/jest-e2e.json --runInBand rls-isolation
-   ```
-
-   Expected: **5/5**.
-
-8. Verify a normal login, course list, voucher checkout, and student lesson after the switch.
+To revert to the local database: delete `%TEMP%\sanad-local\runtime-database-url.txt` and restart the watchdog (the local data is untouched).
 
 ### Rollback
 
@@ -379,27 +368,27 @@ row remains pending. A teacher token gets **403** and an anonymous caller **401*
 
 ## 6. Demo verification checklist
 
-| Check | Expected |
-| --- | --- |
-| Web `/login` | 200, page renders |
-| Web `/api/health` | 200, `database: up` |
-| Local API `/api/health` | 200, `database: up` |
-| Local API startup log | `DB runtime role: app_user (superuser=off)` |
-| Teacher login (`01000000001`) | 200, role `TEACHER` |
-| `/api/tenants/current` | `sanad-demo` |
-| `/api/v1/teacher/courses` | 3 published courses |
-| Student login (`01000000002`) | 200 |
-| `/student/courses` | enrolled courses |
-| Course curriculum | tasks and progress render from API |
-| Lesson | video/exam/assignment state renders |
-| Theme toggle | light/dark persists after reload |
-| Assignment retake | concurrent start **201 + 409**; third start **400** at `maxAttempts=2` |
-| Teacher grading queue | excludes `IN_PROGRESS`; shows both submitted attempts |
-| Locked assignment | **403 `LESSON_LOCKED`**; lock card in dark and light with no overflow |
-| Outbox (disabled default) | API boots, scheduler logs the sweep, dispatcher logs idle when URL/secret are absent; no outbox rows are consumed |
-| Outbox local sink | `OUTBOX_E2E=1` + `RLS_ADMIN_URL` + `RLS_APP_URL` → **5/5** |
-| Demo doctor | `pnpm demo:doctor` → **10/10** |
-| Logout → refresh | **401**, `/student` redirected to login |
+| Check                         | Expected                                                                                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Web `/login`                  | 200, page renders                                                                                                 |
+| Web `/api/health`             | 200, `database: up`                                                                                               |
+| Local API `/api/health`       | 200, `database: up`                                                                                               |
+| Local API startup log         | `DB runtime role: app_user (superuser=off)`                                                                       |
+| Teacher login (`01000000001`) | 200, role `TEACHER`                                                                                               |
+| `/api/tenants/current`        | `sanad-demo`                                                                                                      |
+| `/api/v1/teacher/courses`     | 3 published courses                                                                                               |
+| Student login (`01000000002`) | 200                                                                                                               |
+| `/student/courses`            | enrolled courses                                                                                                  |
+| Course curriculum             | tasks and progress render from API                                                                                |
+| Lesson                        | video/exam/assignment state renders                                                                               |
+| Theme toggle                  | light/dark persists after reload                                                                                  |
+| Assignment retake             | concurrent start **201 + 409**; third start **400** at `maxAttempts=2`                                            |
+| Teacher grading queue         | excludes `IN_PROGRESS`; shows both submitted attempts                                                             |
+| Locked assignment             | **403 `LESSON_LOCKED`**; lock card in dark and light with no overflow                                             |
+| Outbox (disabled default)     | API boots, scheduler logs the sweep, dispatcher logs idle when URL/secret are absent; no outbox rows are consumed |
+| Outbox local sink             | `OUTBOX_E2E=1` + `RLS_ADMIN_URL` + `RLS_APP_URL` → **5/5**                                                        |
+| Demo doctor                   | `pnpm demo:doctor` → **10/10**                                                                                    |
+| Logout → refresh              | **401**, `/student` redirected to login                                                                           |
 
 ## 7. Known deployment gaps
 

@@ -41,6 +41,15 @@ The hosted database schema now matches the certificate routes. The migration was
 - Automatic completion certificates are derived from recorded work: every published VIDEO/PDF lesson completed, every published exam passed, every published assignment graded. `certificates.source` is `MANUAL` or `AUTO`; the partial unique index `certificates_active_auto_student_course_key` (migration `20261207140000_certificate_unique_active`) makes concurrent completion events issue exactly one AUTO certificate. A student can only be linked to a certificate inside their own tenant.
 - Verification 7 December 2026: API **546/546** (55 suites), web **310/310** (23 files), both builds pass. Live proof: completing the last lessons as the demo student created exactly one AUTO certificate with its bell notification; the bell listed it, marking it read cleared the unread count, and a cross-user read is impossible.
 
+## Supabase runtime cutover (7 December 2026)
+
+- The local API now runs against the Supabase database (PostgreSQL 17.12) as `app_user` through the session pooler, with FORCE RLS active. The API itself still runs on the laptop behind the Cloudflare quick tunnel; only the database moved.
+- `apps/api/.env` keeps `SUPABASE_OWNER_URL` (migrations/seeds) and `SUPABASE_APP_URL` (runtime), both gitignored. `%TEMP%\sanad-local\runtime-database-url.txt` holds the runtime URL with `connection_limit=3`, which `scripts/demo/start.ps1` reads when present, so the watchdog keeps the Supabase runtime across restarts.
+- All **16/16** migrations are applied there, the three seeded lectures are present, and the data was copied 1:1 from the local database after a full Supabase backup; row counts matched exactly (3 tenants, 15 users, 9 courses, 23 lessons, 8 exams, 10 enrollments, 3 certificates).
+- Verified: `notifications` has FORCE RLS, 4 policies and `app_user` grants; `app_user` is not a superuser and has no `BYPASSRLS`; the student logs in, the notification bell reads and marks a row read through the API (confirmed directly in Supabase), and the certificates and course-structure endpoints return 200.
+- Trade-off: each Prisma operation is a short transaction that sets the RLS context, so a request costs four round trips per query to AWS eu-west-1; requests take roughly 2-7 seconds. A hosted API near the database removes that latency.
+- Revert: delete `%TEMP%\sanad-local\runtime-database-url.txt` and restart the watchdog. The local database is untouched. Runbook: `docs/DEPLOY.md` §5.2.
+
 ## Release — historical snapshot (30 November 2026)
 
 | Item                | Value                                                                                                                                                                                                                                                                |

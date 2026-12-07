@@ -58,6 +58,15 @@ $migrationDbUrl = "postgresql://postgres:postgres@127.0.0.1:5432/learning_platfo
 # Runtime role from docker/postgres/init/01-create-app-user.sql. This is a
 # local-only dev password; rotate it out of band for any shared deployment.
 $runtimeDbUrl = "postgresql://app_user:app_user_password@127.0.0.1:5432/learning_platform?schema=public"
+
+# Optional runtime override (for example after the Supabase cutover). The file
+# lives outside the repo, holds a secret URL, and is never printed or committed.
+$runtimeOverrideFile = Join-Path $stateDir "runtime-database-url.txt"
+if (Test-Path $runtimeOverrideFile) {
+  $runtimeOverride = (Get-Content $runtimeOverrideFile -Raw).Trim()
+  if ($runtimeOverride) { $runtimeDbUrl = $runtimeOverride }
+}
+$runtimeIsLocal = $runtimeDbUrl -match "127\.0\.0\.1|localhost"
 $allowedOrigins = "$WebOrigin,http://localhost:3001,http://127.0.0.1:3001"
 
 $script:ApiPid = 0
@@ -286,7 +295,7 @@ function Start-Api {
   Stop-PidFile $apiPidFile
   Remove-Item $apiOut, $apiErr -Force -ErrorAction SilentlyContinue
 
-  if (-not (Test-AppUserConnection)) {
+  if ($runtimeIsLocal -and -not (Test-AppUserConnection)) {
     throw "app_user cannot connect to the local learning_platform database. Restore the role/password from docker/postgres/init/01-create-app-user.sql before starting the API."
   }
 

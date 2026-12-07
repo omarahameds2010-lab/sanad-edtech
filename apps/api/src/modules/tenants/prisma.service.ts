@@ -60,10 +60,16 @@ export class PrismaService
             if (!tenantId) {
               return query(args);
             }
-            return base.$transaction(async (tx: any) => {
-              await applyTenantContext(tx, tenantId);
-              return tx[model][operation](args);
-            });
+            return base.$transaction(
+              async (tx: any) => {
+                await applyTenantContext(tx, tenantId);
+                return tx[model][operation](args);
+              },
+              // A hosted database (for example Supabase) is several network
+              // round trips away; the Prisma default of 5s is too tight for a
+              // request path that runs many sequential queries.
+              { maxWait: 10_000, timeout: 20_000 },
+            );
           },
         },
       },
