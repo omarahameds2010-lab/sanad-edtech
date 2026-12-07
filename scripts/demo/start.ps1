@@ -239,7 +239,9 @@ function Test-ApiHealth {
   # startup loop aborts before the API has a chance to bind. Invoke-WebRequest
   # with an explicit try/catch keeps the wait loop alive.
   try {
-    $response = Invoke-WebRequest -Uri "http://localhost:$ApiPort/api/health" -UseBasicParsing -TimeoutSec 5 -ErrorAction Stop
+    # 15s, not 5s: a hosted database (Supabase) is several round trips away and
+    # a short probe would kill a healthy API during a latency spike.
+    $response = Invoke-WebRequest -Uri "http://localhost:$ApiPort/api/health" -UseBasicParsing -TimeoutSec 15 -ErrorAction Stop
     return ($response.StatusCode -eq 200 -and $response.Content -match '"status"\s*:\s*"ok"')
   } catch {
     return $false
