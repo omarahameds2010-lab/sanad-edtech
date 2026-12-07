@@ -318,18 +318,18 @@ export default function TeacherExamGradingPage({
                     }}
                   >
                     <div
-                      style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}
+                      style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}
                     >
                       {q ? q.text : ans.questionId}
                     </div>
-                    <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                    <div style={{ fontSize: 16, color: "var(--text-muted)" }}>
                       إجابة الطالب: <strong>{answerText(ans.answer)}</strong>
                     </div>
                   </div>
                 );
               })}
               {(selected.answers ?? []).length === 0 && (
-                <p style={{ color: "var(--text-muted)", fontSize: 13 }}>
+                <p style={{ color: "var(--text-muted)", fontSize: 16 }}>
                   لا توجد إجابات مسجلة لهذه المحاولة.
                 </p>
               )}
@@ -341,7 +341,7 @@ export default function TeacherExamGradingPage({
               <h3 style={{ marginBottom: "var(--space-md)" }}>التصحيح</h3>
               <p
                 style={{
-                  fontSize: 13,
+                  fontSize: 16,
                   color: "var(--text-muted)",
                   marginBottom: 8,
                 }}
@@ -355,7 +355,7 @@ export default function TeacherExamGradingPage({
                 style={{ display: "block", marginBottom: "var(--space-sm)" }}
               >
                 <span
-                  style={{ display: "block", fontSize: 13, marginBottom: 4 }}
+                  style={{ display: "block", fontSize: 16, marginBottom: 4 }}
                 >
                   الدرجة (0–100)
                 </span>
@@ -373,7 +373,7 @@ export default function TeacherExamGradingPage({
                 style={{ display: "block", marginBottom: "var(--space-md)" }}
               >
                 <span
-                  style={{ display: "block", fontSize: 13, marginBottom: 4 }}
+                  style={{ display: "block", fontSize: 16, marginBottom: 4 }}
                 >
                   ملاحظات للطالب
                 </span>
@@ -386,7 +386,7 @@ export default function TeacherExamGradingPage({
                 />
               </label>
               {notice && (
-                <p style={{ fontSize: 13, marginBottom: "var(--space-sm)" }}>
+                <p style={{ fontSize: 16, marginBottom: "var(--space-sm)" }}>
                   {notice}
                 </p>
               )}

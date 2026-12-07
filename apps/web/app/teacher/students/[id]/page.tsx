@@ -72,7 +72,7 @@ export default function TeacherStudentFilePage({
     <div style={{ maxWidth: 900 }}>
       <nav
         style={{
-          fontSize: 12,
+          fontSize: 14,
           color: "var(--text-muted)",
           marginBottom: "var(--space-sm)",
         }}
@@ -96,7 +96,7 @@ export default function TeacherStudentFilePage({
           <div style={{ fontSize: 28, fontWeight: 700 }}>
             {file.enrollments.length}
           </div>
-          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+          <div style={{ fontSize: 14, color: "var(--text-muted)" }}>
             كورسات مسجل بها
           </div>
         </div>
@@ -104,7 +104,7 @@ export default function TeacherStudentFilePage({
           <div style={{ fontSize: 28, fontWeight: 700 }}>
             {file.examAttempts.length}
           </div>
-          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+          <div style={{ fontSize: 14, color: "var(--text-muted)" }}>
             محاولات اختبارات
           </div>
         </div>
@@ -112,7 +112,7 @@ export default function TeacherStudentFilePage({
           <div style={{ fontSize: 28, fontWeight: 700, color: "#10b981" }}>
             {avgScore === null ? "—" : `${avgScore}%`}
           </div>
-          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+          <div style={{ fontSize: 14, color: "var(--text-muted)" }}>
             متوسط الدرجات
           </div>
         </div>
@@ -140,7 +140,7 @@ export default function TeacherStudentFilePage({
               <span style={{ fontWeight: 600 }}>
                 <bdi>{en.course.title}</bdi>
               </span>
-              <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+              <span style={{ fontSize: 14, color: "var(--text-muted)" }}>
                 {en.status}
               </span>
             </div>
