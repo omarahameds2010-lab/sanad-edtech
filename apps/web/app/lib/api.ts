@@ -31,6 +31,8 @@ export interface ApiOptions {
   idempotencyKey?: string;
   /** Set on the login call so a rejected password is never mistaken for an expired session. */
   skipAuthRetry?: boolean;
+  /** Lets the caller abort a long request (e.g. a SANAD search the student cancels). */
+  signal?: AbortSignal;
 }
 
 export class ApiError extends Error {
@@ -89,6 +91,7 @@ function requestInit(opts: ApiOptions): RequestInit {
         : {}),
     },
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    signal: opts.signal,
   };
 }
 
@@ -166,7 +169,9 @@ async function sendRequest(
   let res: Response;
   try {
     res = await fetch(`${API_BASE_URL}${path}`, requestInit(opts));
-  } catch {
+  } catch (error) {
+    // A deliberate abort is not a network outage: let the caller decide.
+    if (opts.signal?.aborted) throw error;
     // Network failure: no server text exists, so use the shared service copy.
     throw new ApiError(0, SERVICE_ERROR_MESSAGE, "NETWORK_ERROR");
   }
@@ -1085,6 +1090,14 @@ export interface NotificationRecord {
   createdAt: string;
 }
 
+export type NotificationTypeValue = NotificationRecord["type"];
+
+export interface NotificationListResult {
+  notifications: NotificationRecord[];
+  unreadCount: number;
+  nextCursor: string | null;
+}
+
 export interface TeacherAnalyticsOverview {
   generatedAt: string;
   windowDays: number;
@@ -1766,19 +1779,28 @@ export const api = {
       { token },
     ),
 
-  /** My own in-platform notifications (bell). */
+  /** My own in-platform notifications (bell + the notifications page). */
   listNotifications: (
     token: string,
-    options?: { unread?: boolean; limit?: number },
+    options?: {
+      unread?: boolean;
+      limit?: number;
+      type?: NotificationTypeValue | "";
+      read?: "unread" | "read";
+      cursor?: string;
+    },
   ) => {
     const params = new URLSearchParams();
     if (options?.unread) params.set("unread", "true");
     if (options?.limit) params.set("limit", String(options.limit));
+    if (options?.type) params.set("type", options.type);
+    if (options?.read) params.set("read", options.read);
+    if (options?.cursor) params.set("cursor", options.cursor);
     const query = params.toString();
-    return apiFetch<{
-      notifications: NotificationRecord[];
-      unreadCount: number;
-    }>(`/api/v1/notifications${query ? `?${query}` : ""}`, { token });
+    return apiFetch<NotificationListResult>(
+      `/api/v1/notifications${query ? `?${query}` : ""}`,
+      { token },
+    );
   },
 
   markNotificationRead: (token: string, notificationId: string) =>
@@ -2046,12 +2068,22 @@ export const api = {
 
   askSanadEvidence: (
     token: string,
-    input: { question: string; branch?: string; topK?: number },
+    input: {
+      question: string;
+      branch?: string;
+      topK?: number;
+      signal?: AbortSignal;
+    },
   ) =>
     apiFetch<SanadEvidenceResult>("/api/v1/sanad/ask", {
       token,
       method: "POST",
-      body: input,
+      body: {
+        question: input.question,
+        branch: input.branch,
+        topK: input.topK,
+      },
+      signal: input.signal,
     }),
 
   getStudentFile: (token: string, studentId: string) =>

@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
 import { NotificationType } from "@prisma/client";
 import { PrismaService } from "../tenants/prisma.service";
 
@@ -14,6 +19,38 @@ export interface CreateNotificationInput {
 export interface ListNotificationsOptions {
   unreadOnly?: boolean;
   limit?: number;
+  /** NotificationType enum value. */
+  type?: string;
+  /** "unread" | "read"; omit for everything. */
+  read?: string;
+  /** Opaque cursor from a previous page. */
+  cursor?: string;
+}
+
+const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 50;
+const KNOWN_TYPES = Object.values(NotificationType);
+
+function encodeCursor(row: { createdAt: Date; id: string }): string {
+  return Buffer.from(
+    `${row.createdAt.toISOString()}|${row.id}`,
+    "utf8",
+  ).toString("base64url");
+}
+
+function decodeCursor(raw: string): { createdAt: Date; id: string } {
+  let decoded = "";
+  try {
+    decoded = Buffer.from(raw, "base64url").toString("utf8");
+  } catch {
+    decoded = "";
+  }
+  const [iso, id] = decoded.split("|");
+  const createdAt = new Date(iso ?? "");
+  if (!id || Number.isNaN(createdAt.getTime())) {
+    throw new BadRequestException("cursor غير صالح");
+  }
+  return { createdAt, id };
 }
 
 /**
@@ -62,25 +99,60 @@ export class NotificationsService {
     userId: string,
     options: ListNotificationsOptions = {},
   ) {
-    const limit = Math.min(Math.max(options.limit ?? 20, 1), 50);
+    const limit = Math.min(
+      Math.max(options.limit ?? DEFAULT_LIMIT, 1),
+      MAX_LIMIT,
+    );
+
+    const type = options.type?.trim();
+    if (type && !KNOWN_TYPES.includes(type as NotificationType)) {
+      throw new BadRequestException("type غير معروف");
+    }
+
+    const read = options.read?.trim();
+    if (read && read !== "unread" && read !== "read") {
+      throw new BadRequestException("read لازم يكون unread أو read");
+    }
+
+    const cursor = options.cursor ? decodeCursor(options.cursor) : null;
     const where = {
       tenantId,
       userId,
-      ...(options.unreadOnly ? { readAt: null } : {}),
+      ...(type ? { type: type as NotificationType } : {}),
+      ...(read === "unread" || (!read && options.unreadOnly)
+        ? { readAt: null }
+        : {}),
+      ...(read === "read" ? { readAt: { not: null } } : {}),
+      ...(cursor
+        ? {
+            OR: [
+              { createdAt: { lt: cursor.createdAt } },
+              { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+            ],
+          }
+        : {}),
     };
 
-    const [notifications, unreadCount] = await Promise.all([
+    const [rows, unreadCount] = await Promise.all([
       this.prisma.notification.findMany({
         where,
-        orderBy: { createdAt: "desc" },
-        take: limit,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: limit + 1,
       }),
       this.prisma.notification.count({
         where: { tenantId, userId, readAt: null },
       }),
     ]);
 
-    return { notifications, unreadCount };
+    const notifications = rows.slice(0, limit);
+    return {
+      notifications,
+      unreadCount,
+      nextCursor:
+        rows.length > limit && notifications.length > 0
+          ? encodeCursor(notifications[notifications.length - 1])
+          : null,
+    };
   }
 
   async markRead(tenantId: string, userId: string, notificationId: string) {

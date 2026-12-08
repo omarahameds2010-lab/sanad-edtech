@@ -2,6 +2,7 @@
   Injectable,
   UnauthorizedException,
   BadRequestException,
+  ConflictException,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import * as argon2 from "argon2";
@@ -27,8 +28,11 @@ function slugifyTenantPart(value: string): string {
 function teacherTenantSlug(name: string, phone: string, attempt = 0): string {
   const namePart = slugifyTenantPart(name);
   const phonePart = phone.replace(/\D/g, "");
-  const base = `teacher-${namePart || "space"}-${phonePart || "no-phone"}`.slice(0, 72);
-  return attempt === 0 ? base : `${base}-${randomUUID().slice(0, 8)}`.slice(0, 100);
+  const base =
+    `teacher-${namePart || "space"}-${phonePart || "no-phone"}`.slice(0, 72);
+  return attempt === 0
+    ? base
+    : `${base}-${randomUUID().slice(0, 8)}`.slice(0, 100);
 }
 
 /**
@@ -202,6 +206,17 @@ export class AuthService {
           "tenantSlug is only supported for student registration",
         );
       }
+      // One phone number is one person: a number that already has an account
+      // (for example a student) must not be recycled into a brand-new teacher
+      // space. The check spans every active tenant, one RLS scope at a time.
+      const existingAccount = await this.findAccountByPhone(phone, tenantId);
+      if (existingAccount) {
+        throw new ConflictException(
+          existingAccount.role === "STUDENT"
+            ? "This phone number already belongs to a student account"
+            : "This phone number already belongs to an account",
+        );
+      }
       // `app_create_tenant_for_teacher` is SECURITY DEFINER because app_user
       // has no INSERT privilege on `tenants` under FORCE RLS. It creates only
       // an empty tenant and returns its id. `runWithTenantId(newId)` then
@@ -232,8 +247,38 @@ export class AuthService {
     return this.login(user, dto.deviceFingerprint);
   }
 
+  /**
+   * Finds any account that already owns this phone number, across the active
+   * tenants plus the tenant that opened the request. Each lookup runs in its
+   * own RLS scope, exactly like login does.
+   */
+  private async findAccountByPhone(
+    phone: string,
+    preferredTenantId: string,
+  ): Promise<{ tenantId: string; role: string } | null> {
+    const activeTenantRows = await this.prisma.$queryRaw<
+      Array<{ tenant_id: string }>
+    >`SELECT tenant_id FROM app_list_active_tenant_ids()`;
+    const candidateTenantIds = [
+      preferredTenantId,
+      ...activeTenantRows
+        .map((row) => row.tenant_id)
+        .filter((id) => id && id !== preferredTenantId),
+    ];
+    for (const candidateTenantId of candidateTenantIds) {
+      const user = await runWithTenantId(candidateTenantId, () =>
+        this.usersService.findByPhoneAndTenant(phone, candidateTenantId),
+      );
+      if (user) return { tenantId: candidateTenantId, role: user.role };
+    }
+    return null;
+  }
+
   /** Create one empty independent teacher tenant; retry slug collisions safely. */
-  private async createDedicatedTeacherTenant(name: string, phone: string): Promise<string> {
+  private async createDedicatedTeacherTenant(
+    name: string,
+    phone: string,
+  ): Promise<string> {
     const tenantName = `مساحة ${name}`;
     let lastError: unknown;
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -247,7 +292,9 @@ export class AuthService {
         lastError = error; // e.g. unique slug race; retry with a random suffix
       }
     }
-    throw lastError ?? new BadRequestException("Could not create teacher tenant");
+    throw (
+      lastError ?? new BadRequestException("Could not create teacher tenant")
+    );
   }
 
   async login(
@@ -358,141 +405,151 @@ export class AuthService {
         include: { user: true },
       });
 
-    if (!session) {
-      // Unknown token: never issued, or issued before a family revocation.
-      // The response is identical either way on purpose.
-      throw new AuthFailureException(
-        "REFRESH_INVALID",
-        "Invalid refresh token",
-      );
-    }
+      if (!session) {
+        // Unknown token: never issued, or issued before a family revocation.
+        // The response is identical either way on purpose.
+        throw new AuthFailureException(
+          "REFRESH_INVALID",
+          "Invalid refresh token",
+        );
+      }
 
-    // Authoritative proof that the presented token matches the stored hash.
-    // The sha256 lookup finds the row; this confirms the secret.
-    const hashMatches = await argon2.verify(
-      session.refreshTokenHash,
-      refreshToken,
-    );
-    if (!hashMatches) {
-      throw new AuthFailureException(
-        "REFRESH_INVALID",
-        "Invalid refresh token",
+      // Authoritative proof that the presented token matches the stored hash.
+      // The sha256 lookup finds the row; this confirms the secret.
+      const hashMatches = await argon2.verify(
+        session.refreshTokenHash,
+        refreshToken,
       );
-    }
+      if (!hashMatches) {
+        throw new AuthFailureException(
+          "REFRESH_INVALID",
+          "Invalid refresh token",
+        );
+      }
 
-    if (session.revokedAt) {
-      await this.revokeFamily(this.prisma, session.familyId, "THEFT_DETECTED", {
-        tenantId: session.tenantId,
-        userId: session.userId,
-        eventType: "SESSION_REUSE_DETECTED",
-        severity: "CRITICAL",
+      if (session.revokedAt) {
+        await this.revokeFamily(
+          this.prisma,
+          session.familyId,
+          "THEFT_DETECTED",
+          {
+            tenantId: session.tenantId,
+            userId: session.userId,
+            eventType: "SESSION_REUSE_DETECTED",
+            severity: "CRITICAL",
+          },
+        );
+        throw new AuthFailureException(
+          "SESSION_FAMILY_REVOKED",
+          "Session was revoked for your protection. Please sign in again.",
+        );
+      }
+
+      // Absolute expiry â€” rotation never extends the lifetime of the family.
+      if (session.expiresAt <= new Date()) {
+        throw new AuthFailureException("REFRESH_EXPIRED", "Session expired");
+      }
+
+      if (!session.user || session.user.status !== "ACTIVE") {
+        throw new AuthFailureException(
+          "SESSION_INACTIVE",
+          "Account is no longer active",
+        );
+      }
+
+      // Everything expensive is prepared BEFORE any write, so the railway to the
+      // database stays as short as physically possible.
+      const accessToken = this.jwtService.sign({
+        sub: session.user.id,
+        tenantId: session.user.tenantId,
+        role: session.user.role,
       });
-      throw new AuthFailureException(
-        "SESSION_FAMILY_REVOKED",
-        "Session was revoked for your protection. Please sign in again.",
-      );
-    }
+      const newRefreshToken = this.generateRefreshToken();
+      const newLookup = this.lookupOf(newRefreshToken);
+      const newHash = await argon2.hash(newRefreshToken);
+      const now = new Date();
 
-    // Absolute expiry â€” rotation never extends the lifetime of the family.
-    if (session.expiresAt <= new Date()) {
-      throw new AuthFailureException("REFRESH_EXPIRED", "Session expired");
-    }
+      // Pre-generate the successor id so the retired row can point at it.
+      const successorId = randomUUID();
 
-    if (!session.user || session.user.status !== "ACTIVE") {
-      throw new AuthFailureException(
-        "SESSION_INACTIVE",
-        "Account is no longer active",
-      );
-    }
-
-    // Everything expensive is prepared BEFORE any write, so the railway to the
-    // database stays as short as physically possible.
-    const accessToken = this.jwtService.sign({
-      sub: session.user.id,
-      tenantId: session.user.tenantId,
-      role: session.user.role,
-    });
-    const newRefreshToken = this.generateRefreshToken();
-    const newLookup = this.lookupOf(newRefreshToken);
-    const newHash = await argon2.hash(newRefreshToken);
-    const now = new Date();
-
-    // Pre-generate the successor id so the retired row can point at it.
-    const successorId = randomUUID();
-
-    /**
-     * CLAIM FIRST, CREATE SECOND â€” deliberately not one interactive transaction.
-     *
-     * `$transaction(async (tx) => â€¦)` reserves a dedicated connection and holds
-     * it across several round-trips. With `connection_limit=3` behind a proxy
-     * that drops connections (Railway), that shape dies consistently with
-     * "Transaction not found â€¦ obtained before disconnecting", even though
-     * every simple query succeeds. So the claim is a single atomic statement,
-     * and only the winner goes on to create anything.
-     *
-     * The claim's `revokedAt: null` guard IS the linearisation point: two
-     * concurrent rotations presenting the same token both reach it, but only
-     * one updateMany can match. The loser never creates a successor, so no
-     * orphan token is ever left live in the family.
-     */
-    const claim = await this.prisma.session.updateMany({
-      where: {
-        id: session.id,
-        revokedAt: null,
-        expiresAt: { gt: now },
-      },
-      data: {
-        revokedAt: now,
-        revokedReason: "ROTATED",
-        lastRotatedAt: now,
-      },
-    });
-
-    if (claim.count !== 1) {
-      // Either the token was already rotated (replay â‡’ theft) or it expired in
-      // the microseconds between the read and the claim. Both mean "this token
-      // has now been used twice", which is the theft signal.
-      //
-      // Note this revokes the whole family, including whichever caller won the
-      // race. That is intentional and fail-closed: an attacker replaying a
-      // stolen token must NOT be the one who keeps the live session, and the
-      // legitimate client's front end coalesces refreshes precisely so it can
-      // never race itself. A stolen session dying early is the cheap outcome.
-      await this.revokeFamily(this.prisma, session.familyId, "THEFT_DETECTED", {
-        tenantId: session.tenantId,
-        userId: session.userId,
-        eventType: "SESSION_REUSE_DETECTED",
-        severity: "CRITICAL",
+      /**
+       * CLAIM FIRST, CREATE SECOND â€” deliberately not one interactive transaction.
+       *
+       * `$transaction(async (tx) => â€¦)` reserves a dedicated connection and holds
+       * it across several round-trips. With `connection_limit=3` behind a proxy
+       * that drops connections (Railway), that shape dies consistently with
+       * "Transaction not found â€¦ obtained before disconnecting", even though
+       * every simple query succeeds. So the claim is a single atomic statement,
+       * and only the winner goes on to create anything.
+       *
+       * The claim's `revokedAt: null` guard IS the linearisation point: two
+       * concurrent rotations presenting the same token both reach it, but only
+       * one updateMany can match. The loser never creates a successor, so no
+       * orphan token is ever left live in the family.
+       */
+      const claim = await this.prisma.session.updateMany({
+        where: {
+          id: session.id,
+          revokedAt: null,
+          expiresAt: { gt: now },
+        },
+        data: {
+          revokedAt: now,
+          revokedReason: "ROTATED",
+          lastRotatedAt: now,
+        },
       });
-      throw new AuthFailureException(
-        "SESSION_FAMILY_REVOKED",
-        "Session was revoked for your protection. Please sign in again.",
-      );
-    }
 
-    // Won the claim: issue the successor, inheriting the absolute expiry untouched.
-    const next = await this.prisma.session.create({
-      data: {
-        id: successorId,
-        tenantId: session.tenantId,
-        userId: session.userId,
-        deviceId: session.deviceId,
-        familyId: session.familyId,
-        refreshTokenHash: newHash,
-        refreshTokenLookup: newLookup,
-        expiresAt: session.expiresAt,
-      },
-    });
+      if (claim.count !== 1) {
+        // Either the token was already rotated (replay â‡’ theft) or it expired in
+        // the microseconds between the read and the claim. Both mean "this token
+        // has now been used twice", which is the theft signal.
+        //
+        // Note this revokes the whole family, including whichever caller won the
+        // race. That is intentional and fail-closed: an attacker replaying a
+        // stolen token must NOT be the one who keeps the live session, and the
+        // legitimate client's front end coalesces refreshes precisely so it can
+        // never race itself. A stolen session dying early is the cheap outcome.
+        await this.revokeFamily(
+          this.prisma,
+          session.familyId,
+          "THEFT_DETECTED",
+          {
+            tenantId: session.tenantId,
+            userId: session.userId,
+            eventType: "SESSION_REUSE_DETECTED",
+            severity: "CRITICAL",
+          },
+        );
+        throw new AuthFailureException(
+          "SESSION_FAMILY_REVOKED",
+          "Session was revoked for your protection. Please sign in again.",
+        );
+      }
 
-    // Audit link only â€” a failure here must not invalidate a valid rotation.
-    try {
-      await this.prisma.session.update({
-        where: { id: session.id },
-        data: { replacedById: next.id },
+      // Won the claim: issue the successor, inheriting the absolute expiry untouched.
+      const next = await this.prisma.session.create({
+        data: {
+          id: successorId,
+          tenantId: session.tenantId,
+          userId: session.userId,
+          deviceId: session.deviceId,
+          familyId: session.familyId,
+          refreshTokenHash: newHash,
+          refreshTokenLookup: newLookup,
+          expiresAt: session.expiresAt,
+        },
       });
-    } catch {
-      /* the chain is still navigable via familyId; do not fail the request */
-    }
+
+      // Audit link only â€” a failure here must not invalidate a valid rotation.
+      try {
+        await this.prisma.session.update({
+          where: { id: session.id },
+          data: { replacedById: next.id },
+        });
+      } catch {
+        /* the chain is still navigable via familyId; do not fail the request */
+      }
 
       return { accessToken, refreshToken: newRefreshToken };
     });

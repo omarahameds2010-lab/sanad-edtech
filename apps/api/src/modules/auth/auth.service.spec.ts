@@ -166,7 +166,10 @@ describe("AuthService", () => {
   beforeEach(() => {
     fake = createFakePrisma();
     seedUser(fake);
-    usersService = { create: jest.fn() };
+    usersService = {
+      create: jest.fn(),
+      findByPhoneAndTenant: jest.fn().mockResolvedValue(null),
+    };
     jwtService = { sign: jest.fn().mockReturnValue("access-token") };
     service = new AuthService(usersService, jwtService, fake.prisma);
   });
@@ -235,11 +238,18 @@ describe("AuthService", () => {
     });
 
     it("creates a brand-new independent tenant for a self-registered teacher", async () => {
-      (fake.prisma.$queryRaw as jest.Mock).mockResolvedValueOnce([{ id: "new-teacher-tenant" }]);
+      (fake.prisma.$queryRaw as jest.Mock)
+        .mockResolvedValueOnce([{ tenant_id: "t1" }])
+        .mockResolvedValueOnce([{ id: "new-teacher-tenant" }]);
       let observedTenantId: string | undefined;
       usersService.create.mockImplementation(async () => {
         observedTenantId = getTenantId();
-        return { id: "teacher1", tenantId: "new-teacher-tenant", role: "TEACHER", name: "مدرس جديد" };
+        return {
+          id: "teacher1",
+          tenantId: "new-teacher-tenant",
+          role: "TEACHER",
+          name: "مدرس جديد",
+        };
       });
 
       const result = await service.register("sanad-demo", {
@@ -250,10 +260,17 @@ describe("AuthService", () => {
       });
 
       expect(usersService.create).toHaveBeenCalledWith(
-        expect.objectContaining({ tenantId: "new-teacher-tenant", role: "TEACHER" }),
+        expect.objectContaining({
+          tenantId: "new-teacher-tenant",
+          role: "TEACHER",
+        }),
       );
-      expect(usersService.create).not.toHaveBeenCalledWith(expect.objectContaining({ tenantId: "sanad-demo" }));
-      expect(usersService.create).not.toHaveBeenCalledWith(expect.objectContaining({ tenantId: "ahmed-gamal" }));
+      expect(usersService.create).not.toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: "sanad-demo" }),
+      );
+      expect(usersService.create).not.toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: "ahmed-gamal" }),
+      );
       expect(observedTenantId).toBe("new-teacher-tenant");
       expect(result.user.role).toBe("TEACHER");
     });
@@ -268,6 +285,52 @@ describe("AuthService", () => {
           tenantSlug: "ahmed-gamal",
         }),
       ).rejects.toThrow(BadRequestException);
+      expect(usersService.create).not.toHaveBeenCalled();
+    });
+
+    it("does not recycle a student's phone number into a teacher account", async () => {
+      usersService.findByPhoneAndTenant.mockResolvedValue({
+        id: "student-1",
+        tenantId: "t1",
+        role: "STUDENT",
+        phone: "01012345678",
+      });
+
+      await expect(
+        service.register("t1", {
+          name: "مدرس جديد",
+          phone: "01012345678",
+          password: "password123",
+          role: "TEACHER",
+        }),
+      ).rejects.toThrow(ConflictException);
+
+      // No tenant was created and no user was written.
+      expect(fake.prisma.$queryRaw).not.toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.stringContaining("app_create_tenant_for_teacher"),
+        ]),
+        expect.anything(),
+      );
+      expect(usersService.create).not.toHaveBeenCalled();
+    });
+
+    it("does not create a second teacher space for the same phone", async () => {
+      usersService.findByPhoneAndTenant.mockResolvedValue({
+        id: "teacher-1",
+        tenantId: "t1",
+        role: "TEACHER",
+        phone: "01012345678",
+      });
+
+      await expect(
+        service.register("t1", {
+          name: "مدرس جديد",
+          phone: "01012345678",
+          password: "password123",
+          role: "TEACHER",
+        }),
+      ).rejects.toThrow(ConflictException);
       expect(usersService.create).not.toHaveBeenCalled();
     });
 

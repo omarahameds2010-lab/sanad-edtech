@@ -247,7 +247,7 @@ export default function StudentDock() {
           );
         })}
         <span aria-hidden="true" className="sd-sep" />
-        <NotificationBell tone={dark ? "dark" : "light"} />
+        <NotificationBell tone={dark ? "dark" : "light"} allHref="/student/notifications" />
         <button
           type="button"
           className="sd-action"
@@ -370,7 +370,7 @@ export default function StudentDock() {
         <div className="sd-drawer-sep" aria-hidden="true" />
 
         <div className="sd-drawer-actions">
-          {menuOpen && <NotificationBell tone={dark ? "dark" : "light"} />}
+          {menuOpen && <NotificationBell tone={dark ? "dark" : "light"} allHref="/student/notifications" />}
           <button
             type="button"
             className="sd-drawer-action"

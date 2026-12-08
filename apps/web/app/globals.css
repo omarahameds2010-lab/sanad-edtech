@@ -18286,3 +18286,11 @@ a.lc-side-cta:focus-visible {
     display: none !important;
   }
 }
+
+/* Readability: the dock shortcut hint must keep AA contrast in both themes. */
+html[data-theme="dark"] .sd-nav .sd-action kbd {
+  color: rgba(244, 244, 246, 0.78);
+}
+html[data-theme="light"] .sd-nav .sd-action kbd {
+  color: #3f4a42;
+}

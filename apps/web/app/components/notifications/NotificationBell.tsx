@@ -36,9 +36,11 @@ interface PanelPosition {
 export function NotificationBell({
   tone = "dark",
   label = "الإشعارات",
+  allHref,
 }: {
   tone?: "dark" | "light";
   label?: string;
+  allHref?: string;
 }) {
   const { token } = useAuth();
   const [open, setOpen] = useState(false);
@@ -238,6 +240,17 @@ export function NotificationBell({
           })}
         </ul>
       )}
+
+      {allHref ? (
+        <Link
+          href={allHref}
+          className={styles.allLink}
+          onClick={() => setOpen(false)}
+        >
+          كل الإشعارات
+          <span aria-hidden> ←</span>
+        </Link>
+      ) : null}
     </div>
   );
 

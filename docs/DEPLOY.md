@@ -285,14 +285,22 @@ pnpm --filter api exec jest --config ./test/jest-e2e.json --runInBand rls-isolat
 
 `pnpm demo:reset -Force` is the destructive reset: backup → `prisma migrate deploy` → remove known RLS test tenants → truncate demo tables → seed free + paid demo → verify. It preserves `tenants`, `tenant_domains`, and `_prisma_migrations`.
 
-### 5.2 Supabase runtime cutover — done 7 December 2026
+### 5.2 Supabase cutover — prepared and tested; runtime returned to local (7-8 December 2026)
 
-The local API now runs against the Supabase database (PostgreSQL 17.12, project `cqptxjpckpqtjbqzefnj`) as `app_user` through the session pooler, with FORCE RLS active. The API itself still runs on the laptop behind the Cloudflare quick tunnel; only the database moved.
+Supabase (PostgreSQL 17.12, project `cqptxjpckpqtjbqzefnj`) is fully migrated and holds an exact copy of the demo data. The API runtime was switched to it, tested, and then moved back to the local database because the Supabase session pooler left transactions stuck and requests took 2-7 seconds; the platform stays fast and stable on the local database until the API can be hosted next to the database.
+
+What is done on Supabase (all verified):
+
+- **16/16** migrations applied, including `sanad_knowledge_registry`, `notifications` and `certificate_unique_active`.
+- The three lecture seeds loaded (`pnpm --filter api seed:lectures`).
+- A full `pg_dump` backup was taken before any change.
+- The data was copied 1:1 from the local database: the 84 foreign keys were dropped and recreated around the load inside one transaction, and every row count matched afterwards.
+- `notifications` has FORCE RLS, 4 policies and `app_user` grants; `app_user` is not a superuser and has no `BYPASSRLS`.
 
 How it is wired (all local-only, nothing secret in git):
 
 - `apps/api/.env` holds `SUPABASE_OWNER_URL` (migrations/seeds) and `SUPABASE_APP_URL` (runtime). Both are gitignored.
-- `%TEMP%\sanad-local\runtime-database-url.txt` holds the runtime URL (plus `connection_limit=3&pool_timeout=20&connect_timeout=15`). `scripts/demo/start.ps1` reads it, if present, instead of the local `app_user` URL, so the watchdog keeps the Supabase runtime across restarts.
+- `scripts/demo/start.ps1` reads an optional override file, `%TEMP%\sanad-local\runtime-database-url.txt`, when present. Writing the Supabase URL there (with `connection_limit=3&pool_timeout=20&connect_timeout=15`) points the watchdog at Supabase; deleting it returns to local.
 - Migrations and seeds:
   ```powershell
   $url = "..."   # SUPABASE_OWNER_URL from apps/api/.env
@@ -300,13 +308,10 @@ How it is wired (all local-only, nothing secret in git):
   pnpm --filter api exec prisma migrate deploy
   pnpm --filter api seed:lectures
   ```
-- The data cutover (7 December 2026): local dump → Supabase after a full `pg_dump` backup, with the 84 foreign keys dropped and recreated around the load inside one transaction. Row counts matched the local database exactly afterwards.
 
-Verified: 16/16 migrations on Supabase, `notifications` has FORCE RLS + 4 policies + `app_user` grants, `app_user` is not a superuser and has no `BYPASSRLS`, student login works, the notification bell reads and marks rows read through the API (checked directly in the database), and `/api/v1/certificates/mine` plus a course structure load return 200.
+Why the runtime came back: every Prisma operation opens a short transaction to set the RLS tenant context, which is four network round trips to AWS eu-west-1. Beyond the latency, the pooler accumulated `idle in transaction` backends and the API health probe timed out, which made the watchdog restart it. Two supporting fixes stayed in the code: the per-operation transaction timeout is explicit (20s) and the health probe's database ping is 5s (`HEALTH_DB_TIMEOUT_MS`) instead of the 1s default.
 
-Trade-off: every Prisma operation opens a short transaction that sets the RLS context, so each query is four network round trips to AWS eu-west-1. Requests take roughly 2-7 seconds. Hosting the API near the database removes that latency.
-
-To revert to the local database: delete `%TEMP%\sanad-local\runtime-database-url.txt` and restart the watchdog (the local data is untouched).
+To retry the Supabase runtime later: write the URL to the override file and restart the watchdog. The local database is untouched.
 
 ### Rollback
 

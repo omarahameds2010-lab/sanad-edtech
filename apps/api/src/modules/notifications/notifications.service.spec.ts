@@ -1,4 +1,4 @@
-import { NotFoundException } from "@nestjs/common";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { NotificationType } from "@prisma/client";
 import { NotificationsService } from "./notifications.service";
 
@@ -36,8 +36,8 @@ describe("NotificationsService", () => {
 
     expect(prisma.notification.findMany).toHaveBeenCalledWith({
       where: { tenantId: "tenant-1", userId: "student-1" },
-      orderBy: { createdAt: "desc" },
-      take: 20,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 21,
     });
     expect(prisma.notification.count).toHaveBeenCalledWith({
       where: { tenantId: "tenant-1", userId: "student-1", readAt: null },
@@ -56,9 +56,76 @@ describe("NotificationsService", () => {
     expect(prisma.notification.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { tenantId: "tenant-1", userId: "student-1", readAt: null },
-        take: 50,
+        take: 51,
       }),
     );
+  });
+
+  it("filters by type and read state on the server", async () => {
+    const { service, prisma } = build();
+
+    await service.list("tenant-1", "student-1", {
+      type: "CERTIFICATE_ISSUED",
+      read: "read",
+    });
+
+    expect(prisma.notification.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenantId: "tenant-1",
+          userId: "student-1",
+          type: "CERTIFICATE_ISSUED",
+          readAt: { not: null },
+        },
+      }),
+    );
+  });
+
+  it("rejects unknown type or read values", async () => {
+    const { service } = build();
+
+    await expect(
+      service.list("tenant-1", "student-1", { type: "NOPE" }),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      service.list("tenant-1", "student-1", { read: "maybe" }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it("paginates with an opaque cursor and reports the next page", async () => {
+    const { service, prisma } = build();
+    const createdAt = new Date("2026-12-07T10:00:00.000Z");
+    prisma.notification.findMany.mockResolvedValue([
+      { id: "n3", createdAt },
+      { id: "n2", createdAt },
+      { id: "n1", createdAt },
+    ]);
+
+    const page = await service.list("tenant-1", "student-1", {
+      limit: 2,
+    });
+
+    expect(page.notifications.map((row) => row.id)).toEqual(["n3", "n2"]);
+    expect(page.nextCursor).not.toBeNull();
+
+    prisma.notification.findMany.mockResolvedValue([]);
+    await service.list("tenant-1", "student-1", {
+      limit: 2,
+      cursor: page.nextCursor!,
+    });
+    const where = prisma.notification.findMany.mock.calls[1][0].where;
+    expect(where.OR).toEqual([
+      { createdAt: { lt: createdAt } },
+      { createdAt, id: { lt: "n2" } },
+    ]);
+  });
+
+  it("rejects a malformed cursor", async () => {
+    const { service } = build();
+
+    await expect(
+      service.list("tenant-1", "student-1", { cursor: "not-a-cursor" }),
+    ).rejects.toThrow(BadRequestException);
   });
 
   it("refuses to mark another user's notification as read", async () => {

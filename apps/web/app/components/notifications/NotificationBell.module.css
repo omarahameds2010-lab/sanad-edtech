@@ -266,3 +266,29 @@
   border-radius: 50%;
   background: #34d399;
 }
+
+.allLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  color: #6ee7b7;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.allLink:hover {
+  background: rgba(110, 231, 183, 0.08);
+}
+
+.panel[data-tone="light"] .allLink {
+  border-top-color: rgba(28, 40, 32, 0.1);
+  color: #047857;
+}
+
+.panel[data-tone="light"] .allLink:hover {
+  background: rgba(4, 120, 87, 0.06);
+}

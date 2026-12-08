@@ -82,6 +82,30 @@ is throttled to 20 requests/minute per IP on top of the global ceiling,
 - Light theme is scoped under `html[data-theme="light"] .sn`; animations honor
   `prefers-reduced-motion`.
 
+## Student Help Dock and the ask panel (`apps/web`)
+
+- `StudentHelpDock` mounts once in the student layout as a dictionary-style
+  index tab at the page edge («اسأل سند»). The tab opens `SanadAskPanel`
+  («كراسة س / ج»): a non-modal side sheet on desktop and a full-screen modal
+  sheet below 1024px. The panel also links to the full `/student/sanad` console.
+- Visibility is UI only: role `STUDENT`, an ACTIVE enrollment in one of Saleh
+  Hussein's courses, and a student route that is not a timed exam. Nothing
+  renders while auth or enrollments load, or on error.
+- `EnrollmentItem` from `GET /api/v1/enrollments/me` carries no teacher
+  identity. The dock therefore matches enrollment course slugs against
+  `SALEH_COURSES` in `apps/web/app/teachers/[slug]/teacher-space-data.ts` — a
+  stable slug config, never the display name. A teacher field on the
+  enrollment response would replace this match.
+- The panel reuses `api.askSanadEvidence` (`POST /api/v1/sanad/ask`) and shows
+  only what it returns: the strongest passage stands in for «ج», the rest are
+  numbered evidence cards. The contract has no course filter, so the panel
+  makes no course-scope claim. Requests are abortable (`AbortController`) and
+  Q&A stays in memory for the mounted panel only.
+- The one-time margin note is remembered under
+  `sanad.helpDock.introSeen.v1` in `localStorage` (a session fallback applies
+  when storage is blocked).
+- The WhatsApp tab from the original brief is not part of this work.
+
 ## Knowledge branches
 
 `nahw`, `sarf`, `balagha`, `arood`, `adab`, `lugha`, `quran`, `sira` (plus `all`).
@@ -187,3 +211,6 @@ branch («مواد مساحتي»), exactly like a manual ingest.
   `source_id`/`chunk_id`, never a generated answer.
 - SANAD suggests grades; the official score is approved by the teacher.
 - Status is a point-in-time probe, not a monitoring system.
+- The ask contract returns passages, not a written answer, streaming stages,
+  or highlight offsets, so the ask panel has no inline citation markers: the
+  evidence numbers follow SANAD's own result order.

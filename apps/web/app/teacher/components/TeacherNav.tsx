@@ -108,7 +108,7 @@ export function TeacherSidebar({ pathname }: { pathname: string }) {
 
       <div className="tn-rail-foot">
         <div className="tn-bell">
-          <NotificationBell tone="dark" />
+          <NotificationBell tone="dark" allHref="/teacher/notifications" />
         </div>
         <Link
           href="/teacher/courses/new"

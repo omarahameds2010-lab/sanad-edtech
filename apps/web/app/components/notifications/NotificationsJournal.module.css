@@ -1,0 +1,601 @@
+/* ==========================================================================
+   Student notifications journal
+   A manuscript thread: letters hanging off a quiet margin line.
+   Dark graphite is the default; the light theme is parchment ink.
+   ========================================================================== */
+
+.page {
+  --n-text: #f2f1ec;
+  --n-muted: #a3a39c;
+  --n-surface: rgba(255, 255, 255, 0.03);
+  --n-surface-hi: rgba(255, 255, 255, 0.06);
+  --n-hairline: rgba(255, 255, 255, 0.1);
+  --n-thread: rgba(255, 255, 255, 0.18);
+  --n-emerald: #34d399;
+  --n-emerald-deep: #6ee7b7;
+  --n-emerald-tint: rgba(52, 211, 153, 0.12);
+  --n-gold: #d8b26a;
+  --n-gold-tint: rgba(216, 178, 106, 0.14);
+  --n-invert-bg: #f2f1ec;
+  --n-invert-text: #0b0d10;
+  --n-shadow: 0 18px 40px -30px rgba(0, 0, 0, 0.9);
+
+  --n-dur-1: 120ms;
+  --n-dur-2: 200ms;
+  --n-dur-3: 320ms;
+  --n-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  color: var(--n-text);
+  max-inline-size: 760px;
+  margin-inline: auto;
+  padding-block: 4px 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+:global(html[data-theme="light"]) .page {
+  --n-text: #1c2820;
+  --n-muted: #5a655c;
+  --n-surface: #fffdf7;
+  --n-surface-hi: #f3efe3;
+  --n-hairline: rgba(28, 40, 32, 0.12);
+  --n-thread: rgba(28, 40, 32, 0.22);
+  --n-emerald: #047857;
+  --n-emerald-deep: #065f46;
+  --n-emerald-tint: rgba(4, 120, 87, 0.1);
+  --n-gold: #9a7430;
+  --n-gold-tint: rgba(154, 116, 48, 0.12);
+  --n-invert-bg: #1c2820;
+  --n-invert-text: #fbfaf6;
+  --n-shadow: 0 18px 40px -32px rgba(20, 32, 24, 0.35);
+}
+
+.page :focus-visible {
+  outline: 2px solid var(--n-emerald);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.page button {
+  font-family: inherit;
+}
+
+/* ------------------------------------------------------------------ header */
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-block-end: 14px;
+  border-block-end: 1px solid var(--n-hairline);
+}
+
+.eyebrow {
+  margin: 0 0 2px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--n-emerald);
+  font-weight: 700;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(24px, 4vw, 30px);
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--n-text);
+}
+
+.summary {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--n-muted);
+}
+
+.markAll {
+  border: 1px solid var(--n-hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--n-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 8px 14px;
+  min-block-size: 38px;
+  cursor: pointer;
+  transition:
+    background-color var(--n-dur-2) var(--n-ease),
+    border-color var(--n-dur-2) var(--n-ease);
+}
+
+.markAll:hover:not(:disabled) {
+  background: var(--n-surface-hi);
+  border-color: var(--n-thread);
+}
+
+.markAll:disabled {
+  color: var(--n-muted);
+  cursor: progress;
+}
+
+/* ----------------------------------------------------------------- filters */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 14px 18px;
+}
+
+.filterChip {
+  border: 1px solid var(--n-hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--n-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 12px;
+  min-block-size: 34px;
+  cursor: pointer;
+  transition:
+    background-color var(--n-dur-2) var(--n-ease),
+    color var(--n-dur-2) var(--n-ease),
+    border-color var(--n-dur-2) var(--n-ease);
+}
+
+.filterChip:hover {
+  border-color: var(--n-thread);
+  color: var(--n-text);
+}
+
+.filterActive {
+  background: var(--n-invert-bg);
+  border-color: var(--n-invert-bg);
+  color: var(--n-invert-text);
+}
+
+.filterActive:hover {
+  color: var(--n-invert-text);
+}
+
+.filterUnread {
+  margin-inline-start: auto;
+}
+
+/* ---------------------------------------------------------------- journal */
+
+.journal {
+  display: grid;
+  gap: 22px;
+}
+
+.dayGroup {
+  display: grid;
+  gap: 8px;
+}
+
+.dayHeading {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--n-muted);
+  padding-inline-start: 2px;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 0;
+  padding-inline-start: 26px;
+  position: relative;
+  display: grid;
+  gap: 10px;
+}
+
+/* The thread: one continuous margin line per day. */
+.timeline::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 8px;
+  inset-block: 6px;
+  inline-size: 1px;
+  background: var(--n-thread);
+}
+
+.letterItem {
+  position: relative;
+}
+
+/* Station dot on the thread. */
+.letterItem::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -23px;
+  inset-block-start: 22px;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 999px;
+  background: var(--n-surface-hi);
+  border: 1px solid var(--n-thread);
+  transition: background-color var(--n-dur-2) var(--n-ease);
+}
+
+.letterItem[data-unread="true"]::before {
+  background: var(--n-emerald);
+  border-color: var(--n-emerald);
+  box-shadow: 0 0 0 3px var(--n-emerald-tint);
+}
+
+.letter {
+  inline-size: 100%;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  text-align: start;
+  border: 1px solid var(--n-hairline);
+  border-radius: 14px;
+  background: var(--n-surface);
+  color: inherit;
+  padding: 13px 14px;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform var(--n-dur-2) var(--n-ease),
+    border-color var(--n-dur-2) var(--n-ease),
+    background-color var(--n-dur-2) var(--n-ease);
+}
+
+.letter:hover {
+  transform: translateY(-1px);
+  border-color: var(--n-thread);
+  background: var(--n-surface-hi);
+}
+
+.letterItem[data-unread="true"] .letter {
+  background: var(--n-surface-hi);
+  box-shadow: var(--n-shadow);
+}
+
+.stamp {
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  line-height: 1;
+  border: 1px solid currentColor;
+}
+
+.stamp[data-tone="emerald"] {
+  color: var(--n-emerald);
+  background: var(--n-emerald-tint);
+}
+
+.stamp[data-tone="gold"] {
+  color: var(--n-gold);
+  background: var(--n-gold-tint);
+}
+
+.stamp[data-tone="ink"] {
+  color: var(--n-muted);
+  background: var(--n-surface-hi);
+}
+
+.letterBody {
+  display: grid;
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+.letterTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.letterTitle {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--n-text);
+  overflow-wrap: anywhere;
+}
+
+.letterItem[data-unread="true"] .letterTitle {
+  font-weight: 700;
+}
+
+.letterTime {
+  flex: none;
+  font-size: 11px;
+  color: var(--n-muted);
+  white-space: nowrap;
+}
+
+.letterText {
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--n-muted);
+  overflow-wrap: anywhere;
+}
+
+.letterFoot {
+  margin-block-start: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 11px;
+}
+
+.letterKind {
+  color: var(--n-muted);
+}
+
+.unreadMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--n-emerald-deep);
+  font-weight: 700;
+}
+
+.unreadDot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--n-emerald);
+}
+
+.letterAction {
+  margin-inline-start: auto;
+  color: var(--n-muted);
+  font-weight: 600;
+}
+
+/* -------------------------------------------------------------- empty state */
+
+.empty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  border: 1px dashed var(--n-hairline);
+  border-radius: 18px;
+  padding: 40px 18px;
+  margin-block-start: 6px;
+}
+
+.emptyMark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-block-end: 4px;
+}
+
+.emptyLine {
+  inline-size: 60px;
+  block-size: 1px;
+  background: var(--n-thread);
+}
+
+.emptyDot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--n-thread);
+}
+
+.emptyDot[data-active="true"] {
+  background: var(--n-emerald);
+  border-color: var(--n-emerald);
+  box-shadow: 0 0 0 4px var(--n-emerald-tint);
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.emptyBody {
+  margin: 0;
+  max-inline-size: 42ch;
+  font-size: 13.5px;
+  line-height: 1.8;
+  color: var(--n-muted);
+}
+
+/* ----------------------------------------------------------------- states */
+
+.stateCard {
+  border: 1px solid var(--n-hairline);
+  border-radius: 16px;
+  padding: 22px;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-block-start: 12px;
+  background: var(--n-surface);
+}
+
+.stateTitle {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.stateBody {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--n-muted);
+}
+
+.stateAction {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: var(--n-invert-bg);
+  color: var(--n-invert-text);
+  padding: 10px 18px;
+  min-block-size: 42px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.offline {
+  margin: 0 0 12px;
+  border: 1px solid var(--n-hairline);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--n-text);
+  background: var(--n-surface);
+}
+
+/* --------------------------------------------------------------- skeleton */
+
+.skeleton {
+  display: grid;
+  gap: 10px;
+}
+
+.skeletonRow {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  border: 1px solid var(--n-hairline);
+  border-radius: 14px;
+  padding: 15px 14px;
+}
+
+.skeletonStamp {
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 10px;
+  background: var(--n-surface-hi);
+  animation: breathe 1.4s ease-in-out infinite;
+}
+
+.skeletonLines {
+  display: grid;
+  gap: 8px;
+}
+
+.skeletonLine {
+  block-size: 11px;
+  border-radius: 999px;
+  background: var(--n-surface-hi);
+  animation: breathe 1.4s ease-in-out infinite;
+}
+
+.skeletonLineWide {
+  inline-size: 62%;
+}
+
+.skeletonLineShort {
+  inline-size: 38%;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------------ misc */
+
+.loadMore {
+  margin-block-start: 16px;
+  inline-size: 100%;
+  border: 1px solid var(--n-hairline);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--n-text);
+  padding: 10px 16px;
+  min-block-size: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.loadMore:hover:not(:disabled) {
+  background: var(--n-surface-hi);
+}
+
+.loadMore:disabled {
+  color: var(--n-muted);
+  cursor: progress;
+}
+
+.footNote {
+  margin-block-start: 22px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--n-hairline);
+  font-size: 11.5px;
+  line-height: 1.8;
+  color: var(--n-muted);
+}
+
+.srOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 560px) {
+  .letter {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .stamp {
+    inline-size: 30px;
+    block-size: 30px;
+    font-size: 13px;
+  }
+
+  .letterTop {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+
+  .letterTime {
+    order: 2;
+  }
+
+  .markAll {
+    inline-size: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page *,
+  .page *::before,
+  .page *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

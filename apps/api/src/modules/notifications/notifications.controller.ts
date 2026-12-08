@@ -27,11 +27,17 @@ export class NotificationsController {
     @Request() req,
     @Query("unread") unread?: string,
     @Query("limit") limit?: string,
+    @Query("type") type?: string,
+    @Query("read") read?: string,
+    @Query("cursor") cursor?: string,
   ) {
     const parsedLimit = Number.parseInt(limit ?? "", 10);
     return this.notificationsService.list(req.tenantId, req.user.sub, {
       unreadOnly: unread === "true" || unread === "1",
       limit: Number.isInteger(parsedLimit) ? parsedLimit : undefined,
+      type,
+      read,
+      cursor,
     });
   }
 

@@ -20,6 +20,8 @@ import { TaskStatusCapsule } from "@/app/student/components/TaskStatusCapsule";
 import { CinemaPlayer } from "./components/CinemaPlayer";
 import { LessonSidebar } from "./components/LessonSidebar";
 import { LessonTaskBrief } from "./components/LessonTaskBrief";
+import { TeacherSocialDock } from "@/app/components/teachers/TeacherSocialDock";
+import { resolveTeacherSlug } from "@/app/components/teachers/teacher-social-links";
 
 function lessonErrorLabel(message: string | null): string {
   if (!message) return "لم نجد هذه الحصة";
@@ -291,6 +293,14 @@ export default function StudentLessonPage({
 
   const sectionTitle = currentTask.sectionTitle || null;
   const courseTitle = structure?.course.title ?? null;
+  const teacherName = structure?.course.teacher?.name ?? null;
+  const teacherSlug = resolveTeacherSlug(teacherName);
+  const teacherInitials = (teacherName ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("");
   const courseHref = courseId
     ? `/student/courses/${courseId}`
     : "/student/courses";
@@ -588,6 +598,16 @@ export default function StudentLessonPage({
                     </p>
                   </LessonNote>
                 </>
+              )}
+
+              {teacherSlug && teacherName && (
+                <TeacherSocialDock
+                  teacherSlug={teacherSlug}
+                  teacherLabel={teacherName}
+                  arabicTeacherLabel={`الأستاذ ${teacherName}`}
+                  arabicDisplayName={teacherName}
+                  initials={teacherInitials || undefined}
+                />
               )}
             </div>
 
