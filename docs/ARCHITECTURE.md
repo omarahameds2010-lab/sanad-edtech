@@ -1,6 +1,6 @@
 # Architecture — Learning Platform
 
-> **Current runtime architecture, verified 23 November 2026 after local RLS activation, the destructive-reset work, the exam-expiry worker, Redis throttling, outbox delivery Phase 1, the dead-letter admin API, and optional payload-free dead-letter alerting.** This replaces the older aspirational architecture notes. For exact release/test facts see [`CURRENT-STATE.md`](CURRENT-STATE.md). For deployment steps see [`DEPLOY.md`](DEPLOY.md).
+> **Current runtime architecture, verified 8 December 2026.** The runtime is the local NestJS API on `:3002` behind the Cloudflare quick tunnel, with the local PostgreSQL as `app_user` (FORCE RLS). Supabase is fully migrated/seeded standby, not the live runtime. Modules added since the 23 November architecture pass: teacher finance statement (`modules/finance`), SANAD gateway + console, in-platform notifications, MANUAL/AUTO certificates, teacher self-provisioned tenants, and the public cross-tenant catalog. This replaces the older aspirational architecture notes. For exact release/test facts see [`CURRENT-STATE.md`](CURRENT-STATE.md). For deployment steps see [`DEPLOY.md`](DEPLOY.md).
 
 ## 1. System shape
 
@@ -14,14 +14,15 @@ flowchart TB
         W[Next.js 15 App Router]
     end
 
-    subgraph Railway
+    subgraph Local["Host machine (local demo)"]
         A[NestJS 10 API]
         P[(PostgreSQL)]
         R[(Redis)]
     end
 
     B -->|HTTPS| W
-    W -->|same-origin /api rewrite| A
+    W -->|same-origin /api rewrite via quick tunnel| A
+    A -.->|SANAD HTTP, optional| S[SANAD RAG microservice]
     A -->|Prisma 5.22| P
     A -->|exam-expiry + outbox sweep jobs + rate-limit counters| R
     A -.->|opt-in HMAC outbox| EXT[External HTTPS receiver]

@@ -1,26 +1,24 @@
-# Status — 6 December 2026
+# Status — 8 December 2026
 
 > Canonical detail lives in [`CURRENT-STATE.md`](CURRENT-STATE.md). This page is the short dashboard: what is live, what is proven, and what is still missing.
 >
-> 6 December 2026: `main` is `234dac1`. The teacher-wizard craft pass and the demo-teacher UI hiding are deployed on Vercel. The certificates migration was applied on 6 December 2026 and the teacher certificates endpoint is back to 200. Hosted API cutover and PC-off remain pending.
+> 8 December 2026: the runtime is back on the **local** PostgreSQL as `app_user` (FORCE RLS active). Supabase is fully migrated and seeded as standby; a cutover was tested and deliberately returned to local because the session pooler left transactions stuck (2–7s requests) — see `DEPLOY.md` §5.2. The live API is the local NestJS API on `:3002` behind the Cloudflare quick tunnel.
 
-## Current release — 6 December 2026
+## Current release — 8 December 2026
 
 | Item                 | Value                                                                                                                                                                                                         |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Production branch    | `main`                                                                                                                                                                                                        |
-| Deployed web         | `234dac1` — teacher wizard craft pass, course-map/cover polish, pre-publish readiness, demo-teacher UI hidden by default                                                                                      |
-| Working branch       | `fix/live-issues` — local only, not pushed                                                                                                                                                                    |
-| Live health          | `/api/health` → **200**                                                                                                                                                                                       |
-| API runtime          | Local compiled NestJS API on `:3002`, exposed through the Cloudflare quick tunnel                                                                                                                             |
-| Current tunnel       | `https://suffered-writers-bills-semi.trycloudflare.com`                                                                                                                                                       |
-| Web tests            | **221/221**, 17 files                                                                                                                                                                                         |
-| API tests            | **459/459**, 48 suites                                                                                                                                                                                        |
-| Monorepo build       | **4/4**                                                                                                                                                                                                       |
-| Hosted database      | Supabase project prepared; **13 applied migrations**. `20261203170050_certificates` was applied on 6 December 2026, so `public.certificates` now exists there.                                                |
-| Teacher certificates | `/teacher/certificates` → **200** locally and through the live domain after applying the migration. A pre-migration Supabase dump was saved in gitignored `backups/`.                                         |
-| Verification         | Supabase `prisma migrate status` reports schema up to date (13 migrations). No backend code changed.                                                                                                          |
-| Demo teacher         | Hidden from the rendered `/login` and `/signup` by default (`NEXT_PUBLIC_ENABLE_DEMO_TEACHER`). The teacher credential is still present in the `/login` and `/demo` client bundles; removal/rotation is open. |
+| Isolation            | FORCE RLS; runtime `app_user` (no SUPERUSER/BYPASSRLS) on the local database. Supabase standby: fully migrated/seeded, not the live runtime.                                                                  |
+| Live health          | `/api/health` → **200** when the local API is up (the tunnel URL is temporary and changes on restart)                                                                                                          |
+| API runtime          | Local NestJS API on `:3002`, exposed through the Cloudflare quick tunnel                                                                                                                                       |
+| Migrations           | **16** in `apps/api/prisma/migrations`; Supabase has the same **16/16** applied                                                                                                                                |
+| Last documented tests| API **546/546** (55 suites); web **310/310** (23 files) — 7 December 2026. Re-run locally for current counts.                                                                                                    |
+| Certificates         | MANUAL + AUTO issuance; partial unique index makes concurrent AUTO issue exactly one; bell notifications on real events                                                                                        |
+| Teacher finance      | `/teacher/payments` ledger-derived statement + read-only finance API (`payment: read`)                                                                                                                         |
+| SANAD                | RAG microservice console (`/student/sanad`, `/teacher/sanad`) + teacher-content ingest registry (`sanad_sources`, FORCE RLS)                                                                                    |
+| Health probe         | `HEALTH_DB_TIMEOUT_MS` **5s** (instead of the 1s Terminus default); per-operation RLS transaction timeout **20s**                                                                                               |
+| Demo teacher         | Hidden from the rendered `/login` and `/signup` by default (`NEXT_PUBLIC_ENABLE_DEMO_TEACHER`); the credential still ships in client bundles — removal/rotation is open                                          |
 
 ## Release — historical snapshot (30 November 2026)
 

@@ -111,11 +111,9 @@ curl.exe -s https://sanad-edtech.vercel.app/api/health
 
 ## 4) الـTunnel السريع والـFallback
 
-الوضع الحالي مؤقت: الـAutostart مثبت على Cloudflare quick tunnel مع `-SyncFallback`. الرابط الحالي (المصدر هو `FALLBACK_DEMO_TUNNEL_ORIGIN` في `apps/web/next.config.mjs`):
+الوضع الحالي مؤقت: الـAutostart مثبت على Cloudflare quick tunnel مع `-SyncFallback`. الرابط بيتغيّر مع كل إعادة تشغيل — المصدر الوحيد للحقيقة هو `FALLBACK_DEMO_TUNNEL_ORIGIN` في `apps/web/next.config.mjs`، ومفيش رابط ثابت يُكتب هنا (لتفادي توثيق رابط ميت).
 
-```text
-https://surgical-mask-arrangements-trivia.trycloudflare.com
-```
+> ملاحظة تشغيلية (8 ديسمبر 2026): لو الـAPI محلي وعلى IPv4 فقط، شغّل cloudflared على `http://127.0.0.1:3002` مش `localhost`، لأن `localhost` ممكن يتفكّ إلى `[::1]` والاتصال يُرفض.
 
 عند كل تغيير في رابط الـQuick Tunnel:
 
