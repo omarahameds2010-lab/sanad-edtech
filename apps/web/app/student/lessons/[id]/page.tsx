@@ -18,10 +18,12 @@ import { useCurriculum } from "@/app/student/courses/lib/use-curriculum";
 import { TaskGlyph } from "@/app/student/components/TaskGlyph";
 import { TaskStatusCapsule } from "@/app/student/components/TaskStatusCapsule";
 import { CinemaPlayer } from "./components/CinemaPlayer";
+import { DemoVideoGate } from "./components/DemoVideoGate";
 import { LessonSidebar } from "./components/LessonSidebar";
 import { LessonTaskBrief } from "./components/LessonTaskBrief";
 import { TeacherSocialDock } from "@/app/components/teachers/TeacherSocialDock";
 import { resolveTeacherSlug } from "@/app/components/teachers/teacher-social-links";
+import { WhatsAppLessonLine } from "@/app/components/sanad/WhatsAppLessonLine";
 
 function lessonErrorLabel(message: string | null): string {
   if (!message) return "لم نجد هذه الحصة";
@@ -478,14 +480,20 @@ export default function StudentLessonPage({
                   <div className="lc-cinema-shell">
                     <span className="lc-cinema-halo" aria-hidden="true" />
                     {youTubeVideo ? (
-                      <CinemaPlayer
-                        key={youTubeVideo.id}
-                        video={youTubeVideo}
-                        title={youTubeVideo.title || data.lesson.title}
-                        initialPosition={data.progress?.lastPosition ?? null}
-                        onProgress={handleVideoProgress}
-                        onEnded={handleVideoEnded}
-                      />
+                      <DemoVideoGate
+                        returnTo={`/student/lessons/${data.lesson.id}${
+                          courseId ? `?course=${courseId}` : ""
+                        }`}
+                      >
+                        <CinemaPlayer
+                          key={youTubeVideo.id}
+                          video={youTubeVideo}
+                          title={youTubeVideo.title || data.lesson.title}
+                          initialPosition={data.progress?.lastPosition ?? null}
+                          onProgress={handleVideoProgress}
+                          onEnded={handleVideoEnded}
+                        />
+                      </DemoVideoGate>
                     ) : (
                       <div className="lc-cinema-frame lc-cinema-frame--empty">
                         <div className="lc-cinema-empty">
@@ -507,6 +515,11 @@ export default function StudentLessonPage({
                       </div>
                     )}
                   </div>
+
+                  <WhatsAppLessonLine
+                    lessonTitle={data.lesson.title}
+                    gradeHint={structure?.course.grade ?? null}
+                  />
 
                   <LessonNote
                     label="توجيه الحصة"

@@ -63,7 +63,16 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [welcome, setWelcome] = useState<LoginResult["user"] | null>(null);
+  const [nextPath, setNextPath] = useState<string | null>(null);
   const [par, setPar] = useState({ x: 0, y: 0 });
+
+  // A gated lesson sends ?next=<internal path>. Only an internal path is
+  // honoured (never //host or an absolute URL), so this can't become an open
+  // redirect.
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("next");
+    if (raw && raw.startsWith("/") && !raw.startsWith("//")) setNextPath(raw);
+  }, []);
 
   // Teacher CTAs use ?role=teacher. A teacher space `?tenant=` hint is only
   // honoured for STUDENT accounts; a new teacher always receives an independent tenant.
@@ -277,7 +286,9 @@ export default function SignupPage() {
               name={welcome.name}
               role={welcome.role}
               createdAt={welcome.createdAt}
-              onPrimary={() => router.push(landingForRole(welcome.role))}
+              onPrimary={() =>
+                router.push(nextPath ?? landingForRole(welcome.role))
+              }
               onSecondary={() => router.push("/")}
             />
           ) : (

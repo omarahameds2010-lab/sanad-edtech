@@ -21,3 +21,22 @@ export const ASK_MAX_LENGTH = 500;
 /** Panel element ids shared by the dock (aria-controls) and the panel. */
 export const ASK_PANEL_ID = "sanad-ask-panel";
 export const ASK_PANEL_TITLE_ID = "sanad-ask-panel-title";
+
+/**
+ * The WhatsApp question slip's teacher identity.
+ *
+ * The number is never committed: Omar sets NEXT_PUBLIC_SALEH_WHATSAPP_NUMBER
+ * locally (international digits, e.g. 2010xxxxxxxxx). Without it the
+ * WhatsApp tab and the lesson line render nothing at all.
+ */
+export const SALEH_TEACHER_FIRST_NAME = "صالح";
+export const SALEH_WHATSAPP_NUMBER =
+  process.env.NEXT_PUBLIC_SALEH_WHATSAPP_NUMBER?.trim() ?? "";
+
+/** The slip's own element ids (aria-controls / aria-labelledby). */
+export const SLIP_PANEL_ID = "saleh-question-slip";
+export const SLIP_TITLE_ID = "saleh-question-slip-title";
+
+/** UI cap on the question; the WhatsApp URL itself has no server cap. */
+export const SLIP_MAX_LENGTH = 800;
+export const SLIP_MIN_LENGTH = 3;

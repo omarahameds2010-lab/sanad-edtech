@@ -850,3 +850,488 @@
     opacity: 0.6;
   }
 }
+
+/* ======================================================================
+   WhatsApp question slip («ورقة سؤال للمستر»)
+   Papyrus paper, ink rules, a folded corner. No glow, no chat bubbles.
+   ====================================================================== */
+
+/* ------------------------------------------------ the WhatsApp tab */
+.shd-tab--wa .shd-tab-surface {
+  background: var(--shd-paper);
+  color: var(--shd-ink);
+  border: 1px solid var(--shd-hairline);
+  border-inline-end: 0;
+}
+
+.shd-tab--wa .shd-tab-surface::after {
+  background: var(--shd-ink);
+}
+
+/* Folded top corner on the content side, like a note tucked in a book. */
+.shd-tab--wa .shd-tab-surface::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 10px;
+  height: 10px;
+  background: linear-gradient(
+    135deg,
+    var(--shd-paper-deep) 0 50%,
+    var(--shd-paper) 50% 100%
+  );
+  border-end-end-radius: 2px;
+  pointer-events: none;
+}
+
+.shd-tab--wa .shd-tab-label {
+  color: var(--shd-ink);
+  display: grid;
+  gap: 1px;
+  text-align: end;
+}
+
+.shd-tab-sub {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--shd-ink-soft);
+}
+
+.shd-tab--wa .shd-tab-mark {
+  color: #075e54;
+}
+
+.shd-tab--wa.is-open .shd-tab-surface {
+  background: var(--shd-paper-deep);
+}
+
+/* ------------------------------------------------ slip placement */
+.qs-slip {
+  --qs-paper: #faf7f2;
+  --qs-paper-raised: #fffdf8;
+  --qs-paper-deep: #f1ece4;
+  --qs-ink: #2a2f37;
+  --qs-ink-soft: #5b6270;
+  --qs-hairline: #e4dccc;
+  --qs-emerald: #047857;
+  --qs-wa: #075e54;
+
+  position: fixed;
+  z-index: 65;
+  inset-inline-end: 64px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 16px 18px;
+  border: 1px solid var(--qs-hairline);
+  border-radius: 12px;
+  background: var(--qs-paper);
+  color: var(--qs-ink);
+  box-shadow: 0 24px 60px rgba(11, 13, 16, 0.24);
+  font-family: "IBM Plex Sans Arabic", "Noto Sans Arabic", system-ui, sans-serif;
+  font-size: 13.5px;
+  animation: qs-rise 220ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+@keyframes qs-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* The folded top corner matches the tab. */
+.qs-fold {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 14px;
+  height: 14px;
+  background: linear-gradient(
+    135deg,
+    var(--qs-paper-deep) 0 50%,
+    var(--qs-paper) 50% 100%
+  );
+  border-end-end-radius: 3px;
+  pointer-events: none;
+}
+
+.qs-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--qs-hairline);
+}
+
+.qs-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--qs-ink);
+}
+
+.qs-close {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--qs-hairline);
+  border-radius: 8px;
+  background: var(--qs-paper-raised);
+  color: var(--qs-ink);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.qs-close:hover {
+  background: var(--qs-paper-deep);
+}
+
+.qs-close:focus-visible,
+.qs-edit:focus-visible,
+.qs-primary:focus-visible,
+.qs-secondary:focus-visible,
+.qs-input:focus-visible,
+.qs-textarea:focus-visible,
+.qs-preview summary:focus-visible {
+  outline: 2px solid var(--qs-emerald);
+  outline-offset: 2px;
+}
+
+.qs-body {
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+/* ------------------------------------------------- from rows */
+.qs-from {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.qs-from-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  padding-block: 6px;
+  border-bottom: 1px dashed var(--qs-hairline);
+}
+
+.qs-from-row dt {
+  color: var(--qs-ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.qs-from-row dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  color: var(--qs-ink);
+  overflow-wrap: anywhere;
+}
+
+.qs-lesson {
+  min-width: 0;
+}
+
+.qs-edit {
+  flex: none;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--qs-emerald);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.qs-edit:hover {
+  background: rgba(4, 120, 87, 0.08);
+}
+
+.qs-input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--qs-hairline);
+  border-radius: 8px;
+  background: var(--qs-paper-raised);
+  color: var(--qs-ink);
+  caret-color: var(--qs-emerald);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.qs-input--phone {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.qs-error {
+  display: block;
+  margin-top: 4px;
+  color: #b91c1c;
+  font-size: 12px;
+}
+
+/* ------------------------------------------------- question field */
+.qs-label {
+  margin-top: 2px;
+  color: var(--qs-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Faint ruled lines only behind the question field. */
+.qs-ruled {
+  border: 1px solid var(--qs-hairline);
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 23px,
+      rgba(42, 47, 55, 0.08) 23px,
+      rgba(42, 47, 55, 0.08) 24px
+    ),
+    var(--qs-paper-raised);
+}
+
+.qs-textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 72px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--qs-ink);
+  caret-color: var(--qs-emerald);
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 24px;
+  resize: none;
+  outline: none;
+}
+
+.qs-textarea::placeholder {
+  color: var(--qs-ink-soft);
+  opacity: 0.8;
+}
+
+.qs-ruled:focus-within {
+  border-color: var(--qs-emerald);
+  box-shadow: 0 0 0 1px var(--qs-emerald);
+}
+
+.qs-counter {
+  margin-top: -4px;
+  color: var(--qs-ink-soft);
+  font-size: 11.5px;
+  text-align: end;
+}
+
+/* ------------------------------------------------- preview + note */
+.qs-preview {
+  border-top: 1px dashed var(--qs-hairline);
+  padding-top: 8px;
+}
+
+.qs-preview summary {
+  color: var(--qs-emerald);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.qs-preview-text {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-inline-start: 2px solid var(--qs-emerald);
+  border-radius: 6px;
+  background: var(--qs-paper-deep);
+  color: var(--qs-ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.qs-note {
+  margin: 0;
+  color: var(--qs-ink-soft);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* ------------------------------------------------- actions */
+.qs-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.qs-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--qs-wa);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.qs-primary:hover {
+  background: #064a42;
+  text-decoration: none;
+}
+
+.qs-primary[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.qs-secondary {
+  justify-self: center;
+  padding: 6px 4px;
+  color: var(--qs-emerald);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.qs-loading {
+  color: var(--qs-ink-soft);
+  font-size: 11.5px;
+}
+
+/* ------------------------------------------------- fold-out */
+.qs-slip.is-folding {
+  transform-origin: 0 100%;
+  animation: qs-fold 400ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+  pointer-events: none;
+}
+
+@keyframes qs-fold {
+  to {
+    opacity: 0;
+    transform: scaleY(0.04) translateY(24px);
+  }
+}
+
+/* ------------------------------------------------- confirmation */
+.shd-opened {
+  max-width: 240px;
+  padding: 10px 12px;
+  border: 1px solid var(--shd-hairline);
+  border-radius: 10px;
+  background: var(--shd-paper);
+  color: var(--shd-ink);
+  font-size: 12.5px;
+  line-height: 1.7;
+  box-shadow: 0 10px 24px rgba(11, 13, 16, 0.14);
+}
+
+.shd-opened a {
+  color: var(--shd-emerald);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------- lesson inline line */
+.qs-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding-inline-start: 2px;
+  color: var(--qs-ink-soft, #5b6270);
+  font-family: "IBM Plex Sans Arabic", "Noto Sans Arabic", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.qs-line button {
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--qs-emerald, #047857);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.qs-line button:hover {
+  background: rgba(4, 120, 87, 0.08);
+}
+
+/* ------------------------------------------------- mobile sheet */
+@media (max-width: 767px) {
+  .qs-slip {
+    inset-inline: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 85dvh;
+    border-radius: 16px 16px 0 0;
+    border-bottom: 0;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    animation: qs-sheet-in 240ms cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  .qs-slip::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: -6px auto 10px;
+    border-radius: 999px;
+    background: var(--qs-hairline);
+  }
+
+  .qs-fold {
+    display: none;
+  }
+
+  @keyframes qs-sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  .qs-from-row {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qs-slip,
+  .qs-slip.is-folding {
+    animation: none;
+  }
+}
