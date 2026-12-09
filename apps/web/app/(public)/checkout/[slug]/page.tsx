@@ -98,7 +98,7 @@ export default function CheckoutPage({
   // Route guard: wait for the refresh-cookie restore before deciding.
   useEffect(() => {
     if (!ready) return;
-    if (!token) router.replace("/login");
+    if (!token) router.replace("/");
   }, [ready, token, router]);
 
   // If this student already owns the course, never ask for a voucher.

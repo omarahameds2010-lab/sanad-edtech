@@ -37,7 +37,7 @@ export default function TeacherLayout({
   useEffect(() => {
     if (!ready) return;
     if (!token) {
-      router.replace("/login");
+      router.replace("/");
       return;
     }
     if (role && role !== "TEACHER") {

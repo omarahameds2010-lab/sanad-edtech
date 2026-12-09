@@ -33,7 +33,7 @@ export default function LogoutDialog({
   function confirmLogout() {
     setBusy(true);
     logout();
-    router.replace("/login");
+    router.replace("/");
   }
 
   return (

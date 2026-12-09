@@ -315,7 +315,7 @@ export default function PublicCoursePage({
   function goToCheckout() {
     if (!data) return;
     if (!token) {
-      router.push("/login");
+      router.push("/");
       return;
     }
     router.push(`/checkout/${data.course.slug}`);
@@ -323,7 +323,7 @@ export default function PublicCoursePage({
 
   async function handleEnroll() {
     if (!token) {
-      router.push("/login");
+      router.push("/");
       return;
     }
     if (!data || enrolled || enrolling) return;

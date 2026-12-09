@@ -94,7 +94,7 @@ export function QuickViewDrawer({ slug }: { slug: string }) {
     if (!data) return;
     const course = data.course;
     if (enrolled) { router.push(`/student/courses/${course.id}`); return; }
-    if (!token) { router.push("/login"); return; }
+    if (!token) { router.push("/"); return; }
     const price = Number(course.price);
     if (Number.isFinite(price) && price > 0) { router.push(`/checkout/${course.slug}`); return; }
     setEnrolling(true); setToast(null);
