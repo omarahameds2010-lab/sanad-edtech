@@ -85,6 +85,11 @@ function requestInit(opts: ApiOptions): RequestInit {
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      // The free ngrok tier answers browser-shaped requests with an HTML
+      // warning page (ERR_NGROK_6024). The demo tunnel proxies through
+      // Vercel, so this header keeps every API call on the JSON path. It is
+      // ignored by the API and harmless on any other host.
+      "ngrok-skip-browser-warning": "true",
       ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}),
       ...(opts.idempotencyKey
         ? { "idempotency-key": opts.idempotencyKey }
@@ -121,7 +126,10 @@ export function refreshSession(): Promise<RefreshResult> {
       const res = await fetch(`${API_BASE_URL}${REFRESH_PATH}`, {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "ngrok-skip-browser-warning": "true",
+        },
       });
       const payload: any = await res.json().catch(() => null);
 

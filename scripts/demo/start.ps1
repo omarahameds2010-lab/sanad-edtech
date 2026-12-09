@@ -415,7 +415,9 @@ function Start-Cloudflared {
 
   $argList = @(
     "tunnel",
-    "--url", "http://localhost:$ApiPort",
+    # 127.0.0.1, not localhost: Node may bind IPv4 only, while localhost can
+    # resolve to ::1 first and cloudflared then reports "connection refused".
+    "--url", "http://127.0.0.1:$ApiPort",
     "--http-host-header", $PublicHost,
     "--no-autoupdate"
   )
@@ -446,6 +448,16 @@ function Start-Cloudflared {
 }
 
 function Start-Ngrok {
+  # Mirror Start-Cloudflared: reuse a healthy ngrok tunnel, including the free
+  # static domain, so the 30s supervisor does not rotate the URL every cycle.
+  if (Test-TunnelHealth) {
+    $script:PublicUrl = (Get-Content $tunnelUrlFile -Raw).Trim()
+    $pidText = Get-Content $tunnelPidFile -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($pidText -match "^\d+$") { $script:TunnelPid = [int]$pidText }
+    Write-Step "ngrok tunnel already healthy: $($script:PublicUrl); reusing it."
+    return
+  }
+
   Stop-PidFile $tunnelPidFile
   Remove-Item $tunnelOut, $tunnelErr -Force -ErrorAction SilentlyContinue
   $ngrok = Get-Ngrok

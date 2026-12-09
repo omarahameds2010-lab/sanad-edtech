@@ -29,6 +29,25 @@
 
 لو عندك دومين مملوك، Cloudflare Named Tunnel أقوى، لكنه مش شرط دلوقتي.
 
+## أمر واحد بعد أي Reboot (9 ديسمبر 2026)
+
+```powershell
+pnpm demo:up
+```
+
+`scripts/demo/up.ps1` بيعمل كل حاجة لوحده:
+
+1. يشغّل Docker وPostgreSQL وRedis لو مقفولين.
+2. يعيد استخدام API سليم على `:3002` أو يشغّله.
+3. يعيد استخدام Tunnel سليم أو يشغّل واحد جديد.
+4. يزامن `FALLBACK_DEMO_TUNNEL_ORIGIN` مع رابط النفق عبر Worktree مؤقت من `origin/main`، فيشتغل حتى لو الفرع الحالي `fix/live-issues` أو فيه شغل فريق غير مُودَع.
+5. يعمل Push → Vercel يعيد النشر، وينتظر `/api/health` يرجع **200**.
+
+- للتحقق المستمر في الخلفية: `pnpm demo:up:watch` (وده اللي الـStartup entry بيشغّله دلوقتي).
+- اللوج: `%TEMP%\sanad-local\up-sync.log`.
+- لو حصل **429** من Cloudflare quick tunnel، أعد المحاولة بعد دقائق أو استخدم `-Tunnel ngrok -NgrokDomain <static-domain>`.
+- هيدر `ngrok-skip-browser-warning` مضاف في `apps/web/app/lib/api.ts` عشان خطة ngrok المجانية مترجّعش صفحة تحذير HTML بدل JSON.
+
 ## 1) تجهيز ngrok مرة واحدة
 
 1. اعمل حساب مجاني على ngrok.
@@ -111,7 +130,7 @@ curl.exe -s https://sanad-edtech.vercel.app/api/health
 
 ## 4) الـTunnel السريع والـFallback
 
-الوضع الحالي مؤقت: الـAutostart مثبت على Cloudflare quick tunnel مع `-SyncFallback`. الرابط بيتغيّر مع كل إعادة تشغيل — المصدر الوحيد للحقيقة هو `FALLBACK_DEMO_TUNNEL_ORIGIN` في `apps/web/next.config.mjs`، ومفيش رابط ثابت يُكتب هنا (لتفادي توثيق رابط ميت).
+الوضع الحالي مؤقت: الـAutostart بيشغّل `up.ps1 -Watch` على Cloudflare quick tunnel. الرابط بيتغيّر مع كل إعادة تشغيل — المصدر الوحيد للحقيقة هو `FALLBACK_DEMO_TUNNEL_ORIGIN` في `apps/web/next.config.mjs` (وبيتزامن تلقائيًا عبر `up.ps1`)، ومفيش رابط ثابت يُكتب هنا (لتفادي توثيق رابط ميت).
 
 > ملاحظة تشغيلية (8 ديسمبر 2026): لو الـAPI محلي وعلى IPv4 فقط، شغّل cloudflared على `http://127.0.0.1:3002` مش `localhost`، لأن `localhost` ممكن يتفكّ إلى `[::1]` والاتصال يُرفض.
 
