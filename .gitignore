@@ -75,6 +75,9 @@ tsconfig.tsbuildinfo
 # Next.js OG/Twitter metadata alt text is source-controlled, not a scratch note.
 !apps/web/app/opengraph-image.alt.txt
 
+# Font licence texts live with the font files, not in scratch notes.
+!apps/web/app/_fonts/licenses/*.txt
+
 
 # ---------------------------------------------------------------------------
 # NOTE: `*.txt` above already covers every loose log/scratch file in the repo
