@@ -466,20 +466,20 @@ export default function StudentAssignmentRunnerPage({
               <h1 className="sc-title">{view.title}</h1>
               {view.description && (
                 <p
-                  className="sc-meta"
-                  style={{ marginTop: "var(--space-3)", fontSize: 15 }}
+                  className="sc-meta type-reading"
+                  style={{ marginTop: "var(--space-3)", fontSize: 17 }}
                 >
                   {view.description}
                 </p>
               )}
               {view.instructions && (
                 <p
-                  className="sc-meta"
+                  className="sc-meta type-reading"
                   style={{
                     marginTop: "var(--space-2)",
-                    fontSize: 14,
+                    fontSize: 15.5,
                     color: "var(--sc-instructions, rgba(244, 244, 246, 0.75))",
-                    lineHeight: 1.9,
+                    lineHeight: 1.95,
                   }}
                 >
                   {view.instructions}
@@ -582,12 +582,12 @@ export default function StudentAssignmentRunnerPage({
                 التعليمات
               </p>
               <p
-                className="sc-meta"
+                className="sc-meta type-reading"
                 style={{
                   marginTop: "var(--space-3)",
-                  fontSize: 14,
+                  fontSize: 15.5,
                   color: "var(--sc-instructions, rgba(244, 244, 246, 0.78))",
-                  lineHeight: 1.9,
+                  lineHeight: 1.95,
                 }}
               >
                 {view.instructions}
@@ -609,8 +609,8 @@ export default function StudentAssignmentRunnerPage({
               </p>
             )}
             <textarea
-              className="sc-input"
-              style={{ marginTop: "var(--space-3)" }}
+              className="sc-input type-reading"
+              style={{ marginTop: "var(--space-3)", fontSize: 17 }}
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="اكتب حلّك وخطواتك هنا…"

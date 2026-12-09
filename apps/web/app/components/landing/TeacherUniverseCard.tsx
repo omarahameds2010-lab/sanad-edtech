@@ -182,7 +182,17 @@ export default function TeacherUniverseCard({
           >
             {teacher.subject}
           </span>
-          <h3 className="lp-text-gradient" style={{ margin: "12px 0 12px", fontSize: 30, fontWeight: 700, lineHeight: 1.6 }}>
+          <h3
+            className="lp-text-gradient"
+            style={{
+              margin: "12px 0 12px",
+              fontSize: 32,
+              fontWeight: 400,
+              lineHeight: 1.5,
+              fontFamily:
+                "var(--font-display, 'Aref Ruqaa'), 'Amiri', serif",
+            }}
+          >
             {teacher.name}
           </h3>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 4 }}>
@@ -196,7 +206,17 @@ export default function TeacherUniverseCard({
               </span>
             ))}
           </div>
-          <p style={{ color: "#A7ADBA", lineHeight: 1.9, margin: "12px 0 0", maxWidth: 560 }}>
+          <p
+            style={{
+              color: "#A7ADBA",
+              lineHeight: 1.9,
+              margin: "12px 0 0",
+              maxWidth: 560,
+              fontFamily:
+                "var(--font-reading, 'Amiri'), 'Noto Naskh Arabic', serif",
+              fontSize: 17,
+            }}
+          >
             {teacher.tagline}
           </p>
           <Link

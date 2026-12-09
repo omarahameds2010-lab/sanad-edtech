@@ -16,7 +16,8 @@
   --shd-tab-motion: 180ms cubic-bezier(0, 0, 0.2, 1);
 
   font-family:
-    "IBM Plex Sans Arabic", "Noto Sans Arabic", system-ui, sans-serif;
+    var(--font-ui, "IBM Plex Sans Arabic"), "Noto Sans Arabic", system-ui,
+    sans-serif;
 }
 
 /* ---------------------------------------------------------------- the dock */
@@ -136,7 +137,7 @@
   width: 30px;
   height: 30px;
   flex: none;
-  font-family: "Amiri", "Noto Naskh Arabic", serif;
+  font-family: var(--font-reading, "Amiri"), "Noto Naskh Arabic", "Traditional Arabic", serif;
   font-size: 24px;
   line-height: 1;
 }
@@ -155,7 +156,7 @@
   background: var(--shd-paper);
   color: var(--shd-emerald);
   border: 1px solid var(--shd-emerald);
-  font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  font-family: var(--font-ui, "IBM Plex Sans Arabic"), system-ui, sans-serif;
   font-size: 9px;
   font-weight: 700;
   line-height: 1;
@@ -330,7 +331,7 @@
   border-radius: 9px;
   background: var(--shd-emerald);
   color: var(--shd-paper);
-  font-family: "Amiri", "Noto Naskh Arabic", serif;
+  font-family: var(--font-reading, "Amiri"), "Noto Naskh Arabic", "Traditional Arabic", serif;
   font-size: 20px;
   line-height: 1;
 }
@@ -451,7 +452,7 @@
   inset-block-start: 0;
   width: 24px;
   text-align: center;
-  font-family: "Amiri", "Noto Naskh Arabic", serif;
+  font-family: var(--font-reading, "Amiri"), "Noto Naskh Arabic", "Traditional Arabic", serif;
   font-size: 17px;
   line-height: 1.6;
   color: var(--shd-emerald);
@@ -933,7 +934,7 @@
   background: var(--qs-paper);
   color: var(--qs-ink);
   box-shadow: 0 24px 60px rgba(11, 13, 16, 0.24);
-  font-family: "IBM Plex Sans Arabic", "Noto Sans Arabic", system-ui, sans-serif;
+  font-family: var(--font-ui, "IBM Plex Sans Arabic"), "Noto Sans Arabic", system-ui, sans-serif;
   font-size: 13.5px;
   animation: qs-rise 220ms cubic-bezier(0, 0, 0.2, 1);
 }
@@ -1268,7 +1269,7 @@
   margin: 12px 0 0;
   padding-inline-start: 2px;
   color: var(--qs-ink-soft, #5b6270);
-  font-family: "IBM Plex Sans Arabic", "Noto Sans Arabic", system-ui, sans-serif;
+  font-family: var(--font-ui, "IBM Plex Sans Arabic"), "Noto Sans Arabic", system-ui, sans-serif;
   font-size: 13px;
   line-height: 1.7;
 }

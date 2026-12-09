@@ -32,7 +32,7 @@
   border-radius: 999px;
   background: rgba(8, 20, 16, 0.62);
   color: #f4f4f6;
-  font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  font-family: var(--font-ui, "IBM Plex Sans Arabic"), system-ui, sans-serif;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
@@ -81,7 +81,7 @@
   color: #2a2f37;
   text-align: center;
   box-shadow: 0 26px 60px rgba(0, 0, 0, 0.35);
-  font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  font-family: var(--font-ui, "IBM Plex Sans Arabic"), system-ui, sans-serif;
   animation: dvg-card-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 

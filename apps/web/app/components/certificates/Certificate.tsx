@@ -187,7 +187,7 @@ export function Certificate(
                 y="66"
                 textAnchor="middle"
                 fontSize="15"
-                fontFamily="Amiri, serif"
+                className={styles.sealWord}
                 fill="currentColor"
               >
                 سند

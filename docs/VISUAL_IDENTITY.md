@@ -130,7 +130,12 @@ This section supersedes older “P0 next commits” language where it disagrees.
 
 ### B. Typography and geometry
 
-- Arabic: `IBM Plex Sans Arabic`, with `Inter`/system fallback for Latin.
+- Arabic type system (9 December 2026): four **local** WOFF2 roles, not a font per page. See `apps/web/app/_fonts/README.md`.
+  - **UI** — `Fustat` variable (200–800), `--font-ui`: navigation, buttons, forms, tables, notifications, settings.
+  - **Reading** — `Amiri` 400/700, `--font-reading`: lesson prose, exam questions, assignment prompts/answers, certificate body.
+  - **Display** — `Aref Ruqaa` 400/700, `--font-display`: teacher name, landing hero, certificate student/course name, signature moments.
+  - **Accent** — `Reem Kufi` variable (400–700), `--font-accent`: section eyebrows, course titles, small display labels.
+- English keeps `Inter` / `Space Grotesk`; the Arabic faces never leak into Latin copy (`html[lang="en"]` overrides).
 - Type scale: 6 steps, no ad-hoc sizes.
 - Cards: 1px hairline, 20–32px radius, restrained shadow; no neon or gradient text.
 - Icons: line icons with consistent stroke; no emoji in product UI.

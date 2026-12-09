@@ -15,7 +15,15 @@ export default function FinalCta() {
           style={{ textAlign: "center", maxWidth: 720 }}
         >
           <Reveal>
-            <h2 className="text-display" style={{ color: "#F4F4F6", margin: "0 0 16px" }}>
+            <h2
+              className="text-display type-display"
+              style={{
+                color: "#F4F4F6",
+                margin: "0 0 16px",
+                fontSize: "clamp(34px, 4.6vw, 52px)",
+                lineHeight: 1.5,
+              }}
+            >
               {t.cta.title}
             </h2>
             <p style={{ color: "#A7ADBA", lineHeight: 1.9, margin: "0 0 32px" }}>

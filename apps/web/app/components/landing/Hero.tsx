@@ -19,7 +19,8 @@ export default function Hero() {
           top: -40,
           fontSize: 340,
           lineHeight: 1,
-          fontWeight: 800,
+          fontWeight: 400,
+          fontFamily: "var(--font-display, 'Aref Ruqaa'), serif",
           color: "var(--ink-950)",
           opacity: 0.05,
           pointerEvents: "none",
@@ -32,8 +33,14 @@ export default function Hero() {
         <Reveal>
           <p className="lp-eyebrow">{t.hero.eyebrow}</p>
           <h1
-            className="text-display"
-            style={{ color: "var(--ink-950)", margin: "0 0 16px", maxWidth: 780 }}
+            className="text-display type-display"
+            style={{
+              color: "var(--ink-950)",
+              margin: "0 0 16px",
+              maxWidth: 780,
+              fontSize: "clamp(38px, 5.4vw, 60px)",
+              lineHeight: 1.5,
+            }}
           >
             {t.hero.titleA}
             <br />

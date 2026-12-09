@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap");
 
 /* ======================================================================
    P0 VISUAL IDENTITY — MASTER TOKENS (P0 SCOPE LOCKED)
@@ -82,7 +82,8 @@
 /* Arabic/English Type Pairing (Section 15.3) — P0 locked */
 html[dir="rtl"] {
   font-family:
-    "IBM Plex Sans Arabic", "Noto Sans Arabic", system-ui, sans-serif;
+    var(--font-ui, "IBM Plex Sans Arabic"), "Noto Sans Arabic", system-ui,
+    sans-serif;
   --text-primary: #0b0d10; /* On paper */
 }
 
@@ -122,6 +123,71 @@ html[dir="ltr"] {
   line-height: 1;
   font-weight: 500;
 } /* 12-13px caps */
+
+/* -- 9b. TYPOGRAPHY ROLES — four voices, one identity (9 Dec 2026) ---- */
+/* UI is the default. Reading, display and accent are earned by a surface,
+   never by a page or a single entity. */
+.type-ui {
+  font-family:
+    var(--font-ui, "IBM Plex Sans Arabic"), "Noto Sans Arabic", system-ui,
+    sans-serif;
+}
+.type-reading {
+  font-family:
+    var(--font-reading, "Amiri"), "Noto Naskh Arabic", "Traditional Arabic",
+    serif;
+  line-height: 1.95;
+}
+.type-display {
+  font-family: var(--font-display, "Aref Ruqaa"), "Amiri", serif;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+.type-accent {
+  font-family:
+    var(--font-accent, "Reem Kufi"), var(--font-ui, "IBM Plex Sans Arabic"),
+    sans-serif;
+  letter-spacing: 0;
+}
+
+/* English mode keeps its own voice: Space Grotesk for display, Inter for
+   body. The Arabic faces never leak into Latin copy. */
+html[lang="en"] .type-display,
+html[lang="en"] .lp-eyebrow,
+html[lang="en"] .lp-h2,
+html[lang="en"] .ts-name,
+html[lang="en"] .ed-title,
+html[lang="en"] .cat-card-title,
+html[lang="en"] .cat-shelf-head h2,
+html[lang="en"] .cat-section-title,
+html[lang="en"] .cat-teachers h2,
+html[lang="en"] .cat-continue-body h2,
+html[lang="en"] .cat-subject-pill,
+html[lang="en"] .cat-teacher-name,
+html[lang="en"] .lc-eyebrow,
+html[lang="en"] .lc-brief-title,
+html[lang="en"] .lc-hero-title,
+html[lang="en"] .lc-unit-title,
+html[lang="en"] .lc-next-step-title,
+html[lang="en"] .lc-lesson-title,
+html[lang="en"] .lc-player-poster-title,
+html[lang="en"] .lc-side-title {
+  font-family: "Space Grotesk", "Inter", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+html[lang="en"] .type-display {
+  font-weight: 700;
+}
+html[lang="en"] .type-reading,
+html[lang="en"] .ts-tagline,
+html[lang="en"] .lc-brief-desc,
+html[lang="en"] .lc-hero-desc,
+html[lang="en"] .swc-title,
+html[lang="en"] .swc-seal-letter {
+  font-family: "Inter", system-ui, sans-serif;
+  line-height: 1.8;
+}
 
 /* -- 10. CARD GEOMETRY (Section 14.3) — P0 locked -- */
 .card {
@@ -179,14 +245,21 @@ a:hover {
 }
 .lp-eyebrow {
   color: var(--color-action-strong);
-  font-size: 13px;
+  font-family:
+    var(--font-accent, "Reem Kufi"), var(--font-ui, "IBM Plex Sans Arabic"),
+    sans-serif;
+  font-size: 14px;
   font-weight: 600;
+  line-height: 1.6;
   /* No letter-spacing: it breaks Arabic letter joining */
   margin: 0 0 16px;
 }
 .lp-h2 {
+  font-family:
+    var(--font-accent, "Reem Kufi"), var(--font-ui, "IBM Plex Sans Arabic"),
+    sans-serif;
   font-size: 32px;
-  line-height: 1.25;
+  line-height: 1.45;
   font-weight: 700;
   color: var(--ink-950);
   margin: 0 0 12px;
@@ -2982,6 +3055,13 @@ select.sc-input option {
   background-color: var(--bg-surface);
 }
 
+/* The input resets `font: inherit`; reading answers still win. */
+.sc-input.type-reading {
+  font-family:
+    var(--font-reading, "Amiri"), "Noto Naskh Arabic", "Traditional Arabic",
+    serif;
+}
+
 /* Raw native selects share the same readable popup contract. */
 select {
   color-scheme: dark;
@@ -3261,15 +3341,20 @@ img.ts-avatar {
 }
 .ts-name {
   margin: 16px 0 0;
-  font-size: clamp(32px, 5vw, 48px);
-  font-weight: 800;
-  line-height: 1.2;
+  font-family: var(--font-display, "Aref Ruqaa"), "Amiri", serif;
+  font-size: clamp(34px, 5.2vw, 52px);
+  font-weight: 400;
+  line-height: 1.5;
   color: #ffffff;
 }
 .ts-tagline {
   margin: 8px 0 0;
-  font-size: 18px;
-  font-weight: 500;
+  font-family:
+    var(--font-reading, "Amiri"), "Noto Naskh Arabic", "Traditional Arabic",
+    serif;
+  font-size: 18.5px;
+  font-weight: 400;
+  line-height: 1.9;
   color: var(--ink-300);
 }
 .ts-bio {
@@ -4011,7 +4096,7 @@ img.ts-avatar {
   position: absolute;
   top: -110px;
   left: -70px;
-  font-family: "IBM Plex Sans Arabic", sans-serif;
+  font-family: var(--font-display, "Aref Ruqaa"), "Amiri", serif;
   font-size: 400px;
   font-weight: 700;
   line-height: 1;
@@ -5072,9 +5157,12 @@ img.ts-avatar {
 }
 .ed-title {
   margin: 0;
+  font-family:
+    var(--font-accent, "Reem Kufi"), var(--font-ui, "IBM Plex Sans Arabic"),
+    sans-serif;
   font-size: 20px;
-  font-weight: 800;
-  line-height: 1.35;
+  font-weight: 700;
+  line-height: 1.5;
   color: var(--ink-950);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -14579,9 +14667,12 @@ html[data-theme="light"] .lc-page {
 .lc-eyebrow {
   margin: 0;
   color: var(--lc-emerald);
-  font-size: 11.5px;
-  font-weight: 650;
-  line-height: 1.6;
+  font-family:
+    var(--font-accent, "Reem Kufi"), var(--font-ui, "IBM Plex Sans Arabic"),
+    sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.7;
   /* No letter-spacing: Arabic joining must stay intact. */
 }
 
@@ -14655,15 +14746,23 @@ html[data-theme="light"] .lc-hero {
 .lc-hero-title {
   margin: 5px 0 10px;
   color: var(--lc-title);
+  font-family:
+    var(--font-accent, "Reem Kufi"), var(--font-ui, "IBM Plex Sans Arabic"),
+    sans-serif;
   font-size: clamp(30px, 4.6vw, 52px);
-  font-weight: 800;
-  line-height: 1.28;
+  font-weight: 700;
+  line-height: 1.45;
 }
 
 .lc-hero-desc {
   max-width: 64ch;
   margin: 0;
   color: var(--lc-ink-soft);
+  font-family:
+    var(--font-reading, "Amiri"), "Noto Naskh Arabic", "Traditional Arabic",
+    serif;
+  font-size: 16.5px;
+  line-height: 1.9;
   font-size: 15px;
   line-height: 1.9;
 }
@@ -14805,9 +14904,12 @@ html[data-theme="light"] .lc-unit {
 .lc-unit-title {
   margin: 4px 0 0;
   color: var(--lc-title);
+  font-family:
+    var(--font-accent, "Reem Kufi"), var(--font-ui, "IBM Plex Sans Arabic"),
+    sans-serif;
   font-size: clamp(19px, 2.2vw, 24px);
   font-weight: 700;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .lc-unit-side {
@@ -14951,9 +15053,12 @@ html[data-theme="light"] .lc-unit {
 
 .lc-next-step-title {
   color: var(--lc-title);
+  font-family:
+    var(--font-accent, "Reem Kufi"), var(--font-ui, "IBM Plex Sans Arabic"),
+    sans-serif;
   font-size: 16.5px;
-  font-weight: 750;
-  line-height: 1.6;
+  font-weight: 600;
+  line-height: 1.65;
 }
 
 .lc-next-step-meta {
@@ -15614,9 +15719,12 @@ html[data-theme="light"] .lc-page {
 .lc-lesson-title {
   margin: 0;
   color: var(--lc-title);
+  font-family:
+    var(--font-accent, "Reem Kufi"), var(--font-ui, "IBM Plex Sans Arabic"),
+    sans-serif;
   font-size: clamp(27px, 3.6vw, 40px);
-  font-weight: 800;
-  line-height: 1.34;
+  font-weight: 700;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
@@ -15812,9 +15920,12 @@ html[data-theme="light"] .lc-page {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   color: #fff;
+  font-family:
+    var(--font-accent, "Reem Kufi"), var(--font-ui, "IBM Plex Sans Arabic"),
+    sans-serif;
   font-size: clamp(20px, 2.6vw, 30px);
-  font-weight: 750;
-  line-height: 1.4;
+  font-weight: 700;
+  line-height: 1.5;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
   overflow-wrap: anywhere;
 }
@@ -16206,9 +16317,12 @@ html[data-theme="light"] .lc-brief {
 .lc-brief-title {
   margin: 4px 0 0;
   color: var(--lc-title);
+  font-family:
+    var(--font-accent, "Reem Kufi"), var(--font-ui, "IBM Plex Sans Arabic"),
+    sans-serif;
   font-size: clamp(22px, 3vw, 30px);
-  font-weight: 750;
-  line-height: 1.48;
+  font-weight: 700;
+  line-height: 1.55;
   overflow-wrap: anywhere;
 }
 
@@ -16220,7 +16334,10 @@ html[data-theme="light"] .lc-brief {
   max-width: 66ch;
   margin: 16px 0 0;
   color: var(--lc-ink-soft);
-  font-size: 14.5px;
+  font-family:
+    var(--font-reading, "Amiri"), "Noto Naskh Arabic", "Traditional Arabic",
+    serif;
+  font-size: 16px;
   line-height: 1.95;
 }
 
@@ -16412,9 +16529,12 @@ html[data-theme="light"] .lc-side {
 .lc-side-title {
   margin: 4px 0 0;
   color: var(--lc-title);
+  font-family:
+    var(--font-accent, "Reem Kufi"), var(--font-ui, "IBM Plex Sans Arabic"),
+    sans-serif;
   font-size: 16px;
-  font-weight: 700;
-  line-height: 1.55;
+  font-weight: 600;
+  line-height: 1.65;
   overflow-wrap: anywhere;
 }
 
@@ -17867,7 +17987,8 @@ a.lc-side-cta:focus-visible {
 
 .swc-seal-letter {
   font-family:
-    "Amiri", "Noto Naskh Arabic", "Traditional Arabic", "Times New Roman", serif;
+    var(--font-reading, "Amiri"), "Noto Naskh Arabic", "Traditional Arabic",
+    "Times New Roman", serif;
   font-size: 30px;
   line-height: 1;
   transform: translateY(-1px);
@@ -17917,7 +18038,8 @@ a.lc-side-cta:focus-visible {
 .swc-title {
   margin: 0 0 4px;
   font-family:
-    "Amiri", "Noto Naskh Arabic", "Traditional Arabic", "Times New Roman", serif;
+    var(--font-reading, "Amiri"), "Noto Naskh Arabic", "Traditional Arabic",
+    "Times New Roman", serif;
   font-size: 23px;
   font-weight: 700;
   line-height: 1.35;

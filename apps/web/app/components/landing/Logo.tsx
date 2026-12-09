@@ -82,32 +82,53 @@ export default function Logo() {
       }}
     >
       <span
-        key={word}
+        key={`${word}-${burstKey}`}
         aria-hidden={false}
         style={{ display: "inline-flex", direction: isAr ? "rtl" : "ltr" }}
       >
-        {word.split("").map((ch, i) => (
+        {isAr ? (
+          /* Arabic must stay one word: splitting it into letter spans breaks
+             the joining (س ن د instead of سند). */
           <span
-            key={`${word}-${i}-${burstKey}`}
             className={entered ? "lp-logo-letter" : undefined}
             style={
               {
                 display: "inline-block",
-                fontWeight: 800,
-                fontSize: 22,
+                fontWeight: 400,
+                fontSize: 26,
+                lineHeight: 1.5,
                 color: "var(--ink-950)",
-                fontFamily: isAr
-                  ? "'IBM Plex Sans Arabic', 'Noto Sans Arabic', system-ui, sans-serif"
-                  : "'Inter', system-ui, sans-serif",
-                letterSpacing: isAr ? 0 : "0.02em",
+                fontFamily:
+                  "var(--font-display, 'Aref Ruqaa'), 'Amiri', serif",
+                letterSpacing: 0,
                 opacity: entered ? undefined : 0,
-                ["--lp-letter-delay" as string]: `${i * 90}ms`,
               } as React.CSSProperties
             }
           >
-            {ch}
+            {word}
           </span>
-        ))}
+        ) : (
+          word.split("").map((ch, i) => (
+            <span
+              key={`${word}-${i}-${burstKey}`}
+              className={entered ? "lp-logo-letter" : undefined}
+              style={
+                {
+                  display: "inline-block",
+                  fontWeight: 800,
+                  fontSize: 22,
+                  color: "var(--ink-950)",
+                  fontFamily: "'Inter', system-ui, sans-serif",
+                  letterSpacing: "0.02em",
+                  opacity: entered ? undefined : 0,
+                  ["--lp-letter-delay" as string]: `${i * 90}ms`,
+                } as React.CSSProperties
+              }
+            >
+              {ch}
+            </span>
+          ))
+        )}
         <span
           aria-hidden
           className="lp-logo-dot"

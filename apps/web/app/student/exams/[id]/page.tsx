@@ -563,8 +563,12 @@ export default function StudentExamRunnerPage({
               {q.points === 1 ? "درجة" : "درجات"}
             </p>
             <h2
-              className="sc-title"
-              style={{ fontSize: 26, marginTop: "var(--space-3)" }}
+              className="sc-title type-reading"
+              style={{
+                fontSize: 27,
+                marginTop: "var(--space-3)",
+                lineHeight: 1.7,
+              }}
             >
               {q.text}
             </h2>
@@ -609,9 +613,9 @@ export default function StudentExamRunnerPage({
 
             {(q.type === "ESSAY" || q.type === "MATCHING") && (
               <textarea
-                className="sc-input"
+                className="sc-input type-reading"
                 rows={7}
-                style={{ marginTop: "var(--space-4)" }}
+                style={{ marginTop: "var(--space-4)", fontSize: 17 }}
                 value={(answers[q.id] as string) ?? ""}
                 onChange={(e) => setAnswer(q.id, e.target.value)}
                 placeholder={
