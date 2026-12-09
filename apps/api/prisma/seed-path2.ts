@@ -16,6 +16,10 @@
  * Env overrides:
  *   DEMO_TEACHER_PASSWORD  teacher login password (default in docs/DEMO.md)
  *   DEMO_STUDENT_PASSWORD  student login password (default in docs/DEMO.md)
+ *   DEMO_SECOND_STUDENT_PHONE / DEMO_SECOND_STUDENT_PASSWORD
+ *                          optional second student; skipped unless both are set.
+ *                          Keep real credentials in apps/api/.env, never here.
+ *   DEMO_SECOND_STUDENT_NAME  optional display name (default: جاسر)
  *   DEMO_YOUTUBE_ID        YouTube video id for the lesson player (default: placeholder)
  *   PROD_TENANT_DOMAINS    comma-separated cloud hosts, e.g.
  *                          "sanad-edtech.vercel.app,api-sanad.railway.app"
@@ -27,6 +31,7 @@
  * (Old math-demo rows from earlier versions are not deleted; start from a
  * fresh database if you want a clean slate.)
  */
+import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import * as argon2 from "argon2";
 
@@ -53,6 +58,13 @@ const STUDENT_NAME = "طالب الديمو";
 const TEACHER_PASSWORD =
   process.env.DEMO_TEACHER_PASSWORD ?? "Joker-Arabic#2026";
 const STUDENT_PASSWORD = process.env.DEMO_STUDENT_PASSWORD ?? "Student123!";
+
+// Optional second student. The real phone/password live in apps/api/.env
+// (gitignored) and are skipped when either value is absent.
+const SECOND_STUDENT_PHONE = process.env.DEMO_SECOND_STUDENT_PHONE?.trim();
+const SECOND_STUDENT_PASSWORD = process.env.DEMO_SECOND_STUDENT_PASSWORD;
+const SECOND_STUDENT_NAME =
+  process.env.DEMO_SECOND_STUDENT_NAME?.trim() || "جاسر";
 
 /** The three prep-grade Arabic courses of the space. */
 const COURSES = [
@@ -148,6 +160,34 @@ async function main() {
       status: "ACTIVE",
     },
   });
+
+  let secondStudentId: string | null = null;
+  if (SECOND_STUDENT_PHONE && SECOND_STUDENT_PASSWORD) {
+    const secondStudentPasswordHash = await argon2.hash(
+      SECOND_STUDENT_PASSWORD,
+    );
+    const secondStudent = await prisma.user.upsert({
+      where: {
+        tenantId_phone: {
+          tenantId: tenant.id,
+          phone: SECOND_STUDENT_PHONE,
+        },
+      },
+      update: {
+        passwordHash: secondStudentPasswordHash,
+        status: "ACTIVE",
+      },
+      create: {
+        tenantId: tenant.id,
+        role: "STUDENT",
+        name: SECOND_STUDENT_NAME,
+        phone: SECOND_STUDENT_PHONE,
+        passwordHash: secondStudentPasswordHash,
+        status: "ACTIVE",
+      },
+    });
+    secondStudentId = secondStudent.id;
+  }
 
   const youTubeId = process.env.DEMO_YOUTUBE_ID ?? "dQw4w9WgXcQ";
 
@@ -474,6 +514,9 @@ async function main() {
     `  teacher: ${TEACHER_PHONE} / ${TEACHER_PASSWORD}  (${TEACHER_NAME})`,
   );
   console.log(`  student: ${STUDENT_PHONE} / ${STUDENT_PASSWORD}`);
+  if (secondStudentId) {
+    console.log("  second student: seeded (credentials stay in apps/api/.env)");
+  }
   for (const row of courseRows) {
     console.log(`  course:  ${row.slug} → ${row.id}`);
   }
