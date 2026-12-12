@@ -67,6 +67,8 @@ export default function CourseWorkspacePage() {
   const [courseVisibility, setCourseVisibility] = useState("PUBLIC");
   const [courseGrade, setCourseGrade] = useState("");
   const [courseThumbnailUrl, setCourseThumbnailUrl] = useState("");
+  const [courseExcellenceThreshold, setCourseExcellenceThreshold] =
+    useState("85");
   const [savingCourse, setSavingCourse] = useState(false);
 
   const [busyCourse, setBusyCourse] = useState(false);
@@ -228,12 +230,17 @@ export default function CourseWorkspacePage() {
     setSavingCourse(true);
     setNotice(null);
     try {
+      const threshold = Math.min(
+        100,
+        Math.max(0, Math.round(Number(courseExcellenceThreshold) || 85)),
+      );
       const updated = await api.updateTeacherCourse(token, course.id, {
         title: courseTitle.trim(),
         shortDescription: courseShortDescription.trim(),
         visibility: courseVisibility,
         grade: courseGrade === "" ? undefined : courseGrade,
         thumbnailUrl: courseThumbnailUrl || defaultCourseCoverUrl(),
+        excellenceThreshold: threshold,
       });
       setCourse(updated);
       setEditingCourse(false);
@@ -626,6 +633,9 @@ export default function CourseWorkspacePage() {
                   setCourseThumbnailUrl(
                     course.thumbnailUrl ?? defaultCourseCoverUrl(),
                   );
+                  setCourseExcellenceThreshold(
+                    String(course.excellenceThreshold ?? 85),
+                  );
                   setEditingCourse((v) => !v);
                 }}
               >
@@ -790,6 +800,31 @@ export default function CourseWorkspacePage() {
                   </option>
                 ))}
               </select>
+            </div>
+            <div>
+              <label
+                className="pub-label"
+                htmlFor="course-excellence-threshold"
+              >
+                حد نجمة الإجادة
+              </label>
+              <input
+                id="course-excellence-threshold"
+                className="sc-input"
+                type="number"
+                min={0}
+                max={100}
+                step={1}
+                inputMode="numeric"
+                value={courseExcellenceThreshold}
+                onChange={(e) =>
+                  setCourseExcellenceThreshold(e.target.value)
+                }
+              />
+              <p className="pub-note" style={{ margin: "6px 0 0" }}>
+                النجمة الدهبي بتظهر لما متوسط أعلى درجة في الواجب والامتحان يوصل
+                الرقم ده. الافتراضي 85%.
+              </p>
             </div>
             <CoverPicker
               value={courseThumbnailUrl || defaultCourseCoverUrl()}

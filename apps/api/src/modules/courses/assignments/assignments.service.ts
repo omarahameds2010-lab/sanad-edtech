@@ -377,6 +377,16 @@ export class AssignmentsService {
     });
     const attemptCount = submissions.length;
 
+    // Excellence stars use the student's best *recorded* score. Ungraded
+    // attempts (score null) never invent a result, and this is still only the
+    // caller's rows — the same scoped query above.
+    const bestScore = submissions.reduce<number | null>((best, submission) => {
+      if (submission.score === null || submission.score === undefined) {
+        return best;
+      }
+      return best === null ? submission.score : Math.max(best, submission.score);
+    }, null);
+
     // The active attempt is the row without a submission timestamp. It is
     // intentionally separate from SUBMITTED: a submitted on-time answer must
     // not block the next allowed retake.
@@ -404,6 +414,7 @@ export class AssignmentsService {
     return {
       ...assignment,
       studentAttemptCount: attemptCount,
+      bestScore,
       canAttempt,
       timeRemainingSeconds,
       isExpired,

@@ -74,6 +74,7 @@ export default function CoursePreviewPage() {
         price: course.price ?? 0,
         currency: course.currency ?? "EGP",
         status: course.status,
+        excellenceThreshold: course.excellenceThreshold ?? 85,
         teacher: { name: userName ?? "مدرسك" },
       },
       sections: sections.map((section) => ({

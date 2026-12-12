@@ -97,6 +97,7 @@ export function AssessmentToolbar({
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder={placeholder}
           aria-label={placeholder}
+          maxLength={100}
         />
       </label>
 

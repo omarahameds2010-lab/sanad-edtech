@@ -2,8 +2,10 @@ import {
   IsString,
   IsOptional,
   IsNumber,
+  IsInt,
   IsEnum,
   Min,
+  Max,
   MaxLength,
   IsUrl,
 } from "class-validator";
@@ -96,6 +98,19 @@ export class CreateCourseRequest {
   @IsString()
   @MaxLength(30)
   term?: string | null;
+
+  @ApiPropertyOptional({
+    example: 85,
+    description:
+      "Minimum average (%) of the best homework and exam scores that earns a station excellence star.",
+    minimum: 0,
+    maximum: 100,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  excellenceThreshold?: number;
 }
 
 export class UpdateCourseRequest {
@@ -189,4 +204,17 @@ export class UpdateCourseRequest {
   @IsString()
   @MaxLength(30)
   term?: string | null;
+
+  @ApiPropertyOptional({
+    example: 85,
+    description:
+      "Minimum average (%) of the best homework and exam scores that earns a station excellence star.",
+    minimum: 0,
+    maximum: 100,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  excellenceThreshold?: number;
 }

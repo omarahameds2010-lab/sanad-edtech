@@ -297,6 +297,8 @@ export interface StudentExamView {
   /** Count is always available; `questions` is empty until an attempt starts. */
   questionCount: number;
   studentAttemptCount: number;
+  /** Highest score the server has recorded for this student, if any. */
+  bestScore?: number | null;
   canAttempt: boolean;
   timeRemainingSeconds?: number;
   isExpired?: boolean;
@@ -696,6 +698,8 @@ export interface CreateCourseInput {
   grade?: string;
   /** Absolute cover image URL. */
   thumbnailUrl?: string;
+  /** Minimum average of homework + exam for an excellence star (default 85). */
+  excellenceThreshold?: number;
 }
 
 export interface CreatedCourse {
@@ -719,6 +723,7 @@ export interface TeacherCourse {
   price?: number | string;
   currency?: string;
   grade: string | null;
+  excellenceThreshold?: number;
   status: string;
   publishedAt?: string | null;
   createdAt: string;
@@ -901,6 +906,8 @@ export interface CourseStructure {
     price: number | string;
     currency: string;
     status: string;
+    /** Minimum average of homework + exam for an excellence star. */
+    excellenceThreshold?: number;
     teacher: { id?: string; name: string };
   };
   sections: StructureSection[];
@@ -918,6 +925,7 @@ export interface StudentAssignmentView {
   status: string;
   lessonId: string;
   studentAttemptCount: number;
+  bestScore?: number | null;
   canAttempt: boolean;
   timeRemainingSeconds?: number;
   isExpired?: boolean;

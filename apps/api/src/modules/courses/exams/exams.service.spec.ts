@@ -707,6 +707,44 @@ describe("ExamsService", () => {
       });
       expect(result).not.toHaveProperty("attempts");
       expect(result.studentAttemptCount).toBe(0);
+      expect(result.bestScore).toBeNull();
+    });
+
+    it("returns the best score the server recorded for this student only", async () => {
+      prisma.examAttempt.findMany.mockResolvedValue([
+        {
+          id: "at2",
+          studentId: userId,
+          status: "GRADED",
+          attemptNumber: 2,
+          startedAt: new Date(),
+          score: 91,
+        },
+        {
+          id: "at1",
+          studentId: userId,
+          status: "GRADED",
+          attemptNumber: 1,
+          startedAt: new Date(),
+          score: 55,
+        },
+        {
+          id: "at3",
+          studentId: userId,
+          status: "IN_PROGRESS",
+          attemptNumber: 3,
+          startedAt: new Date(),
+          score: null,
+        },
+      ]);
+
+      const result = await service.getStudentExamView(tenantId, userId, "e1");
+
+      expect(result.bestScore).toBe(91);
+      expect(prisma.examAttempt.findMany).toHaveBeenCalledWith({
+        where: { tenantId, examId: "e1", studentId: userId },
+        orderBy: { attemptNumber: "desc" },
+      });
     });
 
     it("rejects a locked exam view until the student has a grant", async () => {

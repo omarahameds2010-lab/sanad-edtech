@@ -210,6 +210,7 @@ export function CatalogPageContent() {
             onChange={(e) => setQueryDraft(e.target.value)}
             placeholder={copy.searchPlaceholder}
             aria-label={copy.searchPlaceholder}
+            maxLength={100}
           />
           <span className="cat-search-kbd" aria-hidden="true">{copy.searchHint}</span>
         </label>

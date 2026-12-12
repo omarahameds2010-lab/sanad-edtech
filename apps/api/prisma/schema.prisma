@@ -235,6 +235,8 @@ model Course {
   grade            String?
   subject          String?
   term             String?
+  /// Minimum average of homework + exam needed to earn an excellence star.
+  excellenceThreshold Int      @default(85)
   price            Decimal      @db.Decimal(10, 2)
   currency         String       @default("EGP")
   status           CourseStatus @default(DRAFT)

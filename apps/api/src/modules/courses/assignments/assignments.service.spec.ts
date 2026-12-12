@@ -824,6 +824,57 @@ describe("AssignmentsService", () => {
       });
       expect(result).not.toHaveProperty("submissions");
       expect(result.studentAttemptCount).toBe(0);
+      expect(result.bestScore).toBeNull();
+    });
+
+    it("returns the best score the server recorded for this student only", async () => {
+      prisma.assignmentSubmission.findMany.mockResolvedValue([
+        {
+          id: "s1",
+          studentId: userId,
+          status: "GRADED",
+          attemptNumber: 2,
+          startedAt: new Date(),
+          submittedAt: new Date(),
+          content: "answer",
+          attachments: null,
+          score: 88,
+        },
+        {
+          id: "s2",
+          studentId: userId,
+          status: "GRADED",
+          attemptNumber: 1,
+          startedAt: new Date(),
+          submittedAt: new Date(),
+          content: "answer",
+          attachments: null,
+          score: 72,
+        },
+        {
+          id: "s3",
+          studentId: userId,
+          status: "SUBMITTED",
+          attemptNumber: 0,
+          startedAt: new Date(),
+          submittedAt: new Date(),
+          content: "ungraded",
+          attachments: null,
+          score: null,
+        },
+      ]);
+
+      const result = await service.getStudentAssignmentView(
+        tenantId,
+        userId,
+        "a1",
+      );
+
+      expect(result.bestScore).toBe(88);
+      expect(prisma.assignmentSubmission.findMany).toHaveBeenCalledWith({
+        where: { tenantId, assignmentId: "a1", studentId: userId },
+        orderBy: { attemptNumber: "desc" },
+      });
     });
 
     it("rejects a locked assignment view until the student has a grant", async () => {

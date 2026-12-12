@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "../tenants/prisma.service";
 import { applyTenantContext, runWithTenantId } from "../../common/prisma/tenant-context";
+import { sanitizeSearchInput } from "../../common/validation/search";
 import { CreateCourseRequest } from "./dto/create-course.dto";
 import { UpdateCourseRequest } from "./dto/create-course.dto";
 import { CourseStatus } from "@prisma/client";
@@ -18,6 +19,7 @@ const CATALOG_SQL = `
 SELECT
   c."id", c."title", c."slug", c."description", c."shortDescription", c."thumbnailUrl",
   c."level", c."language", c."grade", c."subject", c."term",
+  c."excellenceThreshold",
   c."price", c."currency", c."createdAt", c."status"::text AS status, c."visibility",
   CASE WHEN u."id" IS NULL THEN NULL ELSE jsonb_build_object('id', u."id", 'name', u."name") END AS teacher,
   COALESCE((
@@ -84,6 +86,7 @@ export interface CatalogCourseRow {
   grade: string | null;
   subject: string | null;
   term: string | null;
+  excellenceThreshold: number;
   price: number | string;
   currency: string;
   createdAt: Date | string;
@@ -119,6 +122,7 @@ const courseSelect = {
   grade: true,
   subject: true,
   term: true,
+  excellenceThreshold: true,
   status: true,
   publishedAt: true,
   createdAt: true,
@@ -239,6 +243,7 @@ export class CoursesService {
         grade: input.grade ?? null,
         subject: input.subject ?? null,
         term: input.term ?? null,
+        excellenceThreshold: input.excellenceThreshold ?? 85,
         status: CourseStatus.DRAFT,
       },
     });
@@ -339,6 +344,7 @@ export class CoursesService {
         grade: input.grade,
         subject: input.subject,
         term: input.term,
+        excellenceThreshold: input.excellenceThreshold,
       },
     });
 
@@ -475,6 +481,11 @@ export class CoursesService {
     limit = 20,
     search?: string,
   ) {
+    // The limit of the search box itself: no control characters, at most
+    // SEARCH_MAX_LENGTH. The value below is still only ever a bound Prisma
+    // parameter, never SQL.
+    const safeSearch = sanitizeSearchInput(search);
+
     // The global ValidationPipe coerces a missing numeric query param to NaN
     // (unary +undefined), so the default never fires. Normalise defensively.
     const requested = Number(limit);
@@ -487,10 +498,10 @@ export class CoursesService {
       visibility: "PUBLIC",
     };
 
-    if (search) {
+    if (safeSearch) {
       where.OR = [
-        { title: { contains: search, mode: "insensitive" } },
-        { shortDescription: { contains: search, mode: "insensitive" } },
+        { title: { contains: safeSearch, mode: "insensitive" } },
+        { shortDescription: { contains: safeSearch, mode: "insensitive" } },
       ];
     }
 
@@ -599,6 +610,7 @@ export class CoursesService {
         grade: course.grade,
         subject: course.subject,
         term: course.term,
+        excellenceThreshold: course.excellenceThreshold,
         price: course.price,
         currency: course.currency,
         teacher: course.teacher,
@@ -721,6 +733,7 @@ export class CoursesService {
         grade: course.grade,
         subject: course.subject,
         term: course.term,
+        excellenceThreshold: course.excellenceThreshold,
         price: course.price,
         currency: course.currency,
         status: course.status,
@@ -801,6 +814,7 @@ export class CoursesService {
         grade: true,
         subject: true,
         term: true,
+        excellenceThreshold: true,
         price: true,
         currency: true,
         status: true,

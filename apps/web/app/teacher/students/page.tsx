@@ -378,6 +378,7 @@ export default function TeacherStudentsPage() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="ابحث بالاسم أو الموبايل أو الكورس…"
             aria-label="ابحث عن طالب"
+            maxLength={100}
           />
         </label>
         {searching && (

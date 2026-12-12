@@ -415,6 +415,7 @@ function CourseLedger({
           onChange={(event) => setQuery(event.target.value)}
           placeholder="ابحث باسم الكورس أو الـslug"
           aria-label="البحث في الكورسات"
+          maxLength={100}
           dir="auto"
         />
         <button type="button" className={styles.toolBtn} onClick={exportCsv}>

@@ -119,3 +119,93 @@ describe("CoursesService.getPublicCatalog", () => {
     expect(prisma.$queryRawUnsafe).not.toHaveBeenCalled();
   });
 });
+
+describe("CoursesService.updateCourse", () => {
+  let service: CoursesService;
+  let prisma: any;
+
+  beforeEach(() => {
+    prisma = {
+      course: {
+        findFirst: jest.fn().mockResolvedValue({ id: "c1", slug: "c1", tenantId: "t1" }),
+        findUnique: jest.fn(),
+        update: jest.fn(),
+      },
+    };
+    service = new CoursesService(prisma);
+  });
+
+  it("persists the teacher-chosen excellence threshold", async () => {
+    prisma.course.update.mockResolvedValue({ id: "c1", excellenceThreshold: 90 });
+
+    const result = await service.updateCourse("t1", "c1", {
+      excellenceThreshold: 90,
+    });
+
+    expect(prisma.course.update).toHaveBeenCalledWith({
+      where: { id: "c1" },
+      data: expect.objectContaining({ excellenceThreshold: 90 }),
+    });
+    expect(result.excellenceThreshold).toBe(90);
+  });
+
+  it("leaves the threshold untouched when the update omits it", async () => {
+    prisma.course.update.mockResolvedValue({ id: "c1", excellenceThreshold: 85 });
+
+    await service.updateCourse("t1", "c1", { title: "Renamed" });
+
+    const data = prisma.course.update.mock.calls[0][0].data;
+    expect(data.title).toBe("Renamed");
+    // Prisma ignores undefined, so an omitted field leaves the stored value.
+    expect(data.excellenceThreshold).toBeUndefined();
+  });
+});
+
+describe("CoursesService.getPublicCourses search", () => {
+  function build() {
+    const prisma = {
+      course: { findMany: jest.fn().mockResolvedValue([]) },
+    } as any;
+    return { prisma, service: new CoursesService(prisma) };
+  }
+
+  it("binds a hostile search string as a literal value, never as SQL", async () => {
+    const { prisma, service } = build();
+    const payload = "' OR 1=1; DROP TABLE courses; --";
+
+    await service.getPublicCourses("t1", undefined, 20, payload);
+
+    const where = prisma.course.findMany.mock.calls[0][0].where;
+    expect(where.OR).toEqual([
+      { title: { contains: payload, mode: "insensitive" } },
+      { shortDescription: { contains: payload, mode: "insensitive" } },
+    ]);
+    // The search path never reaches raw SQL.
+    expect(prisma.$queryRawUnsafe).toBeUndefined();
+    expect(prisma.$executeRawUnsafe).toBeUndefined();
+  });
+
+  it("caps the search and drops control characters", async () => {
+    const { prisma, service } = build();
+
+    await service.getPublicCourses(
+      "t1",
+      undefined,
+      20,
+      "a".repeat(300) + "\u0000b",
+    );
+
+    const where = prisma.course.findMany.mock.calls[0][0].where;
+    expect(where.OR[0].title.contains).toHaveLength(100);
+    expect(where.OR[0].title.contains).not.toContain("\u0000");
+  });
+
+  it("ignores a blank search", async () => {
+    const { prisma, service } = build();
+
+    await service.getPublicCourses("t1", undefined, 20, "   ");
+
+    const where = prisma.course.findMany.mock.calls[0][0].where;
+    expect(where.OR).toBeUndefined();
+  });
+});

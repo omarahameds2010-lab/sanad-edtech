@@ -653,6 +653,7 @@ export default function TeacherCertificatesPage() {
                 placeholder="ابحث بالاسم أو رمز الشهادة أو الكورس"
                 aria-label="البحث في الشهادات"
                 dir="auto"
+                maxLength={100}
               />
               {(
                 [

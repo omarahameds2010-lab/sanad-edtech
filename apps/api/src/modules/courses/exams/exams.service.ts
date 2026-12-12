@@ -408,6 +408,13 @@ export class ExamsService {
     });
     const attemptCount = attempts.length;
 
+    // Excellence stars read only scores that the server already recorded for
+    // this student. A scoreless attempt stays scoreless; nothing is estimated.
+    const bestScore = attempts.reduce<number | null>((best, attempt) => {
+      if (attempt.score === null || attempt.score === undefined) return best;
+      return best === null ? attempt.score : Math.max(best, attempt.score);
+    }, null);
+
     // Check if can attempt
     const canAttempt = await this.canStudentAttempt(
       exam,
@@ -442,6 +449,7 @@ export class ExamsService {
       questions: activeAttempt ? exam.questions : [],
       questionCount: exam.questions.length,
       studentAttemptCount: attemptCount,
+      bestScore,
       canAttempt,
       timeRemainingSeconds,
       isExpired,
