@@ -324,8 +324,22 @@ If the app cannot connect as `app_user`:
 
 RLS being inactive on a host is a known gap, not a reason to claim hosted isolation is complete.
 
-### Outbox delivery (optional, Phase 1)
+### Cloudflare WAF in front of the tunnel (manual, dashboard)
 
+The web app and API are already behind Cloudflare (the quick tunnel). The application defends itself (parameterized queries, input caps, Redis rate limits, RLS), and these two dashboard rules add a network-layer filter. They are configured in the Cloudflare dashboard, not in code:
+
+1. **Rate limit the public API** — Security → WAF → Rate limiting rules:
+   - Name: `Protect Public Search API`
+   - Match: URI Path starts with `/api/v1/public/`
+   - Rate: 30 requests / 10 seconds per IP (or 60 per minute)
+   - Action: Block for 10 minutes
+2. **Block obvious attack patterns** — Security → WAF → Custom rules:
+   - Match: URI Query String contains `UNION SELECT`, `<script>`, `DROP TABLE`
+   - Action: Managed Challenge (or Block)
+
+The same rules belong on the production host once the API moves off the laptop.
+
+### Outbox delivery (optional, Phase 1)
 The `outbox-dispatch` sweep is idle unless both variables are set. With no
 receiver configured, events remain unpublished; that is the safe default for
 the demo. The alerter has its own pair and is independent of delivery.
