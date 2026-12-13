@@ -61,6 +61,13 @@ model Tenant {
   certificates          Certificate[]
   sanadSources          SanadSource[]
   notifications         Notification[]
+  supportTickets        SupportTicket[]
+  ticketMessages        TicketMessage[]
+  supportCannedResponses SupportCannedResponse[]
+  announcements         Announcement[]
+  announcementDismissals AnnouncementDismissal[]
+  notificationPreferences NotificationPreference[]
+  notificationTemplates NotificationTemplate[]
 
   @@map("tenants")
 }
@@ -138,6 +145,11 @@ model User {
   courses               Course[]               @relation("CourseTeacher")
   certificates          Certificate[]
   notifications         Notification[]
+  supportTickets        SupportTicket[]        @relation("SupportRequester")
+  assignedSupportTickets SupportTicket[]       @relation("SupportAssignee")
+  ticketMessages        TicketMessage[]        @relation("SupportMessageAuthor")
+  announcementDismissals AnnouncementDismissal[]
+  notificationPreferences NotificationPreference[]
 
   @@unique([tenantId, phone])
   @@unique([tenantId, email])
@@ -804,6 +816,8 @@ model SanadSource {
 
 model AuditLog {
   id           String   @id @default(uuid())
+  /// Monotonic insert order. The hash chain follows it per tenant.
+  seq          BigInt   @default(autoincrement()) @unique
   tenantId     String
   actorUserId  String?
   action       String
@@ -813,11 +827,16 @@ model AuditLog {
   ip           String?
   userAgent    String?
   createdAt    DateTime @default(now())
+  /// Hash of the previous entry in this tenant's chain (genesis when first).
+  prevHash     String?
+  /// HMAC-SHA256 over prevHash + this entry's canonical payload.
+  entryHash    String?
 
   tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   actorUser User?  @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
 
   @@index([tenantId])
+  @@index([tenantId, seq])
   @@index([actorUserId])
   @@index([resourceType, resourceId])
   @@index([createdAt])
@@ -957,6 +976,181 @@ model Notification {
   @@index([tenantId, userId, createdAt])
   @@index([tenantId, userId, readAt])
   @@map("notifications")
+}
+
+/// Per-user delivery channels. In-app is on by default; email/push stay off
+/// until the user opts in (and their transport is configured).
+model NotificationPreference {
+  id        String   @id @default(uuid())
+  tenantId  String
+  userId    String   @unique
+  inApp     Boolean  @default(true)
+  email     Boolean  @default(false)
+  push      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  @@map("notification_preferences")
+}
+
+/// Tenant-editable text for one notification key and channel. Missing rows
+/// fall back to the built-in defaults in the API.
+model NotificationTemplate {
+  id            String   @id @default(uuid())
+  tenantId      String
+  key           String
+  channel       String   @default("IN_APP")
+  titleTemplate String
+  bodyTemplate  String?
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, key, channel])
+  @@index([tenantId])
+  @@map("notification_templates")
+}
+
+// ============================================
+// SUPPORT (ticketing & helpdesk)
+// ============================================
+
+enum SupportTicketCategory {
+  BILLING
+  TECHNICAL
+  ACADEMIC
+  OTHER
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum SupportTicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+/// One support request inside one tenant. Students and teachers open them;
+/// the teacher (tenant owner) or platform admin answers. Auto-closes after
+/// 48 quiet hours following the last staff reply.
+model SupportTicket {
+  id              String                @id @default(uuid())
+  tenantId        String
+  requesterId     String
+  assignedToId    String?
+  category        SupportTicketCategory @default(OTHER)
+  status          SupportTicketStatus   @default(OPEN)
+  priority        SupportTicketPriority @default(NORMAL)
+  subject         String
+  lastMessageAt   DateTime              @default(now())
+  lastStaffReplyAt DateTime?
+  resolvedAt      DateTime?
+  closedAt        DateTime?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  tenant     Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  requester  User            @relation("SupportRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  assignedTo User?           @relation("SupportAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  messages   TicketMessage[]
+
+  @@index([tenantId, status, lastMessageAt])
+  @@index([tenantId, requesterId, createdAt])
+  @@map("support_tickets")
+}
+
+model TicketMessage {
+  id           String   @id @default(uuid())
+  tenantId     String
+  ticketId     String
+  authorId     String
+  body         String
+  isStaffReply Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author User          @relation("SupportMessageAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, ticketId, createdAt])
+  @@map("ticket_messages")
+}
+
+/// Ready-made replies for the support team.
+model SupportCannedResponse {
+  id        String                 @id @default(uuid())
+  tenantId  String
+  title     String
+  body      String
+  category  SupportTicketCategory?
+  createdAt DateTime               @default(now())
+  updatedAt DateTime               @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("support_canned_responses")
+}
+
+// ============================================
+// ANNOUNCEMENTS
+// ============================================
+
+enum AnnouncementAudience {
+  ALL
+  STUDENTS
+  TEACHERS
+}
+
+/// A tenant or platform announcement shown as a top banner (or modal).
+model Announcement {
+  id          String               @id @default(uuid())
+  tenantId    String
+  title       String
+  body        String
+  audience    AnnouncementAudience @default(ALL)
+  tone        String               @default("info")
+  display     String               @default("banner")
+  href        String?
+  published   Boolean              @default(true)
+  startsAt    DateTime             @default(now())
+  endsAt      DateTime?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  tenant     Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  dismissals AnnouncementDismissal[]
+
+  @@index([tenantId, published, startsAt, endsAt])
+  @@map("announcements")
+}
+
+model AnnouncementDismissal {
+  id             String   @id @default(uuid())
+  tenantId       String
+  announcementId String
+  userId         String
+  dismissedAt    DateTime @default(now())
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, announcementId, userId])
+  @@index([tenantId, userId])
+  @@map("announcement_dismissals")
 }
 
 // ============================================

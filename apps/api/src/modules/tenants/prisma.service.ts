@@ -40,16 +40,17 @@ export class PrismaService
     // same connection, same transaction — so PostgreSQL RLS policies see
     // the right tenant even on a reused pooled connection.
     //
-    // Without a store (health/readiness, pre-auth tenant resolution) the
-    // operation passes through. Health uses SELECT 1 and tenant resolution
-    // uses a SECURITY DEFINER function, so neither needs tenant rows. Seeds
-    // and migrations connect separately as the owner via
-    // MIGRATION_DATABASE_URL.
+    // Without a store, only the models that genuinely run before a tenant is
+    // known may pass (the tenant directory and the refresh-token session
+    // lookup). Any other model query is refused loudly instead of silently
+    // running unscoped: a future code path that forgets the context fails in
+    // tests and in development instead of leaking across tenants.
     //
     // Interactive `$transaction(cb)` callers get a plain tx client; they
     // set the context themselves via applyTenantContext(tx, tenantId)
     // (done in the payment/voucher and course-reorder paths).
     // ------------------------------------------------------------------
+    const TENANT_FREE_MODELS = new Set(["Tenant", "TenantDomain", "Session"]);
     const base = this; // eslint-disable-line @typescript-eslint/no-this-alias -- per-op transactions must run on the non-extended client (avoids re-entering the extension)
     const extended = this.$extends({
       name: "tenant-rls-context",
@@ -58,6 +59,16 @@ export class PrismaService
           async $allOperations({ model, operation, args, query }: any) {
             const tenantId = getTenantId();
             if (!tenantId) {
+              if (
+                model &&
+                !TENANT_FREE_MODELS.has(model) &&
+                process.env.TENANT_GUARD_BYPASS !== "1"
+              ) {
+                throw new Error(
+                  `Tenant context is missing for ${model}.${operation}. ` +
+                    `Run the query inside runWithTenantId() (or set TENANT_GUARD_BYPASS=1 for a deliberate operator task).`,
+                );
+              }
               return query(args);
             }
             return base.$transaction(

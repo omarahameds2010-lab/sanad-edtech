@@ -23,7 +23,8 @@ export type ResourceType =
   | "analytics"
   | "settings"
   | "section"
-  | "outbox";
+  | "outbox"
+  | "auditLog";
 
 export type Action =
   | "create"
@@ -278,6 +279,8 @@ export class PolicyEngine {
         // Dead-letter administration is an operator action. It is deliberately
         // ADMIN-only; teachers must never see another tenant's event metadata.
         outbox: ["read", "manage"],
+        // The audit chain is an operator/compliance read: ADMIN only.
+        auditLog: ["read"],
       },
       TEACHER: {
         course: ["create", "read", "update", "publish", "unpublish"],
@@ -317,6 +320,7 @@ export class PolicyEngine {
         analytics: ["read"],
         settings: ["read", "update"],
         outbox: [],
+        auditLog: [],
       },
       STUDENT: {
         course: ["read"],
@@ -343,6 +347,7 @@ export class PolicyEngine {
         analytics: [],
         settings: ["read", "update"],
         outbox: [],
+        auditLog: [],
       },
       PARENT: {
         course: ["read"],
@@ -367,6 +372,7 @@ export class PolicyEngine {
         analytics: ["read"],
         settings: ["read"],
         outbox: [],
+        auditLog: [],
       },
     };
 
