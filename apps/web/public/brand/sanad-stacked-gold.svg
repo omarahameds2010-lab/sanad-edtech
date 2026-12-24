@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 172" width="200" height="172" fill="none" role="img" aria-label="SANAD — Intelligence for learning">
+  <g transform="translate(72 18) scale(0.8)">
+    <path d="M40 0H60L70 10H50L40 0Z" fill="#C8A45C"/>
+    <path d="M20 10H55V20H65L55 30V40H45V30H20L30 20H10L20 10Z" fill="#F4EFE3"/>
+    <path d="M0 30H20L30 40V50H35L45 60H10L0 50V30ZM10 40V50H20V40H10Z" fill="#F4EFE3" fill-rule="evenodd"/>
+    </g>
+  <text x="102" y="100" text-anchor="middle" font-family="Inter, 'Helvetica Neue', 'Segoe UI', Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="5.4" fill="#F4EFE3">SANAD</text>
+  <text x="101" y="122" text-anchor="middle" font-family="Inter, 'Helvetica Neue', 'Segoe UI', Arial, sans-serif" font-size="7.6" font-weight="700" letter-spacing="2.3" fill="#C8A45C">INTELLIGENCE FOR LEARNING</text>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" width="320" height="80" fill="none" role="img" aria-label="SANAD — Education &amp; AI Technology">
+  <g transform="translate(16 18) scale(0.733333)">
+    <path d="M40 0H60L70 10H50L40 0Z" fill="#10B981"/>
+    <path d="M20 10H55V20H65L55 30V40H45V30H20L30 20H10L20 10Z" fill="#0B0F0E"/>
+    <path d="M0 30H20L30 40V50H35L45 60H10L0 50V30ZM10 40V50H20V40H10Z" fill="#0B0F0E" fill-rule="evenodd"/>
+    </g>
+  <text x="84" y="44" font-family="Inter, 'Helvetica Neue', 'Segoe UI', Arial, sans-serif" font-size="32" font-weight="700" letter-spacing="5.76" fill="#0B0F0E">SANAD</text>
+  <text x="86" y="62" font-family="Inter, 'Helvetica Neue', 'Segoe UI', Arial, sans-serif" font-size="8" font-weight="600" letter-spacing="1.76" fill="#5A625E">EDUCATION &amp; AI TECHNOLOGY</text>
+</svg>
