@@ -47,7 +47,7 @@ export default function SiteFooter({
       <div className="lp-container lp-footer-inner">
         {!compact && (
           <div className="lp-footer-top">
-            <Logo />
+            <Logo color={theme === "dark" ? "ivory" : "ink"} />
             <nav
               className="lp-footer-nav"
               aria-label={isAr ? "روابط الفوتر" : "Footer"}
