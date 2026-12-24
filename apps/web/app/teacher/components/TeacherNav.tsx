@@ -19,6 +19,7 @@ import {
   StudentsIcon,
 } from "./TeacherIcons";
 import { NotificationBell } from "@/app/components/notifications/NotificationBell";
+import SanadLogo from "@/app/components/brand/SanadLogo";
 
 type IconProps = {
   size?: number;
@@ -94,7 +95,7 @@ export function TeacherSidebar({ pathname }: { pathname: string }) {
     <aside className="tn-rail" aria-label="تنقل المعلم">
       <Link href="/teacher" className="tn-brand" aria-label="سند — لوحة المعلم">
         <span className="tn-brand-row">
-          <span className="tn-brand-word">سند</span>
+          <SanadLogo color="ivory" size={24} showDescriptor={false} />
           <span className="tc-pulse" aria-hidden />
         </span>
         <span className="tn-brand-sub">لوحة المعلم</span>
