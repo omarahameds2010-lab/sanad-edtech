@@ -11,6 +11,7 @@ import { LanguageSwitcher, useLang } from "@/app/components/landing/i18n";
 import { authErrorMessage } from "@/app/lib/auth-error";
 import DemoAccess from "@/app/components/demo/DemoAccess";
 import SanadWelcomeCard from "@/app/components/welcome/SanadWelcomeCard";
+import SanadLogo from "@/app/components/brand/SanadLogo";
 
 function EyeIcon({ open }: { open: boolean }) {
   return (
@@ -98,7 +99,7 @@ export default function LoginPage() {
             style={{
               width: 280,
               height: 280,
-              background: "#047857",
+              background: "#10B981",
               top: -60,
               insetInlineEnd: -60,
             }}
@@ -109,7 +110,7 @@ export default function LoginPage() {
             style={{
               width: 200,
               height: 200,
-              background: "#4F46E5",
+              background: "#C8A45C",
               bottom: -40,
               insetInlineStart: "30%",
               animationDelay: "3s",
@@ -117,15 +118,16 @@ export default function LoginPage() {
           />
           <Link
             href="/"
+            aria-label="سند — الصفحة الرئيسية"
             style={{
-              fontWeight: 800,
-              fontSize: 26,
-              color: "#F4F4F6",
+              display: "inline-block",
+              color: "#F4EFE3",
               textDecoration: "none",
               marginBottom: 32,
+              alignSelf: "flex-start",
             }}
           >
-            سند<span style={{ color: "#34D399" }}>.</span>
+            <SanadLogo color="ivory" size={34} />
           </Link>
           <div
             aria-hidden
