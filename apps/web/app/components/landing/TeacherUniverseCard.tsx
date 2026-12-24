@@ -4,7 +4,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRef, useState, type CSSProperties } from "react";
 import { useLang } from "./i18n";
-import { SALEH_HUSSEIN_PHOTO_SRC, teacherPhotoSrc } from "@/app/lib/teacher-photos";
+import {
+  SALEH_HUSSEIN_PHOTO_SRC,
+  teacherPhotoSrc,
+} from "@/app/lib/teacher-photos";
 
 interface UniverseTeacher {
   slug: string;
@@ -76,7 +79,10 @@ export default function TeacherUniverseCard({
     if (sheen) sheen.style.opacity = "0";
   }
 
-  const tags = teacher.focus.split(/[·•]/).map((tt) => tt.trim()).filter(Boolean);
+  const tags = teacher.focus
+    .split(/[·•]/)
+    .map((tt) => tt.trim())
+    .filter(Boolean);
 
   return (
     <article
@@ -89,6 +95,7 @@ export default function TeacherUniverseCard({
         {
           position: "relative",
           overflow: "hidden",
+          boxSizing: "border-box",
           padding: "clamp(24px, 4vw, 40px)",
           width: "100%",
           maxWidth: 920,
@@ -109,7 +116,15 @@ export default function TeacherUniverseCard({
           pointerEvents: "none",
         }}
       />
-      <div style={{ position: "relative", display: "flex", gap: 28, alignItems: "center", flexWrap: "wrap" }}>
+      <div
+        style={{
+          position: "relative",
+          display: "flex",
+          gap: 28,
+          alignItems: "center",
+          flexWrap: "wrap",
+        }}
+      >
         {showSalehPhoto ? (
           <Image
             src={SALEH_HUSSEIN_PHOTO_SRC}
@@ -189,18 +204,24 @@ export default function TeacherUniverseCard({
               fontSize: 32,
               fontWeight: 400,
               lineHeight: 1.5,
-              fontFamily:
-                "var(--font-display, 'Aref Ruqaa'), 'Amiri', serif",
+              fontFamily: "var(--font-display, 'Aref Ruqaa'), 'Amiri', serif",
             }}
           >
             {teacher.name}
           </h3>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 4 }}>
+          <div
+            style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 4 }}
+          >
             {tags.map((tag) => (
               <span
                 key={tag}
                 className="lp-tag"
-                style={{ "--tag-accent": accent, "--tag-accent-soft": `${accent}33` } as CSSProperties}
+                style={
+                  {
+                    "--tag-accent": accent,
+                    "--tag-accent-soft": `${accent}33`,
+                  } as CSSProperties
+                }
               >
                 {tag}
               </span>
@@ -225,7 +246,9 @@ export default function TeacherUniverseCard({
             style={{ marginTop: 20, color: accent }}
           >
             {enterLabel}
-            <span className="lp-arrow" aria-hidden>{backLabel}</span>
+            <span className="lp-arrow" aria-hidden>
+              {backLabel}
+            </span>
           </Link>
         </div>
       </div>
