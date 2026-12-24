@@ -25,7 +25,15 @@ export default function SanadLab() {
   const arrow = lang === "ar" ? "←" : "→";
 
   return (
-    <section id="sanad" aria-label="SANAD lab" style={{ scrollMarginTop: 80, background: "var(--ink-950)", color: "#F4F4F6" }}>
+    <section
+      id="sanad"
+      aria-label="SANAD lab"
+      style={{
+        scrollMarginTop: 80,
+        background: "var(--ink-950)",
+        color: "#F4F4F6",
+      }}
+    >
       <div className="lp-container lp-section">
         <Reveal>
           <p className="lp-eyebrow" style={{ color: "#34D399" }}>
@@ -34,7 +42,14 @@ export default function SanadLab() {
           <h2 className="lp-h2" style={{ color: "#F4F4F6" }}>
             {lab.title}
           </h2>
-          <p style={{ color: "#A7ADBA", lineHeight: 1.9, maxWidth: 680, margin: "12px 0 0" }}>
+          <p
+            style={{
+              color: "#A7ADBA",
+              lineHeight: 1.9,
+              maxWidth: 680,
+              margin: "12px 0 0",
+            }}
+          >
             {lab.leadPrefix}
             <strong style={{ color: "#F4F4F6" }}>{lab.leadStrong}</strong>
             {lab.leadSuffix}
@@ -69,7 +84,11 @@ export default function SanadLab() {
           <h3 style={{ margin: "0 0 8px", fontSize: 18, color: "#F4F4F6" }}>
             {lab.step2}
           </h3>
-          <div role="tablist" aria-label="Sample answers" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <div
+            role="tablist"
+            aria-label="Sample answers"
+            style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
+          >
             {lab.samples.map((s) => {
               const selected = s.id === sampleId;
               return (
@@ -86,8 +105,12 @@ export default function SanadLab() {
                     padding: "10px 22px",
                     fontWeight: 700,
                     cursor: "pointer",
-                    border: selected ? "2px solid #34D399" : "1px solid rgba(255,255,255,0.2)",
-                    background: selected ? "rgba(52,211,153,0.12)" : "transparent",
+                    border: selected
+                      ? "2px solid #34D399"
+                      : "1px solid rgba(255,255,255,0.2)",
+                    background: selected
+                      ? "rgba(52,211,153,0.12)"
+                      : "transparent",
                     color: "#F4F4F6",
                   }}
                 >
@@ -114,7 +137,13 @@ export default function SanadLab() {
                 lineHeight: 2,
               }}
             >
-              <h4 style={{ margin: "0 0 12px", fontSize: 15, color: "var(--ink-950)" }}>
+              <h4
+                style={{
+                  margin: "0 0 12px",
+                  fontSize: 15,
+                  color: "var(--ink-950)",
+                }}
+              >
                 {lab.answerTitle}
               </h4>
               <p style={{ margin: 0, fontSize: 16 }} dir="rtl" lang="ar">
@@ -154,7 +183,9 @@ export default function SanadLab() {
                   marginBottom: 12,
                 }}
               >
-                <h4 style={{ margin: 0, fontSize: 15, color: "var(--ink-950)" }}>
+                <h4
+                  style={{ margin: 0, fontSize: 15, color: "var(--ink-950)" }}
+                >
                   {lab.scoreTitle}
                 </h4>
                 <span
@@ -166,7 +197,9 @@ export default function SanadLab() {
                   }}
                 >
                   {sample.total}
-                  <span style={{ fontSize: 15, color: "var(--text-muted)" }}>/100</span>
+                  <span style={{ fontSize: 15, color: "var(--text-muted)" }}>
+                    /100
+                  </span>
                 </span>
               </div>
               <div style={{ display: "grid", gap: 8 }}>
@@ -186,7 +219,9 @@ export default function SanadLab() {
                         border: selected
                           ? "2px solid var(--color-action)"
                           : "1px solid var(--paper-200)",
-                        background: selected ? "var(--color-action-soft)" : "#ffffff",
+                        background: selected
+                          ? "var(--color-action-soft)"
+                          : "#ffffff",
                       }}
                     >
                       <span
@@ -234,7 +269,13 @@ export default function SanadLab() {
                   );
                 })}
               </div>
-              <p style={{ fontSize: 13, color: "var(--text-muted)", margin: "12px 0 0" }}>
+              <p
+                style={{
+                  fontSize: 13,
+                  color: "var(--text-muted)",
+                  margin: "12px 0 0",
+                }}
+              >
                 {lab.tapHint}
               </p>
             </div>
@@ -248,13 +289,47 @@ export default function SanadLab() {
               marginTop: 20,
             }}
           >
-            <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: 12, padding: 16 }}>
-              <h4 style={{ margin: "0 0 6px", fontSize: 14, color: "#34D399" }}>{lab.gapTitle}</h4>
-              <p style={{ margin: 0, fontSize: 14, color: "#A7ADBA", lineHeight: 1.8 }}>{sample.gap}</p>
+            <div
+              style={{
+                background: "rgba(255,255,255,0.04)",
+                borderRadius: 12,
+                padding: 16,
+              }}
+            >
+              <h4 style={{ margin: "0 0 6px", fontSize: 14, color: "#34D399" }}>
+                {lab.gapTitle}
+              </h4>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 14,
+                  color: "#A7ADBA",
+                  lineHeight: 1.8,
+                }}
+              >
+                {sample.gap}
+              </p>
             </div>
-            <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: 12, padding: 16 }}>
-              <h4 style={{ margin: "0 0 6px", fontSize: 14, color: "#34D399" }}>{lab.nextTitle}</h4>
-              <p style={{ margin: 0, fontSize: 14, color: "#A7ADBA", lineHeight: 1.8 }}>{sample.next}</p>
+            <div
+              style={{
+                background: "rgba(255,255,255,0.04)",
+                borderRadius: 12,
+                padding: 16,
+              }}
+            >
+              <h4 style={{ margin: "0 0 6px", fontSize: 14, color: "#34D399" }}>
+                {lab.nextTitle}
+              </h4>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 14,
+                  color: "#A7ADBA",
+                  lineHeight: 1.8,
+                }}
+              >
+                {sample.next}
+              </p>
             </div>
           </div>
 
@@ -270,6 +345,7 @@ export default function SanadLab() {
               aria-label={lab.step3}
               style={{
                 width: "100%",
+                boxSizing: "border-box",
                 borderRadius: 12,
                 border: "1px solid rgba(255,255,255,0.2)",
                 background: "rgba(255,255,255,0.04)",
@@ -284,7 +360,10 @@ export default function SanadLab() {
             {showLoginHint && (
               <p style={{ marginTop: 12, color: "#F4F4F6", lineHeight: 1.9 }}>
                 {lab.loginHintA}
-                <Link href="/login" style={{ color: "#34D399", fontWeight: 700 }}>
+                <Link
+                  href="/login"
+                  style={{ color: "#34D399", fontWeight: 700 }}
+                >
                   {lab.loginHintB}
                 </Link>
                 {lab.loginHintC}
