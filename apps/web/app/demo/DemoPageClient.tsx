@@ -55,7 +55,7 @@ export default function DemoPageClient() {
             style={{
               width: 380,
               height: 380,
-              background: "#047857",
+              background: "#10B981",
               top: -140,
               insetInlineEnd: -100,
             }}
@@ -66,7 +66,7 @@ export default function DemoPageClient() {
             style={{
               width: 300,
               height: 300,
-              background: "#4F46E5",
+              background: "#C8A45C",
               bottom: -140,
               insetInlineStart: "18%",
               animationDelay: "2.4s",
