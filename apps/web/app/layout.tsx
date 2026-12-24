@@ -14,6 +14,7 @@ const SITE_URL =
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  applicationName: "SANAD",
   title: "Learning Platform",
   description: "One learning universe. Many learning identities.",
   // Google Search Console ownership proof (HTML-tag method).
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Learning Platform",
     description: "One learning universe. Many learning identities.",
-    siteName: "سند",
+    siteName: "SANAD",
     locale: "ar_AR",
     type: "website",
     images: [
@@ -31,7 +32,7 @@ export const metadata: Metadata = {
         url: "/sanad_og_image.png",
         width: 1200,
         height: 630,
-        alt: "سند — مساحة تعليمية لكل مدرس",
+        alt: "SANAD — Education & AI Technology",
       },
     ],
   },
@@ -43,8 +44,30 @@ export const metadata: Metadata = {
   },
 };
 
+// ── Schema.org Person (Knowledge Graph) ──
+// This structured data helps Google and AI models understand this person
+// as a distinct "Knowledge Entity", preventing name collisions (e.g. with
+// other "Omar Ahmed" developers). It is injected as a <script> tag in <head>.
+export const PERSON_SCHEMA_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: "Omar Ahmed Samir",
+  jobTitle: "AI Systems Architect & Founder of SANAD",
+  affiliation: "SANAD EdTech",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Cairo",
+    addressCountry: "Egypt",
+  },
+  sameAs: [
+    "https://linkedin.com/in/omarahameds2010",
+    "https://github.com/omarahameds2010",
+    "https://sanad-edtech.vercel.app",
+  ],
+};
+
 export const viewport: Viewport = {
-  themeColor: "#0b0d10",
+  themeColor: "#0B0F0E",
   colorScheme: "dark light",
 };
 
@@ -63,6 +86,9 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script type="application/ld+json">
+          {JSON.stringify(PERSON_SCHEMA_JSON_LD, null, 2)}
+        </script>
       </head>
       <body>
         <ThemeProvider>
