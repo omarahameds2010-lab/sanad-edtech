@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="SANAD">
+  <rect width="512" height="512" rx="112" fill="#0B0F0E"/>
+  <g transform="translate(118.6 138.25) scale(3.925)">
+    <path d="M40 0H60L70 10H50L40 0Z" fill="#10B981"/>
+    <path d="M20 10H55V20H65L55 30V40H45V30H20L30 20H10L20 10Z" fill="#F4EFE3"/>
+    <path d="M0 30H20L30 40V50H35L45 60H10L0 50V30ZM10 40V50H20V40H10Z" fill="#F4EFE3" fill-rule="evenodd"/>
+    </g>
+</svg>
