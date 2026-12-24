@@ -1,3 +1,4 @@
+import SanadMark from "@/app/components/brand/SanadMark";
 import { certificateCopy, type CertificateData } from "./certificate-types";
 import styles from "./Certificate.module.css";
 
@@ -113,9 +114,12 @@ export function Certificate(
       <div className={styles.inner}>
         <header className={styles.brand}>
           <span className={styles.logoMark} aria-hidden="true">
-            <span className={styles.logoDiamond}>
-              <span className={styles.logoWord}>سند</span>
-            </span>
+            <SanadMark
+              height={44}
+              accent="gold"
+              title=""
+              style={{ color: "var(--cert-gold)" }}
+            />
           </span>
           <span className={styles.brandName}>SANAD</span>
         </header>
