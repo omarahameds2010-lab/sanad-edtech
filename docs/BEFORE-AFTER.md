@@ -3,11 +3,13 @@
 **English** · [العربية](#العربية)
 
 ![Audit published](https://img.shields.io/badge/self--audit-16%20Oct%202026-111827?style=for-the-badge)
-![Snapshot](https://img.shields.io/badge/verified%20snapshot-7%20Dec%202026-047857?style=for-the-badge)
+![Snapshot](https://img.shields.io/badge/verified%20snapshot-26%20Dec%202026-047857?style=for-the-badge)
 ![Updated](https://img.shields.io/badge/updated-26%20Dec%202026-0f766e?style=for-the-badge)
-![Tests](https://img.shields.io/badge/tests-850%2B%20API%2Fweb%20%C2%B7%20225%20RAG-7c3aed?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-1%2C162%20verified-7c3aed?style=for-the-badge)
 
 > **Canonical companion files:** [`docs/AUDIT-2026-10-16.md`](./AUDIT-2026-10-16.md) — the original audit · [`docs/CURRENT-STATE.md`](./CURRENT-STATE.md) — the canonical current snapshot.
+>
+> **Latest full re-run — 26 December 2026:** API **575/575** (57 suites) · Web **362/362** (28 files) · SANAD RAG **225** pytest = **1,162 passing tests**. This supersedes the earlier 7 December snapshot (API 546, Web 310, RAG 225 = 1,081) and the 13 December case-study snapshot (API 575, Web 334 = 909 + RAG 225 = 1,134); the growth table below keeps every historical snapshot for audit.
 
 ---
 
@@ -29,7 +31,7 @@ flowchart LR
     B --> C["Isolation & Auth<br/>Money & Webhooks"]
     B --> D["Learning loop<br/>Certificates & Notifications"]
     B --> E["Analytics & Finance<br/>Grounded RAG (SANAD)"]
-    C --> F["7 Dec 2026<br/>850+ API/web tests + 225 RAG tests"]
+    C --> F["26 Dec 2026<br/>575 API + 362 web + 225 RAG = 1,162 tests"]
     D --> F
     E --> F
     F --> G["Remaining gaps documented openly<br/>in CURRENT-STATE.md"]
@@ -50,13 +52,13 @@ flowchart LR
 | **SANAD grounded RAG** | A standalone FastAPI prototype outside the LMS. | Shared console in the student dock and teacher rail: branch-scoped retrieval over **35 sources / 8 branches**, Arabic-aware passage highlighting with citations, Markdown evidence export, extractive engine transparency chips, `/` focus and Esc shortcuts. Tenant-scoped `sanad_sources` ingest registry (FORCE RLS) indexes lessons, assignments, exams, transcripts and graded student work; archive hides a source from every scope. | Live proof: teacher ingest → 1 chunk indexed → branch ask returned the passage → archive removed it from scope; RLS check showed **1 row** for the owning tenant and **0** for another. **225 pytest** tests in the RAG service. |
 | **Outbox & event delivery** | No delivery pipeline. | Transactional outbox (migration #9) with an opt-in, tenant-scoped Bull sweep; HMAC-SHA256 signed HTTP delivery; retry/backoff/dead-letter state; ADMIN-only dead-letter list/requeue under RLS; optional payload-free HMAC dead-letter alert. | Local HTTP-sink proof **5/5**: valid HMAC + `publishedAt`, 500 retry → success, permanent 4xx dead-letter, no redelivery, ADMIN list/requeue under RLS. *External delivery is disabled by default and not live-proven.* |
 | **Catalog & onboarding** | Flat course list; tenants created manually. | Cross-tenant `PUBLIC / PUBLISHED` catalog with real counts and facets, subject rail, filters, generated covers and keyboard-safe Quick View modal. Student registration accepts a server-validated `tenantSlug`; teachers get an empty independent tenant via the narrow `SECURITY DEFINER` function `app_create_tenant_for_teacher()`. | **7 published courses** served by the live catalog; teachers can never be injected into another tenant; `tenantSlug` is rejected for TEACHER accounts. |
-| **Testing & operations** | A smaller automated suite; the audit itself was needed to expose gaps. | Test suites grew with every remediation bundle. Demo tooling added idempotent start/up/stop scripts, PID-ownership checks, a supervised watchdog, static ngrok tunnel and reset/doctor smokes. | **API 546/546** (55 suites) · **Web 310/310** (23 files) · **RAG 225 pytest** · RLS e2e **5/5** · root production build **4/4**. |
+| **Testing & operations** | A smaller automated suite; the audit itself was needed to expose gaps. | Test suites grew with every remediation bundle. Demo tooling added idempotent start/up/stop scripts, PID-ownership checks, a supervised watchdog, static ngrok tunnel and reset/doctor smokes. | **API 575/575** (57 suites) · **Web 362/362** (28 files) · **RAG 225 pytest** · **1,162 total** · RLS e2e **5/5** · root production build **4/4**. |
 
 ---
 
 ## 4. Test-suite growth (verified snapshots)
 
-The numbers below are the verified suite totals recorded at each release snapshot. The RAG service's **225 pytest** tests are additional to the API/web suites.
+The numbers below are the verified suite totals recorded at each release snapshot; the RAG service's **225 pytest** tests are additional to the API/web suites. The latest full re-run on **26 December 2026** measured **575 API** tests (57 suites), **362 web** tests (28 files), and **225 RAG** tests — **1,162 total**.
 
 | Snapshot (2026) | API tests | Web tests | RAG tests |
 | --- | ---: | ---: | ---: |
@@ -65,17 +67,19 @@ The numbers below are the verified suite totals recorded at each release snapsho
 | 1 Dec | 442 | 181 | — |
 | 2 Dec | 445 | 202 | — |
 | 5 Dec | 517 | 285 | 225 |
-| **7 Dec** | **546** | **310** | **225** |
+| 7 Dec | 546 | 310 | 225 |
+| 13 Dec | 575 | 334 | 225 |
+| **26 Dec** | **575** | **362** | **225** |
 
 ```text
-API  ██████████████████████████████████████████████████████████  546   (55 suites)
-Web  ███████████████████████████████████████████████████████████ 310   (23 files)
-RAG  ███████████████████████████████████████████████████ 225   (pytest)
-                                                          ─────────────
-                                                          1,081 verified tests
+API  ██████████████████████████████████████████████████████████ 575  (57 suites)
+Web  ████████████████████████████████████ 362  (28 files)
+RAG  ██████████████████████ 225  (pytest)
+                                                          ────────────
+                                                           1,162 verified tests
 ```
 
-> Totals follow the documented release snapshots; bar lengths are scaled illustration (≈ tests ÷ 10). API/web totals are `546 + 310 = 856`; adding the 225 RAG tests gives **1,081**.
+> Totals follow the documented release snapshots; bar lengths are scaled illustration (≈ tests ÷ 10). The 13 December row is the case-study snapshot (API 575, web 334 across 26 files); the 26 December full re-run measured web **362/362** across **28 files** with API unchanged at 575 and RAG at 225. API/web totals are `575 + 362 = 937`; adding the 225 RAG tests gives **1,162**.
 
 ---
 
@@ -83,9 +87,9 @@ RAG  █████████████████████████
 
 | Evidence | Result |
 | --- | --- |
-| API unit/integration suite | **546/546** passing (55 suites) |
-| Web test suite | **310/310** passing (23 files) |
-| SANAD RAG service | **225** pytest tests |
+| API unit/integration suite | **575/575** passing (57 suites) — re-run 26 Dec 2026 |
+| Web test suite | **362/362** passing (28 files) — re-run 26 Dec 2026 |
+| SANAD RAG service | **225** pytest tests — re-run 26 Dec 2026 |
 | RLS isolation e2e (local, as `app_user`) | **5/5** |
 | RLS isolation e2e (Supabase standby) | **5/5** |
 | Root production build | **4/4** tasks |
@@ -108,8 +112,9 @@ RAG  █████████████████████████
 | **17–19 Nov** | Teacher analytics workspace; server-side exam expiry worker; Redis-backed shared rate limiting. |
 | **20–24 Nov** | Transactional outbox delivery (migration #9), dead-letter ADMIN API, optional payload-free alerting; local-sink **5/5** proof. |
 | **30 Nov – 2 Dec** | Independent tenant separation, teacher self-service tenant, unified grading queues + re-grading, cross-tenant catalog with subject taxonomy (migration #11), teacher self-tenant function (#12). |
-| **5–7 Dec** | SANAD RAG console + tenant-scoped ingest registry; ledger-derived teacher finance statement; certificates + notifications; **1,081 verified tests**. |
-| **26 Dec** | Live demo served through a static ngrok dev domain with a supervised auto-recovery watchdog; this bilingual Before/After document published. |
+| **5–7 Dec** | SANAD RAG console + tenant-scoped ingest registry; ledger-derived teacher finance statement; certificates + notifications; **1,081 verified tests at the 7 Dec snapshot**. |
+| **13 Dec** | Full bilingual case study recorded API **575/575** (57 suites) and web **334** tests (26 files) as an intermediate snapshot. |
+| **26 Dec** | Live demo served through a static ngrok dev domain with a supervised auto-recovery watchdog; full suites re-run — API **575/575**, web **362/362** (28 files), RAG **225** = **1,162 verified tests**; this bilingual Before/After document updated to the unified total. |
 
 ---
 
@@ -145,11 +150,13 @@ The original audit is still in the repository, unedited. That is the point: **th
 [English](#before--after--the-self-audit-that-became-our-roadmap) · **العربية**
 
 ![تاريخ التدقيق](https://img.shields.io/badge/التدقيق%20الذاتي-16%20أكتوبر%202026-111827?style=for-the-badge)
-![لقطة موثقة](https://img.shields.io/badge/لقطة%20موثقة-7%20ديسمبر%202026-047857?style=for-the-badge)
+![لقطة موثقة](https://img.shields.io/badge/لقطة%20موثقة-26%20ديسمبر%202026-047857?style=for-the-badge)
 ![تحديث](https://img.shields.io/badge/تحديث-26%20ديسمبر%202026-0f766e?style=for-the-badge)
-![الاختبارات](https://img.shields.io/badge/الاختبارات-+850%20API%2Fويب%20%C2%B7%20225%20RAG-7c3aed?style=for-the-badge)
+![الاختبارات](https://img.shields.io/badge/الاختبارات-1%2C162%20موثقًا-7c3aed?style=for-the-badge)
 
 > **الملفات المرافقة الرسمية:** [`docs/AUDIT-2026-10-16.md`](./AUDIT-2026-10-16.md) — التدقيق الأصلي · [`docs/CURRENT-STATE.md`](./CURRENT-STATE.md) — اللقطة الحالية الرسمية.
+>
+> **أحدث إعادة تشغيل كاملة — 26 ديسمبر 2026:** API **575/575** (57 مجموعة) · Web **362/362** (28 ملفًا) · SANAD RAG **225** pytest = **1,162 اختبارًا ناجحًا**. هذا يحدّث لقطة 7 ديسمبر السابقة (API 546، Web 310، RAG 225 = 1,081) ولقطة دراسة الحالة في 13 ديسمبر (API 575، Web 334 = 909 + RAG 225 = 1,134)؛ جدول النمو أدناه يحتفظ بكل اللقطات التاريخية للتدقيق.
 
 ---
 
@@ -171,7 +178,7 @@ flowchart LR
     B --> C["العزل والمصادقة<br/>المال والويب هوكس"]
     B --> D["حلقة التعلم<br/>الشهادات والإشعارات"]
     B --> E["التحليلات والمالية<br/>RAG الموثّق (سند)"]
-    C --> F["7 ديسمبر 2026<br/>+850 اختبار API/ويب + 225 اختبار RAG"]
+    C --> F["26 ديسمبر 2026<br/>575 API + 362 ويب + 225 RAG = 1,162 اختبارًا"]
     D --> F
     E --> F
     F --> G["الفجوات المتبقية موثقة بشفافية<br/>في CURRENT-STATE.md"]
@@ -192,13 +199,13 @@ flowchart LR
 | **سند RAG الموثّق** | نموذج FastAPI منفصل خارج الـ LMS. | وحدة تحكم مشتركة في شريط الطالب وشريط المدرس: استرجاع حسب الفرع فوق **35 مصدرًا / 8 فروع**، تظليل مقاطع يراعي العربية مع اقتباسات، تصدير أدلة Markdown، شرائح شفافية للمحرك الاستخراجي، اختصار `/` وEsc. سجل استيعاب `sanad_sources` خاص بالمستأجر (FORCE RLS) يفهرس الدروس والواجبات والامتحانات والنصوص المكتوبة وأعمال الطلاب المصححة؛ الأرشفة تخفي المصدر من كل النطاقات. | إثبات حي: استيعاب من المدرس ← فهرسة chunk واحد ← سؤال الفرع أعاد المقطع ← الأرشفة أزالته من النطاق؛ فحص RLS أظهر **صفًا واحدًا** للمستأجر المالك و**صفرًا** لمستأجر آخر. **225 اختبار pytest** في خدمة RAG. |
 | **الـ Outbox وتسليم الأحداث** | لا توجد خط أنابيب تسليم. | Outbox معاملاتي (هجرة #9) مع مسح Bull اختياري خاص بالمستأجر؛ تسليم HTTP موقّع بـ HMAC-SHA256؛ إعادة محاولة/تراجع/حالة dead-letter؛ واجهة ADMIN فقط لسرد وإعادة إرسال الـ dead-letter تحت RLS؛ تنبيه HMAC اختياري بدون حمولة. | إثبات محلي بـ HTTP sink **5/5**: HMAC صحيح + `publishedAt`، إعادة محاولة بعد 500 ← نجاح، 4xx دائم ← dead-letter، لا إعادة تسليم، سرد/إعادة إرسال ADMIN تحت RLS. *التسليم الخارجي معطّل افتراضيًا وغير مُثبت حيًا.* |
 | **الكتالوج والتسجيل** | قائمة كورسات مسطحة؛ والمستأجرون يُنشَؤون يدويًا. | كتالوج عابر للمستأجرين `PUBLIC / PUBLISHED` بعدّادات وفلاتر حقيقية، شريط مواد، وفلاتر، وأغلفة مولّدة، ونافذة Quick View آمنة بلوحة المفاتيح. تسجيل الطالب يقبل `tenantSlug` مُتحقق منه من السيرفر؛ المدرس يحصل على مستأجر مستقل فارغ عبر دالة `SECURITY DEFINER` ضيقة اسمها `app_create_tenant_for_teacher()`. | **7 كورسات منشورة** يخدمها الكتالوج الحي؛ لا يمكن حقن مدرس في مستأجر آخر؛ `tenantSlug` مرفوض لحسابات TEACHER. |
-| **الاختبارات والتشغيل** | مجموعة اختبارات أصغر؛ والتدقيق نفسه كان ضروريًا لكشف الفجوات. | نمت المجموعات مع كل حزمة إصلاح. أُضيفت أدوات عرض: سكريبتات بدء/تشغيل/إيقاف idempotent، فحص ملكية PID، watchdog مشرف، نفق ngrok ثابت، وفحوص reset/doctor. | **API 546/546** (55 مجموعة) · **Web 310/310** (23 ملفًا) · **RAG 225 pytest** · RLS e2e **5/5** · بناء الإنتاج الجذري **4/4**. |
+| **الاختبارات والتشغيل** | مجموعة اختبارات أصغر؛ والتدقيق نفسه كان ضروريًا لكشف الفجوات. | نمت المجموعات مع كل حزمة إصلاح. أُضيفت أدوات عرض: سكريبتات بدء/تشغيل/إيقاف idempotent، فحص ملكية PID، watchdog مشرف، نفق ngrok ثابت، وفحوص reset/doctor. | **API 575/575** (57 مجموعة) · **Web 362/362** (28 ملفًا) · **RAG 225 pytest** · **الإجمالي 1,162** · RLS e2e **5/5** · بناء الإنتاج الجذري **4/4**. |
 
 ---
 
 ## 4. نمو مجموعة الاختبارات (لقطات موثقة)
 
-الأرقام أدناه هي إجماليات المجموعات الموثقة في كل لقطة إصدار. اختبارات **225 pytest** لخدمة RAG إضافية لمجموعتي API والويب.
+الأرقام أدناه هي إجماليات المجموعات الموثقة في كل لقطة إصدار؛ واختبارات **225 pytest** لخدمة RAG إضافية لمجموعتي API والويب. أحدث إعادة تشغيل كاملة في **26 ديسمبر 2026** قاست **575 اختبار API** (57 مجموعة)، **362 اختبار ويب** (28 ملفًا)، و**225 اختبار RAG** — **1,162 إجمالًا**.
 
 | اللقطة (2026) | اختبارات API | اختبارات الويب | اختبارات RAG |
 | --- | ---: | ---: | ---: |
@@ -207,17 +214,19 @@ flowchart LR
 | 1 ديسمبر | 442 | 181 | — |
 | 2 ديسمبر | 445 | 202 | — |
 | 5 ديسمبر | 517 | 285 | 225 |
-| **7 ديسمبر** | **546** | **310** | **225** |
+| 7 ديسمبر | 546 | 310 | 225 |
+| 13 ديسمبر | 575 | 334 | 225 |
+| **26 ديسمبر** | **575** | **362** | **225** |
 
 ```text
-API  ██████████████████████████████████████████████████████████  546   (55 مجموعة)
-Web  ███████████████████████████████████████████████████████████ 310   (23 ملفًا)
-RAG  ███████████████████████████████████████████████████ 225   (pytest)
-                                                          ─────────────
-                                                          1,081 اختبارًا موثقًا
+API  ██████████████████████████████████████████████████████████ 575  (57 مجموعة)
+Web  ████████████████████████████████████ 362  (28 ملفًا)
+RAG  ██████████████████████ 225  (pytest)
+                                                          ────────────
+                                                           1,162 اختبارًا موثقًا
 ```
 
-> الإجماليات تتبع لقطات الإصدار الموثقة؛ أطوال الأعمدة توضيحية بمقياس (≈ الاختبارات ÷ 10). مجموع API والويب `546 + 310 = 856`، وبإضافة 225 اختبار RAG يصبح المجموع **1,081**.
+> الإجماليات تتبع لقطات الإصدار الموثقة؛ أطوال الأعمدة توضيحية بمقياس (≈ الاختبارات ÷ 10). صف 13 ديسمبر هو لقطة دراسة الحالة (API 575، والويب 334 في 26 ملفًا)؛ وإعادة التشغيل الكاملة في 26 ديسمبر قاست الويب **362/362** في **28 ملفًا** مع بقاء API عند 575 وRAG عند 225. مجموع API والويب `575 + 362 = 937`، وبإضافة 225 اختبار RAG يصبح المجموع **1,162**.
 
 ---
 
@@ -225,9 +234,9 @@ RAG  █████████████████████████
 
 | الدليل | النتيجة |
 | --- | --- |
-| مجموعة اختبارات API | **546/546** ناجحة (55 مجموعة) |
-| مجموعة اختبارات الويب | **310/310** ناجحة (23 ملفًا) |
-| خدمة SANAD RAG | **225** اختبار pytest |
+| مجموعة اختبارات API | **575/575** ناجحة (57 مجموعة) — إعادة تشغيل 26 ديسمبر 2026 |
+| مجموعة اختبارات الويب | **362/362** ناجحة (28 ملفًا) — إعادة تشغيل 26 ديسمبر 2026 |
+| خدمة SANAD RAG | **225** اختبار pytest — إعادة تشغيل 26 ديسمبر 2026 |
 | عزل RLS e2e (محليًا بدور `app_user`) | **5/5** |
 | عزل RLS e2e (نسخة Supabase الاحتياطية) | **5/5** |
 | بناء الإنتاج الجذري | **4/4** مهام |
@@ -250,8 +259,9 @@ RAG  █████████████████████████
 | **17–19 نوفمبر** | مساحة تحليلات المدرس؛ عامل انتهاء صلاحية الامتحان على السيرفر؛ Rate limiting مشترك عبر Redis. |
 | **20–24 نوفمبر** | تسليم Outbox معاملاتي (هجرة #9)، واجهة ADMIN للـ dead-letter، تنبيه اختياري بدون حمولة؛ إثبات HTTP sink المحلي **5/5**. |
 | **30 نوفمبر – 2 ديسمبر** | فصل مستأجر مستقل، مستأجر ذاتي للمدرس، طوابير تصحيح موحدة + إعادة تقييم، كتالوج عابر للمستأجرين بتصنيف مواد (هجرة #11)، ودالة المستأجر الذاتي للمدرس (#12). |
-| **5–7 ديسمبر** | وحدة تحكم SANAD RAG + سجل استيعاب خاص بالمستأجر؛ كشف مالي للمدرس من الـ ledger؛ شهادات وإشعارات؛ **1,081 اختبارًا موثقًا**. |
-| **26 ديسمبر** | الديمو الحي عبر دومين ngrok ثابت مع watchdog مشرف للتعافي التلقائي؛ ونشر هذا المستند ثنائي اللغة (قبل/بعد). |
+| **5–7 ديسمبر** | وحدة تحكم SANAD RAG + سجل استيعاب خاص بالمستأجر؛ كشف مالي للمدرس من الـ ledger؛ شهادات وإشعارات؛ **1,081 اختبارًا في لقطة 7 ديسمبر**. |
+| **13 ديسمبر** | دراسة الحالة الكاملة ثنائية اللغة سجّلت API **575/575** (57 مجموعة) والويب **334** اختبارًا (26 ملفًا) كلقطة وسيطة. |
+| **26 ديسمبر** | الديمو الحي عبر دومين ngrok ثابت مع watchdog مشرف للتعافي التلقائي؛ إعادة تشغيل كاملة للمجموعات — API **575/575**، الويب **362/362** (28 ملفًا)، RAG **225** = **1,162 اختبارًا موثقًا**؛ وتحديث هذا المستند ثنائي اللغة للإجمالي الموحد. |
 
 ---
 

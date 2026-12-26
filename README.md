@@ -66,7 +66,7 @@ The demo credentials are not listed in this document. Use the demo button on the
 ### 📌 Current status — 26 December 2026
 
 - **Before & After:** how a brutal 16 October self-audit became the roadmap — **[`docs/BEFORE-AFTER.md`](docs/BEFORE-AFTER.md)** (English + العربية).
-- Verified 7 December 2026 snapshot: API **546/546** (55 suites), web **310/310** (23 files), SANAD RAG **225 pytest**, RLS e2e **5/5**, monorepo build **4/4**.
+- Full test suites re-run 26 December 2026: API **575/575** (57 suites), web **362/362** (28 files), SANAD RAG **225** pytest = **1,162 passing tests**. RLS e2e **5/5**; root production build **4/4** (last recorded run). See [`docs/BEFORE-AFTER.md`](docs/BEFORE-AFTER.md#4-test-suite-growth-verified-snapshots) for the snapshot table.
 - Live demo: `https://sanad-edtech.vercel.app`; local API `:3002` exposed through a static ngrok dev domain (`https://saddled-litmus-gigahertz.ngrok-free.dev`) with a supervised auto-recovery watchdog; hosted API cutover remains pending.
 - Canonical detail: [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md).
 

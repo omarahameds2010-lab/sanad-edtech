@@ -1,6 +1,6 @@
 # SANAD LMS — Full Case Study (English)
 
-> **Status:** 13 December 2026. Every number and claim below is taken from the repository and its test runs, not from marketing estimates. The Arabic edition lives in `docs/CASE-STUDY.md`.
+> **Status:** 26 December 2026 (all three test suites re-run 26 December; the rest reflects the 13 December 2026 case-study snapshot). Every number and claim below is taken from the repository and its test runs, not from marketing estimates. The Arabic edition lives in `docs/CASE-STUDY.md`.
 
 ---
 
@@ -239,10 +239,11 @@ A central policy engine evaluates role permissions, per-student entitlements and
 
 ## 9. Quality and verification
 
-| Item                | Result (13 December 2026)                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------------------------- |
-| API tests           | **575/575** across 57 suites                                                                            |
-| Web tests           | **334** across 26 files (last full run)                                                                 |
+| Item                | Result (26 December 2026)                                                                                                    |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| API tests           | **575/575** across 57 suites (re-run 26 December 2026)                                                                       |
+| Web tests           | **362/362** across 28 files (re-run 26 December 2026; 13 December snapshot: 334 across 26 files)                             |
+| RAG tests           | **225** pytest (re-run 26 December 2026)                                                                                     |
 | Builds              | API and web pass                                                                                        |
 | RLS isolation e2e   | 5/5                                                                                                     |
 | Outbox delivery e2e | 5/5                                                                                                     |
