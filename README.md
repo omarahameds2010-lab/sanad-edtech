@@ -63,12 +63,11 @@ The demo credentials are not listed in this document. Use the demo button on the
 
 ---
 
-### 📌 Current status — 6 December 2026
+### 📌 Current status — 26 December 2026
 
-- `main` is `234dac1`; the teacher wizard craft pass is deployed.
-- API **459/459**, web **221/221**, monorepo build **4/4**.
-- Live API: local `:3002` through the Cloudflare quick tunnel; hosted API cutover remains pending.
-- Teacher certificates endpoint restored on 6 December 2026 after applying the pending hosted-database migration (`GET /api/v1/teacher/certificates` → 200).
+- **Before & After:** how a brutal 16 October self-audit became the roadmap — **[`docs/BEFORE-AFTER.md`](docs/BEFORE-AFTER.md)** (English + العربية).
+- Verified 7 December 2026 snapshot: API **546/546** (55 suites), web **310/310** (23 files), SANAD RAG **225 pytest**, RLS e2e **5/5**, monorepo build **4/4**.
+- Live demo: `https://sanad-edtech.vercel.app`; local API `:3002` exposed through a static ngrok dev domain (`https://saddled-litmus-gigahertz.ngrok-free.dev`) with a supervised auto-recovery watchdog; hosted API cutover remains pending.
 - Canonical detail: [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md).
 
 ---
