@@ -2985,7 +2985,7 @@ MIT License — see [`LICENSE`](LICENSE). You may fork, self-host, and sell teac
 
 Built with ❤️ by **OMAR AHMED** — 16-year-old high-school student & founder, building serious learning infrastructure for Egyptian teachers and students.
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-OMAR_AHMED-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/omar-ahmed-7b97613b1/)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-OMAR_AHMED-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/omar-ase)
 
 ### Acknowledgments (Tech Heroes)
 
@@ -3010,7 +3010,7 @@ Built with ❤️ by **OMAR AHMED** — 16-year-old high-school student & founde
 | 🐛 Issues             | `https://github.com/omarahameds2010-lab/sanad-edtech/issues`                        |
 | 💬 Discussions        | `https://github.com/omarahameds2010-lab/sanad-edtech/discussions`                   |
 | 🔒 Security (private) | `security@yourdomain.com` (PGP on request — never post PoC publicly)                |
-| 👤 Author             | **OMAR AHMED** (16) — [LinkedIn](https://www.linkedin.com/in/omar-ahmed-7b97613b1/) |
+| 👤 Author             | **OMAR AHMED** (16) — [LinkedIn](https://www.linkedin.com/in/omar-ase) |
 
 ---
 
@@ -3023,7 +3023,7 @@ Built with ❤️ by **OMAR AHMED** — 16-year-old high-school student & founde
 
 [![Star on GitHub](https://img.shields.io/github/stars/omarahameds2010-lab/sanad-edtech?style=social)](https://github.com/omarahameds2010-lab/sanad-edtech)
 [![Fork](https://img.shields.io/github/forks/omarahameds2010-lab/sanad-edtech?style=social)](https://github.com/omarahameds2010-lab/sanad-edtech/fork)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-OMAR_AHMED-0A66C2?style=social&logo=linkedin)](https://www.linkedin.com/in/omar-ahmed-7b97613b1/)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-OMAR_AHMED-0A66C2?style=social&logo=linkedin)](https://www.linkedin.com/in/omar-ase)
 
 <sub>Last updated: 2026-11-11 · Source of truth: <code>AGENTS.md</code> + <code>docs/CURRENT-STATE.md</code> + <code>docs/ARCHITECTURE.md</code> + <code>docs/SECURITY.md</code> + <code>docs/VIDEO_PROTECTION.md</code> · README line target: 2000+ (this file) · Demo: <code>/demo</code> + QR + 90-second judge path · Product tour: real production captures in <code>docs/assets/readme/</code></sub>
 

@@ -9,7 +9,7 @@ import { landingForRole } from "@/app/lib/api";
 import LogoutDialog from "@/app/components/LogoutDialog";
 
 /** The developer credit — one place, so the link never drifts. */
-export const LINKEDIN_URL = "https://www.linkedin.com/in/omar-ahmed-7b97613b1/";
+export const LINKEDIN_URL = "https://www.linkedin.com/in/omar-ase";
 
 /**
  * The site footer.
