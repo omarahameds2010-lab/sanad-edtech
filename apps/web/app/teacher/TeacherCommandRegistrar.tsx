@@ -60,7 +60,16 @@ const teacherActions: CommandAction[] = [
     id: "go-settings",
     title: "افتح الإعدادات",
     category: "تنقل",
-    keywords: ["go", "settings", "إعدادات", "اعدادات", "space", "slug", "log out", "خروج"],
+    keywords: [
+      "go",
+      "settings",
+      "إعدادات",
+      "اعدادات",
+      "space",
+      "slug",
+      "log out",
+      "خروج",
+    ],
     perform: () => window.location.assign("/teacher/settings"),
   },
   {
@@ -69,6 +78,13 @@ const teacherActions: CommandAction[] = [
     category: "تنقل",
     keywords: ["go", "payments", "orders"],
     perform: () => window.location.assign("/teacher/payments"),
+  },
+  {
+    id: "go-vouchers",
+    title: "افتح أكواد التفعيل",
+    category: "تنقل",
+    keywords: ["go", "vouchers", "codes", "أكواد", "اكواد", "تفعيل"],
+    perform: () => window.location.assign("/teacher/vouchers"),
   },
   {
     id: "go-dashboard",

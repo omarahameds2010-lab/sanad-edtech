@@ -70,8 +70,8 @@ async function main() {
     create: {
       tenantId: tenant.id,
       codeHash,
-      discountType: "FIXED_AMOUNT",
-      discountValue: Math.round(Number(PRICE) * 100),
+      discountType: "PERCENTAGE",
+      discountValue: 100,
       maxUses: 100,
       courseId: course.id,
       expiresAt: new Date("2027-12-31T23:59:59.000Z"),
@@ -83,6 +83,8 @@ async function main() {
     },
     update: {
       courseId: course.id,
+      discountType: "PERCENTAGE",
+      discountValue: 100,
       disabledAt: null,
       expiresAt: new Date("2027-12-31T23:59:59.000Z"),
       metadata: {

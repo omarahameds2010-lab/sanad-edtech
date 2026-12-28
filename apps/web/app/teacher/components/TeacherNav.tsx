@@ -17,6 +17,7 @@ import {
   SettingsIcon,
   SparkIcon,
   StudentsIcon,
+  VoucherIcon,
 } from "./TeacherIcons";
 import { NotificationBell } from "@/app/components/notifications/NotificationBell";
 
@@ -59,6 +60,7 @@ export const teacherNavItems: NavItem[] = [
     mobile: true,
   },
   { href: "/teacher/certificates", label: "الشهادات", Icon: CertificateIcon },
+  { href: "/teacher/vouchers", label: "الأكواد", Icon: VoucherIcon },
   { href: "/teacher/payments", label: "المدفوعات", Icon: PaymentsIcon },
 ];
 

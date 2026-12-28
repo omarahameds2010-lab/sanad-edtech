@@ -299,7 +299,7 @@ export class PolicyEngine {
         enrollment: ["read"],
         order: ["read"],
         payment: ["read"],
-        voucher: ["create", "read"],
+        voucher: ["create", "read", "update"],
         user: ["read"],
         tenant: ["read"],
         certificate: ["create", "read", "manage"],

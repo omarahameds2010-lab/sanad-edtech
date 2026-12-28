@@ -630,6 +630,55 @@ export interface FinanceTransactionDetail {
   commission: { recorded: false };
 }
 
+/** A tenant-scoped voucher row. The raw code and its hash are never listed. */
+export interface VoucherRecord {
+  id: string;
+  courseId: string | null;
+  discountType: string;
+  discountValue: number;
+  maxUses: number;
+  usedCount: number;
+  expiresAt: string | null;
+  disabledAt: string | null;
+  metadata?: Record<string, unknown> | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+/** Plaintext code returned once at creation; only its hash is stored. */
+export interface IssuedVoucher {
+  voucher: VoucherRecord;
+  code: string;
+}
+
+export interface VoucherListResult {
+  vouchers: VoucherRecord[];
+}
+
+export interface CreateVoucherInput {
+  courseId: string;
+  code?: string;
+  maxUses?: number;
+  expiresAt?: string;
+}
+
+export interface CreateVoucherResult {
+  voucher: VoucherRecord;
+  code: string;
+}
+
+export interface CreateVoucherBatchInput {
+  courseId: string;
+  count: number;
+  maxUses?: number;
+  expiresAt?: string;
+}
+
+export interface CreateVoucherBatchResult {
+  batchId: string;
+  vouchers: IssuedVoucher[];
+}
+
 export interface CreateOrderInput {
   items: Array<{
     resourceType: string;
@@ -1658,6 +1707,29 @@ export const api = {
 
   listOrders: (token: string) =>
     apiFetch<OrderListResult>("/api/payments/orders", { token }),
+
+  listVouchers: (token: string) =>
+    apiFetch<VoucherListResult>("/api/payments/vouchers", { token }),
+
+  createVoucher: (token: string, input: CreateVoucherInput) =>
+    apiFetch<CreateVoucherResult>("/api/payments/vouchers", {
+      token,
+      method: "POST",
+      body: input,
+    }),
+
+  createVoucherBatch: (token: string, input: CreateVoucherBatchInput) =>
+    apiFetch<CreateVoucherBatchResult>("/api/payments/vouchers/batches", {
+      token,
+      method: "POST",
+      body: input,
+    }),
+
+  disableVoucher: (token: string, voucherId: string) =>
+    apiFetch<{ voucher: VoucherRecord }>(
+      `/api/payments/vouchers/${encodeURIComponent(voucherId)}/disable`,
+      { token, method: "PUT" },
+    ),
 
   getFinanceOverview: (token: string, period?: string) =>
     apiFetch<FinanceOverview>(

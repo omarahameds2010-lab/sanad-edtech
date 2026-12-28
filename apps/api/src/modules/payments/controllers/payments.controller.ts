@@ -22,6 +22,13 @@ import { JwtAuthGuard } from "../../auth/guards/jwt-auth.guard";
 import { RequirePermission } from "../../authorization/authorization.decorators";
 import { toBigIntMinor } from "../../../common/money/minor-units";
 
+/** Never return the stored hash; the plaintext code is only returned on issue. */
+function publicVoucher(voucher: any) {
+  const rest = { ...voucher };
+  delete rest.codeHash;
+  return rest;
+}
+
 @Controller("payments")
 @UseGuards(JwtAuthGuard)
 export class PaymentsController {
@@ -359,7 +366,7 @@ export class PaymentsController {
     return result;
   }
 
-  // Voucher admin endpoints
+  // Voucher management endpoints (teacher + admin; tenant-scoped)
   @Post("vouchers")
   @RequirePermission({ action: "create", resourceType: "voucher" })
   @HttpCode(HttpStatus.CREATED)
@@ -367,38 +374,73 @@ export class PaymentsController {
     @Request() req,
     @Body()
     body: {
-      code: string;
-      discountType: "PERCENTAGE" | "FIXED_AMOUNT";
-      discountValue: number;
+      courseId: string;
+      code?: string;
       maxUses?: number;
-      courseId?: string;
       expiresAt?: string;
       metadata?: any;
     },
   ) {
-    const voucher = await this.voucherProvider.createVoucher(req.tenantId, {
-      ...body,
+    const issued = await this.voucherProvider.createVoucher(req.tenantId, {
+      courseId: body.courseId,
+      code: body.code || undefined,
+      maxUses: body.maxUses,
       expiresAt: body.expiresAt ? new Date(body.expiresAt) : undefined,
+      metadata: body.metadata,
     });
-    return { voucher };
+    // `code` is the only time the plaintext code is returned; it is never stored.
+    return { voucher: publicVoucher(issued.voucher), code: issued.code };
+  }
+
+  @Post("vouchers/batches")
+  @RequirePermission({ action: "create", resourceType: "voucher" })
+  @HttpCode(HttpStatus.CREATED)
+  async createVoucherBatch(
+    @Request() req,
+    @Body()
+    body: {
+      courseId: string;
+      count: number;
+      maxUses?: number;
+      expiresAt?: string;
+      metadata?: any;
+    },
+  ) {
+    const result = await this.voucherProvider.createVoucherBatch(req.tenantId, {
+      courseId: body.courseId,
+      count: body.count,
+      maxUses: body.maxUses,
+      expiresAt: body.expiresAt ? new Date(body.expiresAt) : undefined,
+      metadata: body.metadata,
+    });
+    return {
+      batchId: result.batchId,
+      vouchers: result.vouchers.map((item) => ({
+        voucher: publicVoucher(item.voucher),
+        code: item.code,
+      })),
+    };
   }
 
   @Get("vouchers")
   @RequirePermission({ action: "read", resourceType: "voucher" })
   async listVouchers(
     @Request() req,
-    @Query() query: { courseId?: string; active?: boolean },
+    @Query() query: { courseId?: string; active?: boolean | string },
   ) {
     const vouchers = await this.voucherProvider.listVouchers(req.tenantId, {
       courseId: query.courseId,
-      active: query.active,
+      active:
+        query.active === undefined
+          ? undefined
+          : query.active === true || query.active === "true",
     });
-    return { vouchers };
+    return { vouchers: vouchers.map(publicVoucher) };
   }
 
   @Put("vouchers/:voucherId/disable")
   @RequirePermission({
-    action: "manage",
+    action: "update",
     resourceType: "voucher",
     resourceIdParam: "voucherId",
   })
@@ -407,6 +449,6 @@ export class PaymentsController {
       req.tenantId,
       voucherId,
     );
-    return { voucher };
+    return { voucher: publicVoucher(voucher) };
   }
 }

@@ -113,12 +113,9 @@ describe("PolicyEngine (student loop)", () => {
     ["assignment", "a-1"],
     ["lesson", "l-1"],
   ])("denies a student authoring read on %s", async (resourceType, id) => {
-    const decision = await engine.can(
-      student,
-      "update",
-      resourceType as any,
-      { id },
-    );
+    const decision = await engine.can(student, "update", resourceType as any, {
+      id,
+    });
     expect(decision.allowed).toBe(false);
     expect(decision.reason).toBe("INSUFFICIENT_PERMISSIONS");
   });
@@ -227,5 +224,21 @@ describe("PolicyEngine (student loop)", () => {
       allowed: false,
       reason: "INSUFFICIENT_PERMISSIONS",
     });
+  });
+
+  it("lets a teacher create, read and disable tenant vouchers without granting full manage", async () => {
+    const teacher = { ...student, role: "TEACHER" };
+    await expect(
+      engine.can(teacher, "create", "voucher"),
+    ).resolves.toMatchObject({ allowed: true });
+    await expect(engine.can(teacher, "read", "voucher")).resolves.toMatchObject(
+      { allowed: true },
+    );
+    await expect(
+      engine.can(teacher, "update", "voucher"),
+    ).resolves.toMatchObject({ allowed: true });
+    await expect(
+      engine.can(teacher, "manage", "voucher"),
+    ).resolves.toMatchObject({ allowed: false });
   });
 });
