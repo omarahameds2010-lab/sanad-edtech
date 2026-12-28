@@ -10,6 +10,7 @@ export interface ConfirmDialogProps {
   confirmLabel: string;
   cancelLabel?: string;
   busy?: boolean;
+  busyLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -26,6 +27,7 @@ export default function ConfirmDialog({
   confirmLabel,
   cancelLabel = "رجوع",
   busy = false,
+  busyLabel = "لحظة واحدة…",
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -78,7 +80,7 @@ export default function ConfirmDialog({
             disabled={busy}
             onClick={onConfirm}
           >
-            {busy ? "لحظة واحدة…" : confirmLabel}
+            {busy ? busyLabel : confirmLabel}
           </button>
           <button
             type="button"

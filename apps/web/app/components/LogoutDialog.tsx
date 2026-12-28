@@ -33,6 +33,10 @@ export default function LogoutDialog({
   function confirmLogout() {
     setBusy(true);
     logout();
+    // Close the dialog owned by the header/footer/dock before navigating.
+    // Without this, logging out while already on "/" leaves the modal stuck
+    // open on "One moment…" until a hard reload.
+    onClose();
     router.replace("/");
   }
 
@@ -45,6 +49,7 @@ export default function LogoutDialog({
       confirmLabel={copy.confirm}
       cancelLabel={copy.cancel}
       busy={busy}
+      busyLabel={copy.busyLabel}
       onConfirm={confirmLogout}
       onCancel={() => {
         if (!busy) onClose();

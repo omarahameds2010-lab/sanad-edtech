@@ -94,6 +94,7 @@ export interface StudentDict {
     body: string;
     confirm: string;
     cancel: string;
+    busyLabel: string;
   };
 }
 
@@ -188,6 +189,7 @@ export const studentDict: Record<Lang, StudentDict> = {
       body: "الجلسة هتتقفل على الجهاز ده، وهتحتاج تسجّل دخول تاني عشان تكمل. أي حاجة لسه مكتوبة هتضيع.",
       confirm: "أيوه، سجّل خروجي",
       cancel: "خليني أكمل",
+      busyLabel: "لحظة واحدة…",
     },
   },
   en: {
@@ -285,6 +287,7 @@ export const studentDict: Record<Lang, StudentDict> = {
       body: "This session will end on this device, and you'll need to log in again to continue. Anything not saved will be lost.",
       confirm: "Yes, log me out",
       cancel: "Keep going",
+      busyLabel: "One moment…",
     },
   },
 };
