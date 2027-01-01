@@ -5,7 +5,7 @@
 # detection (nixpacks/railpack) that failed with "No start command could be
 # found". Same commands the local pipeline runs:
 #   pnpm install -> prisma generate -> nest build -> node dist/src/main
-FROM node:20-bookworm
+FROM node:26-bookworm
 
 # pnpm via corepack; the exact version is pinned by "packageManager" in
 # package.json (pnpm@9.15.0).
